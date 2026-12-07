@@ -1,6 +1,6 @@
 # Publishing a post
 
-A post is an entry in `apps/home/content/posts.json` plus an HTML body and a cover in `apps/home/content/posts/`. The build does the rest: the post page, its table of contents, the Blog card, and the homepage entry. Merging to main deploys it. Posts stay HTML only, so figures and interaction need no extra tooling.
+A post is an entry in `apps/home/content/posts.json` plus an HTML body and a cover in `apps/home/content/posts/`. The build creates the post page and its table of contents, adds a Blog card, and lists the post in `/sitemap.xml`. The newest posts also appear on the homepage. Merging to main deploys it. Posts stay HTML only, so figures and interaction need no extra tooling.
 
 ## Steps
 
@@ -27,7 +27,7 @@ A post is an entry in `apps/home/content/posts.json` plus an HTML body and a cov
 
 3. Add the cover as `apps/home/content/posts/<slug>.webp`. Make it 2.35:1, the shape of a WeChat cover, and reduce it to about 1200×511 first: the build copies it unchanged. A post republished from WeChat uses that article's cover. A cover of another shape is cropped from the center to fill its frame. The build refuses a post without a cover.
 
-4. In `apps/home/`, run `pnpm build`, then `pnpm dev`, and read the post at http://127.0.0.1:8793/blog/<slug>, its card at http://127.0.0.1:8793/blog and its English entry at http://127.0.0.1:8793/en/blog.
+4. In `apps/home/`, run `pnpm build`, then `pnpm dev`. Open the post from its card at http://127.0.0.1:8793/blog and check its English entry at http://127.0.0.1:8793/en/blog.
 
 ## What a post gets without any styles of its own
 
@@ -59,7 +59,7 @@ Generate the blog body from the reviewed local Markdown and its sibling assets i
 - **Text**: keep every paragraph, list, table, code block, quote and link word for word, punctuation included. Leave out only the front matter, the `# title` line, and lines meant only for WeChat, such as follow prompts.
   - The text before the first `##` goes in a `<section>` with no id, so it stays out of the contents.
   - Each `##` becomes a section. `###` becomes `h3`, `**x**` becomes `<b>x</b>`, a bullet list `ul.plain`, a numbered list `ol`, a code block `<pre class="codeblock"><code>`, and a quote `<blockquote class="quote"><p>`.
-  - The title of another article already on the site links to its `/blog/<slug>` address.
+  - The title of another article already on the site links to the address on that article's Blog card.
 - **Figures**: resolve each Markdown image path relative to the manuscript. Copy its original bytes to `apps/home/public/assets/blog/<slug>/<relative-path>` and use `/assets/blog/<slug>/<relative-path>` as the image URL. Preserve image order and alt text. Put the image inside `<figure class="fig"><div class="ground">…</div><figcaption>…</figcaption></figure>` with its intrinsic width and height. The site build copies this directory into the deployed blog. Keep GIFs animated in both the article and its larger view.
 - **Image check**: compare each built image byte-for-byte with its manuscript file. Open animated figures in the built article and in the larger view and confirm that both play.
 - **Cover**: the manuscript's `assets/cover.png`, or its `assets/images/cover.png` when that does not exist. It is the article's WeChat cover, not a figure. Reduce it as in step 3, with the settings in the [asset provenance](../assets/README.md).
