@@ -19,7 +19,7 @@ The site's languages are Chinese (`zh-CN`) and English (`en`). The homepage, the
 | Homepage | `/` | `/en/` |
 | Blog page | `/blog` | `/en/blog` |
 | Not-found page | any address the site does not have outside `/en/` | any address the site does not have under `/en/` |
-| Post page | `/blog/<slug>` | none |
+| Post page | `/blog/<slug>` (for the slug `index`, `/blog/index` redirects to `/blog/`) | none |
 
 - site-languages::REQ-001/AC-01: Each page declares its language as its document language: `zh-CN` on Chinese pages and post pages, `en` on English pages.
 - site-languages::REQ-001/AC-02: An English version has the same sections, layout, links, images and behaviour as its Chinese version, with its text, text alternatives included, in English, except where a spec of this site sets something else for one language.

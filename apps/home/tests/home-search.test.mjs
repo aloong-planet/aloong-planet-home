@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {readdir} from 'node:fs/promises';
 import {join} from 'node:path';
 import {test} from 'node:test';
+import {JSDOM} from 'jsdom';
 import {readBuilt, realSite} from './helpers/built-site.mjs';
 
 const origin = 'https://aloongplanet.com';
@@ -9,12 +10,21 @@ const origin = 'https://aloongplanet.com';
 test('the sitemap lists exactly the published content pages at their canonical URLs', async () => {
   const posts = (await readdir(join(await realSite(), 'blog'))).filter(file => file.endsWith('.html'));
   assert.ok(posts.length > 0);
-  const paths = ['/', '/en/', '/blog', '/en/blog', ...posts.map(file => `/blog/${file.slice(0, -5)}`)];
-  const xml = await readBuilt('sitemap.xml');
-  assert.match(xml, /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
-  const entries = [...xml.matchAll(/<url>\s*<loc>([^<]+)<\/loc>\s*<\/url>/g)];
-  assert.equal(entries.length, [...xml.matchAll(/<url>/g)].length);
-  assert.deepEqual(entries.map(match => match[1]).sort(), paths.map(path => origin + path).sort());
+  const paths = ['/', '/en/', '/blog', '/en/blog', ...posts.map(file => file === 'index.html' ? '/blog/' : `/blog/${file.slice(0, -5)}`)];
+  const xml = new JSDOM(await readBuilt('sitemap.xml'), {contentType: 'application/xml'});
+  const root = xml.window.document.documentElement;
+  assert.equal(root.localName, 'urlset');
+  assert.equal(root.namespaceURI, 'http://www.sitemaps.org/schemas/sitemap/0.9');
+  const locations = Array.from(root.children, entry => {
+    assert.equal(entry.localName, 'url');
+    assert.equal(entry.namespaceURI, root.namespaceURI);
+    assert.equal(entry.children.length, 1);
+    const loc = entry.firstElementChild;
+    assert.equal(loc.localName, 'loc');
+    assert.equal(loc.namespaceURI, root.namespaceURI);
+    return loc.textContent;
+  });
+  assert.deepEqual(locations.sort(), paths.map(path => origin + path).sort());
 });
 
 test('robots.txt advertises the production sitemap', async () => {
@@ -26,8 +36,8 @@ for (const [file, path, intro] of [
   ['en/blog.html', '/en/blog', 'On technology, my work, and the process of making things. Writing down, slowly, the ideas worth keeping.'],
 ]) {
   test(`${path} declares its own canonical address and localized description`, async () => {
-    const head = (await readBuilt(file)).split('</head>')[0];
-    assert.deepEqual([...head.matchAll(/<link rel="canonical" href="([^"]+)"/g)].map(match => match[1]), [origin + path]);
-    assert.deepEqual([...head.matchAll(/<meta name="description" content="([^"]+)"/g)].map(match => match[1]), [intro]);
+    const {head} = new JSDOM(await readBuilt(file)).window.document;
+    assert.deepEqual(Array.from(head.querySelectorAll('link[rel="canonical"]'), link => link.getAttribute('href')), [origin + path]);
+    assert.deepEqual(Array.from(head.querySelectorAll('meta[name="description"]'), meta => meta.content), [intro]);
   });
 }

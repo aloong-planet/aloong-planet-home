@@ -5,6 +5,8 @@ import {LANGUAGES, ORIGIN, POST_LANGUAGE, postUi, ui} from '../public/ui.js';
 import {HOME_SLOT, LANGUAGE_LIST, LIST_SLOT, pageFile} from './pages.mjs';
 
 const HOME_POSTS = 4;
+// Pages serves index.html at its directory URL and redirects the extensionless index path.
+const postPath = ({slug}) => slug === 'index' ? '/blog/' : `/blog/${slug}`;
 const OWN_SITE = /^(?:https?:)?\/\/(?:www\.)?aloongplanet\.com(?:[/?#]|$)/i;
 
 const escapeHtml = text => text.replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
@@ -203,7 +205,7 @@ function renderContents(entries) {
 function neighborCard(side, neighbor) {
   const [cls, dir, none] = side === 'earlier' ? ['pn-prev', postUi.neighbours.earlier, postUi.neighbours.noEarlier] : ['pn-next', postUi.neighbours.later, postUi.neighbours.noLater];
   if (!neighbor) return `<span class="pn-card ${cls} pn-none"><span class="pn-dir">${dir}</span><span class="pn-title">${none}</span></span>`;
-  return `<a class="pn-card ${cls}" href="/blog/${neighbor.slug}"><span class="pn-dir">${dir}</span><span class="pn-title">${escapeHtml(neighbor.title)}</span></a>`;
+  return `<a class="pn-card ${cls}" href="${postPath(neighbor)}"><span class="pn-dir">${dir}</span><span class="pn-title">${escapeHtml(neighbor.title)}</span></a>`;
 }
 
 function renderPost(post, body, {stylesheet, script, earlier, later}) {
@@ -219,7 +221,7 @@ function renderPost(post, body, {stylesheet, script, earlier, later}) {
   <title>${title} · Aloong Planet</title>
   <link rel="stylesheet" href="/site.css">
   <link rel="stylesheet" href="/article.css">${stylesheet ? `\n  <link rel="stylesheet" href="/blog/${post.slug}.css">` : ''}
-  <link rel="canonical" href="${ORIGIN}/blog/${post.slug}">
+  <link rel="canonical" href="${ORIGIN}${postPath(post)}">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <script type="module" src="/navigation.js"></script>
   <script type="module" src="/visitor.js"></script>
@@ -248,9 +250,9 @@ ${markExternalLinks(body)}
 // A list shows the post's title and summary in the page's language; the post itself is in Chinese only, so an entry on an English page says which language it opens in.
 const postText = (post, lang) => lang === 'zh' ? post : post.en;
 const hrefLanguage = lang => lang === 'zh' ? '' : ` hreflang="${POST_LANGUAGE}"`;
-const homeEntry = (post, lang) => `<li><a class="ap-home-post" href="/blog/${post.slug}"${hrefLanguage(lang)}>${timeTag(post.date, lang)}<h2>${escapeHtml(postText(post, lang).title)}</h2><p>${escapeHtml(postText(post, lang).summary)}</p></a></li>`;
+const homeEntry = (post, lang) => `<li><a class="ap-home-post" href="${postPath(post)}"${hrefLanguage(lang)}>${timeTag(post.date, lang)}<h2>${escapeHtml(postText(post, lang).title)}</h2><p>${escapeHtml(postText(post, lang).summary)}</p></a></li>`;
 /** A Blog card. The newest post leads; the covers below it load lazily. A cover carries no text alternative, since the title beside it names the post. */
-const listEntry = (lang) => (post, index) => `<article${index === 0 ? ' class="ap-post-lead"' : ''}><a class="ap-post-card" href="/blog/${post.slug}"${hrefLanguage(lang)}><div class="ap-post-cover"><img src="/blog/${post.slug}.webp" alt=""${index === 0 ? '' : ' loading="lazy"'}></div><div class="ap-post-text">${timeTag(post.date, lang)}<h2>${escapeHtml(postText(post, lang).title)}</h2><p>${escapeHtml(postText(post, lang).summary)}</p></div></a></article>`;
+const listEntry = (lang) => (post, index) => `<article${index === 0 ? ' class="ap-post-lead"' : ''}><a class="ap-post-card" href="${postPath(post)}"${hrefLanguage(lang)}><div class="ap-post-cover"><img src="/blog/${post.slug}.webp" alt=""${index === 0 ? '' : ' loading="lazy"'}></div><div class="ap-post-text">${timeTag(post.date, lang)}<h2>${escapeHtml(postText(post, lang).title)}</h2><p>${escapeHtml(postText(post, lang).summary)}</p></div></a></article>`;
 const renderList = (posts, lang) => `<div class="ap-post-list">${posts.map(listEntry(lang)).join('')}</div>`;
 const renderHome = (posts, lang) => `<section class="ap-home-blog" aria-label="${escapeHtml(ui[lang].blog.latest)}"><div class="ap-home-blog-inner"><ol class="ap-home-posts">${posts.slice(0, HOME_POSTS).map(post => homeEntry(post, lang)).join('')}</ol><a class="ap-link ap-home-blog-all" href="${LANGUAGES[lang].blog}">${escapeHtml(ui[lang].blog.allPosts)}</a></div></section>`;
 
@@ -278,8 +280,8 @@ export const blogChecks = posts => [
   {path: '/article.css', contains: '.ap-article-page'},
   {path: '/article.js', contains: '.ap-toc'},
   ...posts.flatMap(post => [
-    ...LANGUAGE_LIST.map(lang => ({path: LANGUAGES[lang].blog, contains: `class="ap-post-card" href="/blog/${post.slug}"${hrefLanguage(lang)}><div`})),
-    {path: `/blog/${post.slug}`, contains: `class="ap-article-body post-${post.slug}"`},
+    ...LANGUAGE_LIST.map(lang => ({path: LANGUAGES[lang].blog, contains: `class="ap-post-card" href="${postPath(post)}"${hrefLanguage(lang)}><div`})),
+    {path: postPath(post), contains: `class="ap-article-body post-${post.slug}"`},
   ]),
 ];
 
@@ -319,7 +321,7 @@ export async function buildBlog({contentDir, outDir}) {
   }
   const paths = [
     ...Object.values(LANGUAGES).flatMap(({home, blog}) => [home, blog]),
-    ...manifest.map(post => `/blog/${post.slug}`),
+    ...manifest.map(postPath),
   ];
   const entries = paths.map(path => `  <url><loc>${escapeHtml(ORIGIN + path)}</loc></url>`);
   await writeFile(join(outDir, 'sitemap.xml'), [
