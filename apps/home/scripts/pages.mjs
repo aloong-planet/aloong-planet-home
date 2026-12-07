@@ -111,9 +111,12 @@ ${appCards(lang)}
 /** @param {Language} lang */
 export function blogPage(lang) {
   const {blog} = ui[lang];
-  const {tag, home} = LANGUAGES[lang];
+  const {tag, home, blog: address} = LANGUAGES[lang];
   return `<!doctype html>
-<html lang="${tag}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${text(blog.title)}</title><link rel="stylesheet" href="/site.css">${alternates('blog').join('')}<link rel="icon" href="/favicon.svg" type="image/svg+xml"><script type="module" src="/navigation.js"></script><script type="module" src="/visitor.js"></script></head>
+<html lang="${tag}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${text(blog.title)}</title>
+<meta name="description" content="${text(blog.intro)}">
+<link rel="canonical" href="${ORIGIN}${address}">
+<link rel="stylesheet" href="/site.css">${alternates('blog').join('')}<link rel="icon" href="/favicon.svg" type="image/svg+xml"><script type="module" src="/navigation.js"></script><script type="module" src="/visitor.js"></script></head>
 <body class="ap-site"><div data-site-navigation data-page="blog"></div><main class="ap-blog"><div class="ap-blog-head"><h1>${text(blog.heading)}</h1><p class="ap-blog-intro">${text(blog.intro)}</p></div>${LIST_SLOT}<p class="ap-blog-back"><a class="ap-link" href="${home}">${text(blog.back)}</a></p></main></body></html>
 `;
 }

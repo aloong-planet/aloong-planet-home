@@ -478,6 +478,7 @@ test('the build refuses a bad manifest, or a listed post without its body or its
     [[{date: '2026-11-05', title: 't', summary: 's'}], /slug/],
     [[post('Bad_Slug')], /slug/],
     [[post('-edge')], /slug/],
+    [[post('index')], /"index".*reserved/i],
     [[post('x', '2026-02-30')], /date/],
     [[post('x', '2026/11/05')], /date/],
     [[post('x', '2026-13-01')], /"x".*date/],

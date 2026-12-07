@@ -90,7 +90,7 @@ Each case stops the build with a message naming the post and the problem; nothin
 - blog::REQ-004/AC-04: A post stylesheet rule whose selector is not scoped inside the post's own class (including one that reaches its siblings), that names no class or id of the post's own beyond it and so styles base elements (such as `.post-x p` or `.post-x a[href]`), or that uses `:is()` or `:where()`, which can hide a base element beside a class. A stylesheet may also not nest rules, or use an at-rule other than `@media`, `@supports`, `@container`, and `@keyframes`.
 - blog::REQ-004/AC-05: A rule on the post's own class that sets anything other than custom properties, or a custom property that redefines a shared token.
 - blog::REQ-004/AC-06: A font declaration in a post stylesheet whose family is anything but one shared font token.
-- blog::REQ-004/AC-07: A manifest problem: no posts, a missing or empty field, a slug that is not lowercase words joined by hyphens, a date that is not a real `YYYY-MM-DD` date, a duplicate slug, or a listed body file that does not exist.
+- blog::REQ-004/AC-07: A manifest problem: no posts, a missing or empty field, a slug that is not lowercase words joined by hyphens, the reserved slug `index`, a date that is not a real `YYYY-MM-DD` date, a duplicate slug, or a listed body file that does not exist.
 - blog::REQ-004/AC-08: A listed post with no cover image.
 
 ### blog::REQ-005 Post covers
@@ -200,4 +200,4 @@ Homepage footer:
 
 ## Out of Scope
 
-Markdown or any other post format; drafts and scheduled publishing (a listed post is published); tags, search, pagination, comments, subscriptions; RSS, sitemap, and social preview tags; redirects for removed posts; a larger view for tables; figures drawn or sized specially for one post; keeping keyboard focus inside an open larger view (Tab can leave it; Esc and a click still close it).
+Markdown or any other post format; drafts and scheduled publishing (a listed post is published); tags, search, pagination, comments, subscriptions; RSS and social preview tags; redirects for removed posts; a larger view for tables; figures drawn or sized specially for one post; keeping keyboard focus inside an open larger view (Tab can leave it; Esc and a click still close it).

@@ -23,6 +23,7 @@ function checkManifest(posts) {
   for (const post of posts) {
     const slug = post?.slug;
     if (typeof slug !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) refuse(slug, 'slug must be lowercase words joined by hyphens.');
+    if (slug === 'index') refuse(slug, 'slug is reserved for the Blog directory. Choose another slug.');
     if (seen.has(slug)) refuse(slug, 'duplicate slug.');
     seen.add(slug);
     for (const field of ['title', 'summary']) if (!filled(post[field])) refuse(slug, `${field} must not be empty.`);
@@ -317,4 +318,17 @@ export async function buildBlog({contentDir, outDir}) {
     await fillSlot(join(outDir, pageFile(lang, 'index')), HOME_SLOT, renderHome(newest, lang));
     await fillSlot(join(outDir, pageFile(lang, 'blog')), LIST_SLOT, renderList(newest, lang));
   }
+  const paths = [
+    ...Object.values(LANGUAGES).flatMap(({home, blog}) => [home, blog]),
+    ...manifest.map(post => `/blog/${post.slug}`),
+  ];
+  const entries = paths.map(path => `  <url><loc>${escapeHtml(ORIGIN + path)}</loc></url>`);
+  await writeFile(join(outDir, 'sitemap.xml'), [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ...entries,
+    '</urlset>',
+    '',
+  ].join('\n'));
+  await writeFile(join(outDir, 'robots.txt'), `Sitemap: ${ORIGIN}/sitemap.xml\n`);
 }
