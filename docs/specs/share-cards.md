@@ -6,14 +6,14 @@ Readers sharing a homepage or post need a preview that identifies the page their
 
 ## Solution
 
-The site includes share metadata in the HTML it serves. The service displaying the link determines how to render the card.
+The site includes Open Graph metadata and an X card type in the HTML it serves. The service displaying the link determines how to render the card.
 
 ## Functional Requirements
 
 ### share-cards::REQ-001 Homepage previews (direct acceptance)
 
-Each homepage declares a `website` card for Aloong Planet with its own canonical address, title and description in that page's language. It requests the `summary` card without specifying an image.
+Each homepage publishes `website` as `og:type` and `Aloong Planet` as `og:site_name`. Its `og:url` is its canonical address. Its `og:title` and `og:description` match the title and description in that page's language. It requests `summary` in `twitter:card` and specifies no image.
 
 ### share-cards::REQ-002 Post previews (direct acceptance)
 
-Each post declares an `article` card for Aloong Planet with its canonical address, Chinese title and summary, publication date and the absolute URL of its cover. It requests the `summary_large_image` card.
+Each post publishes `article` as `og:type` and `Aloong Planet` as `og:site_name`. Its `og:url` is its canonical address. Its `og:title` and `og:description` are the post's Chinese title and summary. It publishes its date in `article:published_time`, its cover's absolute URL in `og:image`, and `summary_large_image` in `twitter:card`.
