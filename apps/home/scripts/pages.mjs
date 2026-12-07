@@ -2,7 +2,7 @@
 // from the interface copy in public/ui.js. The Blog slots and the Agents slot they hold are filled by blog.mjs and homepage.mjs.
 import {mkdir, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
-import {escapeHtml} from '../public/navigation.js';
+import {escapeHtml, SOCIAL} from '../public/navigation.js';
 import {LANGUAGES, ORIGIN, ui} from '../public/ui.js';
 
 /** @typedef {import('../public/ui.js').Language} Language */
@@ -29,6 +29,21 @@ const CARD_ART = {
   justsnap: {link: 'ap-art ap-art-justsnap', src: '/assets/apps/justsnap-translate-zh.webp', width: 1840, height: 1035},
 };
 
+/**
+ * What a page tells a site that shows a link to it as a card (Open Graph, which X reads too). A page with no picture of its own
+ * asks for the small card.
+ * @param {{type: string, title: string, description: string, url: string, image?: string}} page
+ */
+export const shareTags = ({type, title, description, url, image}) => [
+  `<meta property="og:site_name" content="Aloong Planet">`,
+  `<meta property="og:type" content="${type}">`,
+  `<meta property="og:title" content="${text(title)}">`,
+  `<meta property="og:description" content="${text(description)}">`,
+  `<meta property="og:url" content="${url}">`,
+  ...(image ? [`<meta property="og:image" content="${image}">`] : []),
+  `<meta name="twitter:card" content="${image ? 'summary_large_image' : 'summary'}">`,
+];
+
 /** @param {Language} lang */
 function appCards(lang) {
   return ui[lang].works.apps.map(({id, name, href, card}) => {
@@ -45,7 +60,7 @@ function appCards(lang) {
 
 /** @param {Language} lang */
 export function homePage(lang) {
-  const {home, dog} = ui[lang];
+  const {home, dog, nav} = ui[lang];
   const {tag, home: address} = LANGUAGES[lang];
   const status = Object.entries(dog.status).map(([state, line]) => `data-${state}="${text(line)}"`).join(' ');
   return `<!doctype html>
@@ -58,6 +73,7 @@ export function homePage(lang) {
   <link rel="stylesheet" href="/site.css">
   <link rel="canonical" href="${ORIGIN}${address}">
   ${alternates('home').join('\n  ')}
+  ${shareTags({type: 'website', title: home.title, description: home.description, url: ORIGIN + address}).join('\n  ')}
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <script type="module" src="/navigation.js"></script>
   <script src="/assets/golden-interaction.js" defer></script>
@@ -101,6 +117,7 @@ ${appCards(lang)}
   <footer class="ap-footer" id="about">
     <h2>${text(home.footer.heading)}</h2>
     <p>${broken(home.footer.text)}</p>
+    <div class="ap-footer-links"><a class="ap-link" href="${SOCIAL.github}" target="_blank" rel="noreferrer">${text(nav.github)}</a><a class="ap-link" href="${SOCIAL.x}" target="_blank" rel="noreferrer" aria-label="${text(nav.xLabel)}">${text(nav.x)}</a></div>
     <div class="ap-bottom">${home.footer.bottom.map(part => `<span>${text(part)}</span>`).join('')}</div>
   </footer>
 </body>

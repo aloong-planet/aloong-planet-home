@@ -4,7 +4,7 @@
 html { scroll-behavior: smooth; scroll-padding-top:var(--ap-header-height); }
 body { margin: 0; }
 /* The page's colours are these tokens and nothing else; every colour a rule uses reads one. The dark block under the light one gives each token its own value in the dark appearance, equal or not, so a page follows the system's setting from its first frame and live, with no script. color-scheme on :root makes what the browser draws itself (the canvas before the first paint, scroll bars, form controls) follow the same setting. A diagram in a post keeps its light colours: article.css pins these tokens back to their light values on the sheet it draws on. */
-.ap-site { --paper:#fafaf9; --ink:#20211f; --muted:#6b6c65; --line:#e6e7e1; --accent:#335bc7; --tag:#efefeb; --card:#fff; --shadow:#20211f1a; --floor:#28261c14; --shot-ground:#868892; background:var(--paper); color:var(--ink); font-family:Arial,"PingFang SC",sans-serif; min-height:100svh; -webkit-font-smoothing:antialiased; }
+.ap-site { --paper:#fafaf9; --ink:#20211f; --muted:#6b6c65; --line:#e6e7e1; --accent:#335bc7; --tag:#efefeb; --card:#fff; --shadow:#20211f1a; --floor:#28261c14; --shot-ground:#868892; background:var(--paper); color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif; min-height:100svh; -webkit-font-smoothing:antialiased; }
 @media (prefers-color-scheme: dark) {
  .ap-site { --paper:#161715; --ink:#ecece8; --muted:#a3a59d; --line:#33352f; --accent:#8da8ee; --tag:#262824; --card:#1e201d; --shadow:#00000080; --floor:#00000059; --shot-ground:#868892; }
 }
@@ -43,8 +43,9 @@ a:focus-visible, button:focus-visible { outline:2px solid var(--accent); outline
 .ap-menu[data-dismissed] .ap-menu-panel { display:none; }
 /* The right end of the header: the GitHub and X links, then the language switch, which is the header's last item. The switch reads like the navigation's tabs: the page's own language is ink and bold, so it does not rest on colour alone, and the other is muted grey, a link that turns ink on hover. */
 .ap-header-end { justify-self:end; display:flex; align-items:center; gap:18px; }
-.ap-social { font-size:12px; border-bottom:1px solid var(--ink); padding:7px 0; }
-.ap-lang { display:flex; align-items:center; gap:14px; font-size:12px; }
+.ap-social { font-size:12px; padding:7px 0; transition:color .15s; }
+.ap-social:hover { color:var(--accent); }
+.ap-lang { display:flex; align-items:center; gap:14px; font-size:12px; padding-left:18px; border-left:1px solid var(--line); }
 .ap-lang > * { padding:7px 0; color:var(--muted); }
 .ap-lang a { transition:color .15s; }
 .ap-lang a:hover { color:var(--ink); }
@@ -61,7 +62,7 @@ a:focus-visible, button:focus-visible { outline:2px solid var(--accent); outline
 .golden-mascot[data-drawing=true] .golden-canvas { opacity:1; }
 .golden-mascot[data-drawing=true] .golden-idle { opacity:0; }
 .ap-intro { position:absolute; left:50%; bottom:45px; transform:translateX(-50%); width:max-content; max-width:100%; text-align:center; }
-.ap-intro h1 { font-size:clamp(40px,4vw,64px); letter-spacing:-3px; font-weight:600; line-height:1.02; margin:0 0 17px; }
+.ap-intro h1 { font-size:clamp(40px,4vw,64px); letter-spacing:-.04em; font-weight:600; line-height:1.02; margin:0 0 17px; }
 .ap-intro p { font-size:14px; line-height:1.8; margin:0; color:var(--muted); }
 .ap-intro .ap-visitor { margin-top:18px; font-size:12px; min-height:22px; font-variant-numeric:tabular-nums; }
 /* The block runs from the window's left edge to the dog (the portrait group is centred at 70% of the hero) and over the visible part of the hero, so the list centred inside has equal whitespace on both sides and above and below. Auto margins, unlike align-items:center, stop at the top when the list is taller than the window, so it never slides under the navigation. */
@@ -85,16 +86,19 @@ a:focus-visible, button:focus-visible { outline:2px solid var(--accent); outline
 .ap-work { padding:90px 32px 75px; }
 .ap-section-title { font-size:clamp(32px,3.4vw,48px); letter-spacing:-1.6px; font-weight:500; line-height:1.05; color:var(--ink); margin:0 0 40px; }
 .ap-grid { display:grid; grid-template-columns:1fr 1fr; gap:70px 18px; }
-.ap-art { display:block; aspect-ratio:55/36; border-radius:5px; overflow:hidden; transition:transform .3s; }
+/* Every screenshot sits in the same frame: a hairline and a ground of its own, so a light screenshot does not run into the page. */
+.ap-art { display:block; aspect-ratio:55/36; border:1px solid var(--line); border-radius:8px; overflow:hidden; background:var(--tag); transition:transform .3s; }
 .ap-art img { display:block; width:100%; height:100%; object-fit:cover; }
 /* The 随译 screenshot is wider than the frame, so it is shown whole on the grey of its own edges, which is the same grey in both appearances. */
 .ap-art-justsnap { background:var(--shot-ground); }
 .ap-art-justsnap img { object-fit:contain; }
 .ap-project:hover .ap-art { transform:translateY(-4px); }
 .ap-project-info { margin-top:16px; }
-.ap-project-info h3 { margin:0 0 8px; font-size:23px; letter-spacing:-.7px; font-weight:500; }
-.ap-project-info p { margin:0; line-height:1.8; font-size:12px; color:var(--muted); }
-.ap-link { font-size:12px; border-bottom:1px solid var(--ink); padding-bottom:5px; }
+/* A set line height keeps a Chinese name and a Latin one on the same line across the row. */
+.ap-project-info h3 { margin:0 0 8px; font-size:23px; letter-spacing:-.7px; font-weight:500; line-height:1.3; }
+.ap-project-info p { margin:0; line-height:1.8; font-size:13px; color:var(--muted); }
+.ap-link { font-size:12px; border-bottom:1px solid var(--ink); padding-bottom:5px; transition:color .15s, border-color .15s; }
+.ap-link:hover { color:var(--accent); border-bottom-color:var(--accent); }
 .ap-project-visit { display:inline-block; margin-top:16px; }
 /* The Skills and Plugins lists sit on the Apps grid's two columns; each entry is set like a homepage post entry. */
 .ap-agents { padding:15px 32px 110px; }
@@ -104,10 +108,11 @@ a:focus-visible, button:focus-visible { outline:2px solid var(--accent); outline
 .ap-agent { display:block; padding:16px 0; border-top:1px solid var(--line); }
 .ap-agent strong { display:block; margin:0 0 6px; font-size:18px; font-weight:500; letter-spacing:-.4px; line-height:1.35; }
 .ap-agent span { display:block; font-size:12px; line-height:1.7; color:var(--muted); text-wrap:pretty; }
-.ap-agent:hover strong { text-decoration:underline; text-underline-offset:5px; }
+.ap-agent:hover strong { color:var(--accent); text-decoration:underline; text-underline-offset:5px; }
 .ap-footer { padding:80px 32px 28px; border-top:1px solid var(--line); }
 .ap-footer h2 { font-size:clamp(30px,4vw,54px); font-weight:500; letter-spacing:-1.7px; margin:0 0 24px; }
 .ap-footer p { color:var(--muted); font-size:14px; line-height:1.9; }
+.ap-footer-links { display:flex; gap:24px; margin-top:28px; }
 .ap-bottom { display:flex; justify-content:space-between; border-top:1px solid var(--line); padding-top:24px; margin-top:90px; font-size:11px; color:var(--muted); }
 .ap-blog { max-width:1000px; margin:auto; padding:48px 32px 140px; }
 /* One line of small text: the heading set like a label, the introduction on its baseline; a narrow window wraps the introduction under it. */
@@ -129,7 +134,7 @@ a:focus-visible, button:focus-visible { outline:2px solid var(--accent); outline
 .ap-post-lead time { margin-top:0; }
 .ap-post-lead h2 { font-size:26px; letter-spacing:-.6px; line-height:1.35; margin-bottom:12px; }
 .ap-post-lead p { font-size:14px; }
-.ap-home-post:hover h2, .ap-post-card:hover h2 { text-decoration:underline; text-underline-offset:5px; }
+.ap-home-post:hover h2, .ap-post-card:hover h2 { color:var(--accent); text-decoration:underline; text-underline-offset:5px; }
 .ap-post-card:hover .ap-post-cover { transform:translateY(-4px); }
 .ap-blog-back { margin-top:50px; }
 /* The not-found page fills the window below the header; the larger bottom padding lifts the group slightly above the middle. */
@@ -153,7 +158,8 @@ a:focus-visible, button:focus-visible { outline:2px solid var(--accent); outline
  .ap-header { padding:0 20px; grid-template-columns:1fr auto; gap:10px; }
  .ap-brand { font-size:15px; } .ap-brand small { display:none; }
  .ap-nav { grid-row:2; grid-column:1/-1; justify-content:space-between; gap:10px; padding-bottom:15px; }
- .ap-header-end { grid-column:2; grid-row:1; }
+ .ap-header-end { grid-column:2; grid-row:1; gap:12px; }
+ .ap-lang { padding-left:10px; }
  .ap-hero { margin:0 20px; height:auto; min-height:0; max-height:none; }
  .ap-hero-profile { position:relative; inset:auto; height:620px; }
  .ap-home-blog { position:static; width:auto; height:auto; padding:0 0 20px; display:block; }
@@ -172,4 +178,4 @@ a:focus-visible, button:focus-visible { outline:2px solid var(--accent); outline
 @media(max-width:380px) {
  .ap-scene { transform:translate(-50%,-50%) scale(.64); }
 }
-@media(prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } .ap-art,.ap-nav a,.ap-nav .ap-menu-item,.ap-lang a,.ap-button,.ap-post-cover { transition:none; } .ap-post-card:hover .ap-post-cover { transform:none; } }
+@media(prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } .ap-art,.ap-nav a,.ap-nav .ap-menu-item,.ap-lang a,.ap-button,.ap-post-cover,.ap-link,.ap-social { transition:none; } .ap-post-card:hover .ap-post-cover { transform:none; } }

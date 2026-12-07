@@ -10,6 +10,7 @@
 // navigation, its address and its target), and the failure modes and boundaries of the nav-menus spec.
 // The colours of the menu in nav-menus::US-001/AC-05 and the screenshot's ground in nav-menus::US-003/AC-02 are read in both appearances by packages/site-check/tests/nav-menus.test.mjs.
 // Test them in the browser suite once it covers them.
+import {JSDOM} from 'jsdom';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -125,6 +126,16 @@ for (const lang of LANGUAGES) {
       ['X', 'https://x.com/aloong666', '_blank'],
     ]);
     assert.equal(links[1][1].match(/aria-label="([^"]*)"/)?.[1], lang === 'zh' ? '在 X 上关注 @aloong666' : 'Follow @aloong666 on X');
+  });
+
+  test(`the ${lang} homepage footer links to both profiles`, async () => {
+    const {document} = new JSDOM(await homepage(lang)).window;
+    const links = [...document.querySelectorAll('footer a')];
+    assert.deepEqual(links.map(a => [a.textContent, a.href, a.target, a.rel]), [
+      ['GitHub', 'https://github.com/aloong-planet', '_blank', 'noreferrer'],
+      ['X', 'https://x.com/aloong666', '_blank', 'noreferrer'],
+    ]);
+    assert.equal(links[1].getAttribute('aria-label'), lang === 'zh' ? '在 X 上关注 @aloong666' : 'Follow @aloong666 on X');
   });
 
   test(`the ${lang} menus list the works with their descriptions, in order, each opening the address for this language (nav-menus::REQ-002)`, () => {

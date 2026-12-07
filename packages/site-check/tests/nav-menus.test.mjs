@@ -120,6 +120,47 @@ describe('nav-menus in a real browser on the built homepage', { timeout: 300_000
     await Promise.allSettled([browser?.close(), server?.close()])
   })
 
+  for (const path of ['/', '/en/']) {
+    test(`the site name and profile and language links fit at 320px on ${path}`, async () => {
+      const context = await browser.newContext({ viewport: { width: 320, height: WINDOW_HEIGHT } })
+      try {
+        const page = await openPage(server, context, path)
+        const boxes = await page.locator('.ap-header').evaluate(header => {
+          const labels = [header.querySelector('.ap-brand').firstChild, ...header.querySelectorAll('.ap-social, .ap-lang > *')]
+          return labels.map(label => {
+            const range = document.createRange()
+            range.selectNodeContents(label)
+            return Array.from(range.getClientRects(), ({ left, right, width }) => ({ left, right, width }))
+          })
+        })
+        assert.equal(boxes.length, 5)
+        let previousRight = 0
+        for (const rects of boxes) {
+          assert.equal(rects.length, 1, 'each label stays on one line')
+          const [{ left, right, width }] = rects
+          assert.ok(width > 0 && left >= previousRight && right <= 320, JSON.stringify(rects))
+          previousRight = right
+        }
+      } finally { await context.close() }
+    })
+  }
+
+  test('the Apps and Agents columns align on desktop', async () => {
+    const context = await browser.newContext()
+    try {
+      const page = await openPage(server, context, '/')
+      for (const width of [1100, 1440]) {
+        await page.setViewportSize({ width, height: WINDOW_HEIGHT })
+        const lefts = selector => page.locator(selector).evaluateAll(items => items.map(item => item.getBoundingClientRect().left))
+        const apps = await lefts('.ap-project')
+        const agents = await lefts('.ap-agent-group')
+        assert.equal(agents.length, 2)
+        assert.ok(agents[1] > agents[0])
+        assert.deepEqual(apps, [agents[0], agents[1], agents[0]], `column starts at ${width}px`)
+      }
+    } finally { await context.close() }
+  })
+
   for (const width of WIDTHS) {
     for (const url of PAGES) {
       for (const place of PLACES) {
