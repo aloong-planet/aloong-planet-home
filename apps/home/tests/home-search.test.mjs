@@ -28,7 +28,7 @@ test('the sitemap lists exactly the published content pages at their canonical U
 });
 
 test('robots.txt advertises the production sitemap', async () => {
-  const directives = (await readBuilt('robots.txt')).split(/\r?\n/).map(line => line.split('#')[0].trim()).filter(Boolean);
+  const directives = (await readBuilt('robots.txt')).split(/[\r\n]+/).map(line => line.split('#')[0].trim()).filter(Boolean);
   assert.deepEqual(directives, ['Sitemap: https://aloongplanet.com/sitemap.xml']);
 });
 
