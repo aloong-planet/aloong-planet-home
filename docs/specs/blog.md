@@ -200,4 +200,4 @@ Homepage footer:
 
 ## Out of Scope
 
-Markdown or any other post format; drafts and scheduled publishing (a listed post is published); tags, search, pagination, comments, subscriptions; RSS, sitemap, and social preview tags; redirects for removed posts; a larger view for tables; figures drawn or sized specially for one post; keeping keyboard focus inside an open larger view (Tab can leave it; Esc and a click still close it).
+Markdown or any other post format; drafts and scheduled publishing (a listed post is published); tags, search, pagination, comments, subscriptions; RSS and social preview tags; redirects for removed posts; a larger view for tables; figures drawn or sized specially for one post; keeping keyboard focus inside an open larger view (Tab can leave it; Esc and a click still close it).
