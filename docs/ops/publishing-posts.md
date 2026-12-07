@@ -53,7 +53,7 @@ The body may not contain `style` or `script` elements or a whole page's shell. A
 
 Generate the blog body from the reviewed local Markdown and its sibling assets in the Content Studio repository (`zhoulf1006/content-studio`). Each is `manuscripts/<slug>/source.md`, with its images in `assets/images/` and any data behind them elsewhere under `assets/`. Change nothing there.
 
-- **Slug**: the manuscript's folder name.
+- **Slug**: use the manuscript's folder name unless it is `index`. In that case, choose a different slug for the site’s manifest, post files and published assets. Keep the original folder name when locating the manuscript and its WeChat receipt.
 - **Manifest entry**: `title` is the front matter's `title`, and `summary` is its `digest`. Write `en.title` and `en.summary` in English from them: the title and the digest, not the post, are what gets translated. Leave out `source`: the byline would call the author's own article a reading of another.
 - **Date**: the day, in Beijing time, of `synced_at` in `publishers/wechat/productions/<slug>/receipt.yaml`, which records when the draft was last saved to WeChat; receipts so far leave `published_at` empty. Set the date once, when the post is added, and keep it if the draft is saved again later.
 - **Text**: keep every paragraph, list, table, code block, quote and link word for word, punctuation included. Leave out only the front matter, the `# title` line, and lines meant only for WeChat, such as follow prompts.
