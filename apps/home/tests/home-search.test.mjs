@@ -10,7 +10,7 @@ const origin = 'https://aloongplanet.com';
 test('the sitemap lists exactly the published content pages at their canonical URLs', async () => {
   const posts = (await readdir(join(await realSite(), 'blog'))).filter(file => file.endsWith('.html'));
   assert.ok(posts.length > 0);
-  const paths = ['/', '/en/', '/blog', '/en/blog', ...posts.map(file => file === 'index.html' ? '/blog/' : `/blog/${file.slice(0, -5)}`)];
+  const paths = ['/', '/en/', '/blog', '/en/blog', ...posts.map(file => `/blog/${file.slice(0, -5)}`)];
   const xml = new JSDOM(await readBuilt('sitemap.xml'), {contentType: 'application/xml'});
   const root = xml.window.document.documentElement;
   assert.equal(root.localName, 'urlset');
@@ -28,7 +28,8 @@ test('the sitemap lists exactly the published content pages at their canonical U
 });
 
 test('robots.txt advertises the production sitemap', async () => {
-  assert.match(await readBuilt('robots.txt'), /^Sitemap: https:\/\/aloongplanet\.com\/sitemap\.xml$/m);
+  const directives = (await readBuilt('robots.txt')).split(/\r?\n/).map(line => line.split('#')[0].trim()).filter(Boolean);
+  assert.deepEqual(directives, ['Sitemap: https://aloongplanet.com/sitemap.xml']);
 });
 
 for (const [file, path, intro] of [

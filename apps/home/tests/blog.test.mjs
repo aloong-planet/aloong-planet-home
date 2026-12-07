@@ -82,16 +82,6 @@ test('a manifest entry, a body and a cover produce the post page, the homepage e
   assert.doesNotMatch(list, /blog:list/);
 });
 
-test('a post named index uses its Pages directory address while the Blog list keeps /blog', async () => {
-  const s = await site([post('index'), post('another')]);
-  await s.build();
-  assert.match(await s.read('blog/index.html'), /rel="canonical" href="https:\/\/aloongplanet\.com\/blog\/"/);
-  const xml = await s.read('sitemap.xml');
-  assert.match(xml, /<loc>https:\/\/aloongplanet\.com\/blog\/<\/loc>/);
-  assert.doesNotMatch(xml, /\/blog\/index</);
-  assert.deepEqual(hrefs(await s.read('blog.html'), 'ap-post-card'), ['/blog/', '/blog/another']);
-});
-
 test('the homepage shows the newest 4 posts, or all of them when there are fewer', async () => {
   const many = await site([post('a', '2026-01-01'), post('b', '2026-05-01'), post('c', '2026-03-01'), post('d', '2026-04-01'), post('e', '2026-02-01')]);
   await many.build();
@@ -488,6 +478,7 @@ test('the build refuses a bad manifest, or a listed post without its body or its
     [[{date: '2026-11-05', title: 't', summary: 's'}], /slug/],
     [[post('Bad_Slug')], /slug/],
     [[post('-edge')], /slug/],
+    [[post('index')], /"index".*reserved/i],
     [[post('x', '2026-02-30')], /date/],
     [[post('x', '2026/11/05')], /date/],
     [[post('x', '2026-13-01')], /"x".*date/],

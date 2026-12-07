@@ -40,7 +40,7 @@ Visitor paths:
 - A nested unknown path such as `/a/b/c/d`, or an unknown path under `/blog/` or `/api/`: the same page, with its styles, navigation, dog and buttons all working, because every reference on the page starts at the site root.
 - An unknown address under `/blog/`: the navigation marks no section as current, as at any other unknown address.
 - An unknown address with a query string or a hash: the not-found page; an existing page with a query string or a hash is unchanged.
-- A page with a plain address redirects its `.html` URL there, as `/blog.html` does to `/blog`. Its trailing-slash URL also redirects there unless that URL serves a page of its own. Post addresses follow [site-languages::REQ-001](site-languages.md).
+- An existing address written with a trailing slash or `.html`, such as `/blog/` or `/blog.html`, still redirects to its plain address instead of showing the not-found page.
 - Opening the page's own address `/404`, or `/en/404` for the English page, shows the page with status 200, and the address with `.html` redirects there; the host does this, and nothing on the site links to it.
 - Browser back from the not-found page returns to the previous page; the buttons are plain links.
 - Keyboard: the brand, navigation links, language switch and both buttons are reachable in order with a visible focus ring; the page has one heading.

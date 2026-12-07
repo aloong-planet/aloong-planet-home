@@ -4,7 +4,7 @@ A post is an entry in `apps/home/content/posts.json` plus an HTML body and a cov
 
 ## Steps
 
-1. Add an entry to `apps/home/content/posts.json`. The order only matters between posts with the same date.
+1. Add an entry to `apps/home/content/posts.json`. Choose a descriptive slug. The name `index` is reserved for the Blog directory. The order only matters between posts with the same date.
 
    ```json
    {
