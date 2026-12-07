@@ -14,6 +14,6 @@ for (const [file, address, description] of [
       'og:description': description, 'og:url': address,
     })) assert.deepEqual(Array.from(head.querySelectorAll(`meta[property="${property}"]`), tag => tag.content), [expected]);
     assert.equal(head.querySelector('meta[name="twitter:card"]').content, 'summary');
-    assert.equal(head.querySelector('meta[property="og:image"]'), null);
+    assert.equal(head.querySelector('meta[property="og:image"], meta[property^="og:image:"], meta[name="twitter:image"], meta[property="twitter:image"]'), null);
   });
 }

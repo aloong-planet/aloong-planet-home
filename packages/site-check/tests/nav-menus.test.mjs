@@ -130,14 +130,16 @@ describe('nav-menus in a real browser on the built homepage', { timeout: 300_000
           return labels.map(label => {
             const range = document.createRange()
             range.selectNodeContents(label)
-            return Array.from(range.getClientRects(), ({ left, right, width }) => ({ left, right, width }))
+            return Array.from(range.getClientRects(), ({ left, right, width, top, bottom }) => ({ left, right, width, top, bottom }))
           })
         })
         assert.equal(boxes.length, 5)
+        const [brand] = boxes[0]
         let previousRight = 0
         for (const rects of boxes) {
           assert.equal(rects.length, 1, 'each label stays on one line')
-          const [{ left, right, width }] = rects
+          const [{ left, right, width, top, bottom }] = rects
+          assert.ok(top < brand.bottom && bottom > brand.top, 'controls share the brand row')
           assert.ok(width > 0 && left >= previousRight && right <= 320, JSON.stringify(rects))
           previousRight = right
         }
@@ -151,12 +153,18 @@ describe('nav-menus in a real browser on the built homepage', { timeout: 300_000
       const page = await openPage(server, context, '/')
       for (const width of [1100, 1440]) {
         await page.setViewportSize({ width, height: WINDOW_HEIGHT })
-        const lefts = selector => page.locator(selector).evaluateAll(items => items.map(item => item.getBoundingClientRect().left))
-        const apps = await lefts('.ap-project')
-        const agents = await lefts('.ap-agent-group')
+        const starts = selector => page.locator(selector).evaluateAll(items => items.map(item => {
+          const { left, top } = item.getBoundingClientRect()
+          return { left, top }
+        }))
+        const apps = await starts('.ap-project')
+        const agents = await starts('.ap-agent-group')
         assert.equal(agents.length, 2)
-        assert.ok(agents[1] > agents[0])
-        assert.deepEqual(apps, [agents[0], agents[1], agents[0]], `column starts at ${width}px`)
+        assert.ok(agents[1].left > agents[0].left)
+        assert.equal(agents[1].top, agents[0].top)
+        assert.deepEqual(apps.map(a => a.left), [agents[0].left, agents[1].left, agents[0].left], `column starts at ${width}px`)
+        assert.equal(apps[1].top, apps[0].top)
+        assert.ok(apps[2].top > apps[0].top)
       }
     } finally { await context.close() }
   })
