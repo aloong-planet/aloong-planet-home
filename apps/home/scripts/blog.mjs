@@ -2,7 +2,7 @@
 import {access, copyFile, mkdir, readFile, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {LANGUAGES, ORIGIN, POST_LANGUAGE, postUi, ui} from '../public/ui.js';
-import {HOME_SLOT, LANGUAGE_LIST, LIST_SLOT, pageFile} from './pages.mjs';
+import {HOME_SLOT, LANGUAGE_LIST, LIST_SLOT, pageFile, shareTags} from './pages.mjs';
 
 const HOME_POSTS = 4;
 const OWN_SITE = /^(?:https?:)?\/\/(?:www\.)?aloongplanet\.com(?:[/?#]|$)/i;
@@ -221,6 +221,8 @@ function renderPost(post, body, {stylesheet, script, earlier, later}) {
   <link rel="stylesheet" href="/site.css">
   <link rel="stylesheet" href="/article.css">${stylesheet ? `\n  <link rel="stylesheet" href="/blog/${post.slug}.css">` : ''}
   <link rel="canonical" href="${ORIGIN}/blog/${post.slug}">
+  ${shareTags({type: 'article', title: post.title, description: post.summary, url: `${ORIGIN}/blog/${post.slug}`, image: `${ORIGIN}/blog/${post.slug}.webp`}).join('\n  ')}
+  <meta property="article:published_time" content="${post.date}">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <script type="module" src="/navigation.js"></script>
   <script type="module" src="/visitor.js"></script>

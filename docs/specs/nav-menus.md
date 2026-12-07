@@ -93,6 +93,10 @@ The top navigation's accessible name is 「主要」 on Chinese pages and post p
 
 Every page that shows the top navigation shows 「GitHub」 and 「X」 side by side at the right end of its header, in that order, before the language switch of [site-languages::REQ-003](site-languages.md). They open `https://github.com/aloong-planet` and `https://x.com/aloong666` respectively in a new tab. The accessible name of the X link is “在 X 上关注 @aloong666” in Chinese and “Follow @aloong666 on X” in English.
 
+### nav-menus::REQ-005 Homepage footer profiles (direct acceptance)
+
+The homepage footer includes the profile links of nav-menus::REQ-004, in the same order and with the same destinations, names and new-tab behavior.
+
 ## Constraints
 
 ### nav-menus::CON-001 Sections without scripting (direct acceptance)
@@ -100,6 +104,7 @@ Every page that shows the top navigation shows 「GitHub」 and 「X」 side by 
 Applies to: the homepage's Apps and Agents sections. Their cards and lists are part of the delivered page and show in full with scripting unavailable.
 
 ## Failure modes and boundaries
+- At 320px wide, the site name fits on one line alongside both profile links and the language switch.
 - One menu open by keyboard focus while the pointer rests on the other tab: only the menu under the pointer shows. The focused one returns when the pointer leaves, if focus is still on it.
 - A window 701px wide: the Agents card, the rightmost, ends inside the window.
 - A window narrowed to 700px or below while a menu is open: the menu disappears (nav-menus::US-001/AC-09).

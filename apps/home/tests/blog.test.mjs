@@ -8,6 +8,7 @@
 // which reduced motion turns off.
 // A cover that fails to load keeping its frame's size and the page's ground is read in both appearances by packages/site-check/tests/blog.test.mjs.
 // Which image each post uses as its cover is content, checked by eye. Test them in the browser suite once it covers them.
+import {JSDOM} from 'jsdom';
 import {test} from 'node:test';
 import {readBuilt, realSite} from './helpers/built-site.mjs';
 import assert from 'node:assert/strict';
@@ -80,6 +81,18 @@ test('a manifest entry, a body and a cover produce the post page, the homepage e
   assert.match(page, /<title>标题 first · Aloong Planet<\/title>/);
   assert.doesNotMatch(home, /blog:home/);
   assert.doesNotMatch(list, /blog:list/);
+});
+
+test('a shared post names its article, date and cover even when its metadata contains HTML characters', async () => {
+  const s = await site([post('a-story', '2026-11-03', {title: '说 "你好"', summary: '甲 < 乙 & 丙'})]);
+  await s.build();
+  const {head} = new JSDOM(await s.read('blog/a-story.html')).window.document;
+  for (const [property, expected] of Object.entries({
+    'og:type': 'article', 'og:site_name': 'Aloong Planet', 'og:title': '说 "你好"', 'og:description': '甲 < 乙 & 丙',
+    'og:url': 'https://aloongplanet.com/blog/a-story', 'og:image': 'https://aloongplanet.com/blog/a-story.webp',
+    'article:published_time': '2026-11-03',
+  })) assert.deepEqual(Array.from(head.querySelectorAll(`meta[property="${property}"]`), tag => tag.content), [expected]);
+  assert.equal(head.querySelector('meta[name="twitter:card"]').content, 'summary_large_image');
 });
 
 test('the homepage shows the newest 4 posts, or all of them when there are fewer', async () => {

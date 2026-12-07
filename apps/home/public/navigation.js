@@ -10,6 +10,9 @@ const ENTITIES = {'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'};
 /** Text for markup; the homepage build escapes the works' text with this too. @param {string} text */
 export const escapeHtml = text => text.replace(/[&<>"]/g, c => ENTITIES[c]);
 
+/** Where Aloong is elsewhere (nav-menus::REQ-004): the header links there, and so does the homepage's footer. */
+export const SOCIAL = {github: 'https://github.com/aloong-planet', x: 'https://x.com/aloong666'};
+
 // App websites open in the current tab (nav-menus::US-001/AC-03), GitHub repositories in a new one (nav-menus::US-001/AC-04).
 /** @param {Work} work @param {boolean} newTab */
 const menuItem = (work, newTab) => `<a class="ap-menu-item" href="${escapeHtml(work.href)}"${newTab ? ' target="_blank" rel="noreferrer"' : ''}><strong>${escapeHtml(work.name)}</strong><span>${escapeHtml(work.text)}</span></a>`;
@@ -51,8 +54,8 @@ export function navigationMarkup({lang, page}) {
     <a class="ap-brand" href="${home}">${escapeHtml(brand.name)} <small>${escapeHtml(brand.tag)}</small></a>
     <nav class="ap-nav" aria-label="${escapeHtml(nav.label)}">${appsMenu(lang)}${agentsMenu(lang)}<a href="${blog}"${blogMark}>${escapeHtml(nav.blog)}</a><a href="${home}#about">${escapeHtml(nav.about)}</a></nav>
     <div class="ap-header-end">
-      <a class="ap-social" href="https://github.com/aloong-planet" target="_blank" rel="noreferrer">${escapeHtml(nav.github)}</a>
-      <a class="ap-social" href="https://x.com/aloong666" target="_blank" rel="noreferrer" aria-label="${escapeHtml(nav.xLabel)}">${escapeHtml(nav.x)}</a>
+      <a class="ap-social" href="${SOCIAL.github}" target="_blank" rel="noreferrer">${escapeHtml(nav.github)}</a>
+      <a class="ap-social" href="${SOCIAL.x}" target="_blank" rel="noreferrer" aria-label="${escapeHtml(nav.xLabel)}">${escapeHtml(nav.x)}</a>
       ${languageSwitch(lang, page)}
     </div>
   </header>`;

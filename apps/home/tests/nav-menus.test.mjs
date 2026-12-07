@@ -1,15 +1,16 @@
 // These need a real browser and are checked by recorded browser runs, because the project's browser suite, packages/site-check, covers only page widths, where focus lands under the pinned header, and the colours of the menus, the not-found buttons and a failed cover in each appearance:
 // nav-menus::US-001/AC-01, nav-menus::US-001/AC-02, nav-menus::US-001/AC-05, nav-menus::US-001/AC-06,
-// nav-menus::US-001/AC-07, nav-menus::US-001/AC-08, nav-menus::US-001/AC-09, nav-menus::US-002/AC-02,
+// nav-menus::US-001/AC-07, nav-menus::US-001/AC-08, nav-menus::US-001/AC-09, nav-menus::US-002/AC-02 (except the desktop column positions checked in the browser suite),
 // nav-menus::US-002/AC-04, nav-menus::US-002/AC-05, the name shown over its description in nav-menus::US-001/AC-03,
 // the divider between Skills and Plugins in nav-menus::US-001/AC-04, the menus showing on every page of
 // nav-menus::US-001/AC-10 (tested here: the script and its mount), the heading's size, weight and colour in
 // nav-menus::US-002/AC-01 (tested here: the heading's class), the look and hover of nav-menus::US-002/AC-03, the
 // screenshot area of nav-menus::US-003/AC-02, nav-menus::US-004/AC-01, nav-menus::US-004/AC-02,
 // the right end of the header in nav-menus::REQ-004 (tested here: the link after the
-// navigation, its address and its target), and the failure modes and boundaries of the nav-menus spec.
+// navigation, its address and its target), and the failure modes and boundaries other than the 320px header checked in the browser suite.
 // The colours of the menu in nav-menus::US-001/AC-05 and the screenshot's ground in nav-menus::US-003/AC-02 are read in both appearances by packages/site-check/tests/nav-menus.test.mjs.
 // Test them in the browser suite once it covers them.
+import {JSDOM} from 'jsdom';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -125,6 +126,16 @@ for (const lang of LANGUAGES) {
       ['X', 'https://x.com/aloong666', '_blank'],
     ]);
     assert.equal(links[1][1].match(/aria-label="([^"]*)"/)?.[1], lang === 'zh' ? '在 X 上关注 @aloong666' : 'Follow @aloong666 on X');
+  });
+
+  test(`the ${lang} homepage footer links to both profiles`, async () => {
+    const {document} = new JSDOM(await homepage(lang)).window;
+    const links = [...document.querySelectorAll('footer a')];
+    assert.deepEqual(links.map(a => [a.textContent, a.href, a.target, a.rel]), [
+      ['GitHub', 'https://github.com/aloong-planet', '_blank', 'noreferrer'],
+      ['X', 'https://x.com/aloong666', '_blank', 'noreferrer'],
+    ]);
+    assert.equal(links[1].getAttribute('aria-label'), lang === 'zh' ? '在 X 上关注 @aloong666' : 'Follow @aloong666 on X');
   });
 
   test(`the ${lang} menus list the works with their descriptions, in order, each opening the address for this language (nav-menus::REQ-002)`, () => {

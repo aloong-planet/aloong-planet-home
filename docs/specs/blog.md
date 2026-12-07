@@ -1,6 +1,6 @@
 # Blog
 
-> Related: [visitor line](visitor-counter.md) · [site languages](site-languages.md) · [site appearance](site-appearance.md)
+> Related: [link previews](share-cards.md) · [visitor line](visitor-counter.md) · [site languages](site-languages.md) · [site appearance](site-appearance.md)
 
 ## Problem Statement
 Aloong wants to publish long, figure-heavy explainers, starting with an analysis of DeepSeek's Super-agent article, show recent writing on the homepage, list every post on a Blog page that reads differently from the homepage's text list, and have every later post look the same without restyling each one. Within a post, text, tables and figures should read at one width, and a wide figure's detail should be readable without scrolling it sideways in the page.
@@ -200,4 +200,4 @@ Homepage footer:
 
 ## Out of Scope
 
-Markdown or any other post format; drafts and scheduled publishing (a listed post is published); tags, search, pagination, comments, subscriptions; RSS and social preview tags; redirects for removed posts; a larger view for tables; figures drawn or sized specially for one post; keeping keyboard focus inside an open larger view (Tab can leave it; Esc and a click still close it).
+Markdown or any other post format; drafts and scheduled publishing (a listed post is published); tags, search, pagination, comments, subscriptions; RSS; redirects for removed posts; a larger view for tables; figures drawn or sized specially for one post; keeping keyboard focus inside an open larger view (Tab can leave it; Esc and a click still close it).
