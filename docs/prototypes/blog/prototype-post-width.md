@@ -28,7 +28,7 @@ With one width for the whole article, does a long post read evenly: text, lists,
   - 上一篇 is the post published just before this one, and 下一篇 the one just after, by publish date. Posts with the same date follow their order in the Blog list.
   - Each side shows its direction and the post's title. A title wraps to two lines and ends in an ellipsis beyond that.
   - A side with no post keeps its place as a dashed, unclickable card that reads 已是最早的一篇 or 已是最新的一篇, so each card sits on the same side in every post.
-  - The Blog list is reached from the top navigation; the post itself has no link back to it.
+  - The Blog page is reached from the top navigation; the post itself has no link back to it.
   - On windows 560px and narrower, the two stack at full width, previous first.
 - The article content is mock content, switched from the demo bar.
   - The idle-compaction post has every kind of block: lead, lists, three-column tables, charts, a timeline diagram and code.

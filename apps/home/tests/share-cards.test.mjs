@@ -12,7 +12,7 @@ import {pngHeader} from './helpers/png.mjs';
 for (const [file, address, title, description] of [
   ['index.html', 'https://aloongplanet.com/', 'Aloong Planet · Aloong 的独立作品与技术博客', 'Aloong 的个人星球：分享独立作品，记录技术、创造和生活。'],
   ['en/index.html', 'https://aloongplanet.com/en/', 'Aloong Planet · Apps, agent tools and notes by Aloong', "Aloong's personal planet: independent work, and notes on technology, making and life."],
-  ['blog.html', 'https://aloongplanet.com/blog', 'Blog · Aloong Planet', '关于技术、作品，以及创造的过程。把值得留下的想法，慢慢写下来。'],
+  ['blog.html', 'https://aloongplanet.com/blog', '博客 · Aloong Planet', '关于技术、作品，以及创造的过程。把值得留下的想法，慢慢写下来。'],
   ['en/blog.html', 'https://aloongplanet.com/en/blog', 'Blog · Aloong Planet', 'On technology, my work, and the process of making things. Writing down, slowly, the ideas worth keeping.'],
 ]) {
   test(`${file} supplies a large share card with the site's share image, in its own language`, async () => {

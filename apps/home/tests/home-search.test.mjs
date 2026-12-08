@@ -74,6 +74,11 @@ test('each homepage is titled with what the site holds, in its language (home-se
   assert.equal((await headOf('en/index.html')).querySelector('title').textContent, 'Aloong Planet · Apps, agent tools and notes by Aloong');
 });
 
+test('each Blog page is titled in its own language (home-search::REQ-007)', async () => {
+  assert.equal((await headOf('blog.html')).querySelector('title').textContent, '博客 · Aloong Planet');
+  assert.equal((await headOf('en/blog.html')).querySelector('title').textContent, 'Blog · Aloong Planet');
+});
+
 /** The chunks of a PNG file after its signature, in file order. @param {Buffer} bytes */
 const pngChunks = bytes => {
   const chunks = [];
