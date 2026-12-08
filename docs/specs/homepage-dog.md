@@ -18,7 +18,7 @@ The dog button is named “小狗摇尾巴” on the Chinese homepage and "Dog w
 A hidden page stops drawing animation frames. Returning to the visible page resumes the greeting if playback is requested, preserving a manual pause.
 
 ### homepage-dog::REQ-004 Reduced motion (direct acceptance)
-When the browser requests reduced motion, requested playback shows a still greeting frame instead of continuous animation. Turning reduced motion off resumes requested playback.
+A browser's request for reduced motion does not change the dog. It plays, pauses and resumes as homepage-dog::REQ-001 and homepage-dog::REQ-002 state.
 
 ### homepage-dog::REQ-005 Loading failure (direct acceptance)
 The sitting dog remains visible while motion images load or if decoding fails. Other homepage content remains usable.

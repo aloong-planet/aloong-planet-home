@@ -9,7 +9,6 @@ const status=document.getElementById('goldenStatus'),ctx=canvas.getContext('2d')
 const lines=status.dataset;
 const snapshot=document.createElement('canvas');snapshot.width=snapshot.height=goldenConfig.frameSize;
 const snapshotCtx=snapshot.getContext('2d');
-const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const images=[];
 let ready=false,wanted=true;
 let mode='idle',frame=goldenConfig.first,raf=0,lastTime=0,fadeElapsed=0,fadeDuration=0;
@@ -61,16 +60,11 @@ function tick(time){
   if(frame<=goldenConfig.first){frame=goldenConfig.first;render();capture();mode='idle-fade';fadeElapsed=0;fadeDuration=goldenConfig.returnToIdleMs;}
  }else if(mode==='idle-fade'&&fadeElapsed>=fadeDuration){stopIdle();return;}
  render();
- if(mode!=='idle'&&mode!=='reduced')raf=requestAnimationFrame(tick);
+ if(mode!=='idle')raf=requestAnimationFrame(tick);
 }
 function respond(next,force=false){
  if(next===wanted&&!force)return;wanted=next;button.setAttribute('aria-pressed',String(next));
  if(!ready)return;
- if(reduced.matches){
-  cancelAnimationFrame(raf);raf=0;
-  if(next){mode='reduced';frame=72;fadeDuration=0;mascot.dataset.drawing='true';render();say(lines.greeting);}
-  else stopIdle();return;
- }
  if(next){
   say(lines.wagging);
   if(mode==='return'&&frame<124)transition('loop',goldenConfig.resumeEntry[Math.floor(frame)],goldenConfig.blendMs);
@@ -88,7 +82,6 @@ document.addEventListener('visibilitychange',()=>{
  if(!ready)return;
  if(document.hidden)stopIdle();else respond(wanted,true);
 });
-reduced.addEventListener('change',()=>{if(ready){stopIdle();if(!document.hidden)respond(wanted,true);}});
 // The motion sheets wait for the page's load event, so the portrait and the sitting dog are fetched before them.
 function loadMotion(){
  Promise.all([idle.decode(),...goldenConfig.sheets.map(async(sheet,index)=>{const image=new Image();images[index]=image;image.src=base+sheet.file;await image.decode();})])

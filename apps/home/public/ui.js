@@ -90,7 +90,7 @@ const zh = /** @type {const} */ ({
   dog: {
     name: '小狗摇尾巴',
     alt: '坐在 Aloong 身旁的金毛',
-    status: {resting: '静静陪着你', greeting: '很高兴见到你', wagging: '见到你，就忍不住摇尾巴', paused: '好啦，乖乖坐好', unavailable: '小狗先静静陪着你，刷新后再试试'},
+    status: {resting: '静静陪着你', wagging: '见到你，就忍不住摇尾巴', paused: '好啦，乖乖坐好', unavailable: '小狗先静静陪着你，刷新后再试试'},
   },
   blog: {
     title: 'Blog · Aloong Planet',
@@ -177,7 +177,7 @@ const en = {
   dog: {
     name: 'Dog wagging its tail',
     alt: 'A golden retriever sitting next to Aloong',
-    status: {resting: 'Sitting quietly beside you', greeting: 'Nice to see you', wagging: "Can't help wagging my tail when I see you", paused: 'All right, sitting nicely', unavailable: 'The dog is keeping you company quietly for now; refresh to try again'},
+    status: {resting: 'Sitting quietly beside you', wagging: "Can't help wagging my tail when I see you", paused: 'All right, sitting nicely', unavailable: 'The dog is keeping you company quietly for now; refresh to try again'},
   },
   blog: {
     title: 'Blog · Aloong Planet',
