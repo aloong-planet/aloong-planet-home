@@ -29,20 +29,32 @@ const CARD_ART = {
   justsnap: {link: 'ap-art ap-art-justsnap', src: '/assets/apps/justsnap-translate-zh.webp', width: 1840, height: 1035},
 };
 
+const SITE_NAME = 'Aloong Planet';
+/** The site's share image (share-cards::REQ-004), for a page that has no picture of its own. build.mjs ships it. */
+const SHARE_IMAGE = `${ORIGIN}/assets/share-card.png`;
+/** The site icon every page names (home-search::REQ-006). */
+export const ICON = '<link rel="icon" href="/favicon.png" type="image/png">';
+
 /**
- * What a page tells a site that shows a link to it as a card (Open Graph, which X reads too). A page with no picture of its own
- * asks for the small card.
- * @param {{type: string, title: string, description: string, url: string, image?: string}} page
+ * What a page tells a site that shows a link to it as a card (Open Graph, which X reads too): its picture, shown as the large card.
+ * @param {{type: string, title: string, description: string, url: string, image: string}} page
  */
 export const shareTags = ({type, title, description, url, image}) => [
-  `<meta property="og:site_name" content="Aloong Planet">`,
+  `<meta property="og:site_name" content="${SITE_NAME}">`,
   `<meta property="og:type" content="${type}">`,
   `<meta property="og:title" content="${text(title)}">`,
   `<meta property="og:description" content="${text(description)}">`,
   `<meta property="og:url" content="${url}">`,
-  ...(image ? [`<meta property="og:image" content="${image}">`] : []),
-  `<meta name="twitter:card" content="${image ? 'summary_large_image' : 'summary'}">`,
+  `<meta property="og:image" content="${image}">`,
+  `<meta name="twitter:card" content="summary_large_image">`,
 ];
+
+/**
+ * A block of schema.org data for a page's head. Each `<` is written as its JSON escape, which reads back as the same character,
+ * so no text in the data can end the script element.
+ * @param {Record<string, unknown>} data
+ */
+export const structuredData = data => `<script type="application/ld+json">${JSON.stringify({'@context': 'https://schema.org', ...data}).replaceAll('<', '\\u003c')}</script>`;
 
 /** @param {Language} lang */
 function appCards(lang) {
@@ -63,6 +75,8 @@ export function homePage(lang) {
   const {home, dog, nav} = ui[lang];
   const {tag, home: address} = LANGUAGES[lang];
   const status = Object.entries(dog.status).map(([state, line]) => `data-${state}="${text(line)}"`).join(' ');
+  // home-search::REQ-003: which homepage names the site.
+  const siteName = address === '/' ? `\n  ${structuredData({'@type': 'WebSite', name: SITE_NAME, url: ORIGIN + address})}` : '';
   return `<!doctype html>
 <html lang="${tag}">
 <head>
@@ -73,8 +87,8 @@ export function homePage(lang) {
   <link rel="stylesheet" href="/site.css">
   <link rel="canonical" href="${ORIGIN}${address}">
   ${alternates('home').join('\n  ')}
-  ${shareTags({type: 'website', title: home.title, description: home.description, url: ORIGIN + address}).join('\n  ')}
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  ${shareTags({type: 'website', title: home.title, description: home.description, url: ORIGIN + address, image: SHARE_IMAGE}).join('\n  ')}${siteName}
+  ${ICON}
   <script type="module" src="/navigation.js"></script>
   <script src="/assets/golden-interaction.js" defer></script>
   <script type="module" src="/visitor.js"></script>
@@ -133,7 +147,7 @@ export function blogPage(lang) {
 <html lang="${tag}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${text(blog.title)}</title>
 <meta name="description" content="${text(blog.intro)}">
 <link rel="canonical" href="${ORIGIN}${address}">
-<link rel="stylesheet" href="/site.css">${alternates('blog').join('')}<link rel="icon" href="/favicon.svg" type="image/svg+xml"><script type="module" src="/navigation.js"></script><script type="module" src="/visitor.js"></script></head>
+<link rel="stylesheet" href="/site.css">${alternates('blog').join('')}${shareTags({type: 'website', title: blog.title, description: blog.intro, url: ORIGIN + address, image: SHARE_IMAGE}).join('')}${ICON}<script type="module" src="/navigation.js"></script><script type="module" src="/visitor.js"></script></head>
 <body class="ap-site"><div data-site-navigation data-page="blog"></div><main class="ap-blog"><div class="ap-blog-head"><h1>${text(blog.heading)}</h1><p class="ap-blog-intro">${text(blog.intro)}</p></div>${LIST_SLOT}<p class="ap-blog-back"><a class="ap-link" href="${home}">${text(blog.back)}</a></p></main></body></html>
 `;
 }
@@ -143,7 +157,7 @@ export function notFoundPage(lang) {
   const {notFound} = ui[lang];
   const {tag, home, blog} = LANGUAGES[lang];
   return `<!doctype html>
-<html lang="${tag}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${text(notFound.title)}</title><link rel="stylesheet" href="/site.css">${alternates('notFound').join('')}<link rel="icon" href="/favicon.svg" type="image/svg+xml"><script type="module" src="/navigation.js"></script></head>
+<html lang="${tag}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${text(notFound.title)}</title><link rel="stylesheet" href="/site.css">${alternates('notFound').join('')}${ICON}<script type="module" src="/navigation.js"></script></head>
 <body class="ap-site"><div data-site-navigation data-page="not-found"></div><main class="ap-notfound"><img class="ap-notfound-dog" src="/assets/not-found/puzzled-dog.webp" width="160" height="160" alt="${text(notFound.dogAlt)}"><p class="ap-notfound-code">${text(notFound.code)}</p><h1>${text(notFound.heading)}</h1><p class="ap-notfound-text">${broken(notFound.text)}</p><div class="ap-notfound-actions"><a class="ap-button ap-button-primary" href="${home}">${text(notFound.home)}</a><a class="ap-button ap-button-secondary" href="${blog}">${text(notFound.blog)}</a></div></main></body></html>
 `;
 }

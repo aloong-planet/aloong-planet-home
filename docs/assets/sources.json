@@ -34,5 +34,9 @@
   "not-found/puzzled-dog.webp": {
     "source": "Reduced from not-found/puzzled-dog.png for the not-found page: cwebp -resize 480 480 -q 82 -alpha_q 100 -m 6 -sharp_yuv (libwebp 1.6.0).",
     "sha256": "dd2c0f98a6bf006d7b2a0ea7c7c20fd55c0145c24620d2f29450890206ccbd22"
+  },
+  "share-card.png": {
+    "source": "The site's share image: a 1200×630 screenshot of docs/assets/share-card.html, which sets aloong-cartoon.webp and golden-wag/idle.png beside the homepage's greeting and the site's name, taken in Chromium 158.0.8127.18 (Playwright 1.65.0) on macOS, where the page's Arial is installed.",
+    "sha256": "106673ccf5135102e962dbfc13f4c49dbefdd68b09a066c10b3fabc5c86c6535"
   }
 }

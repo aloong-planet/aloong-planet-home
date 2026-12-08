@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>The site's share image</title>
+  <!-- The source of apps/home/assets/share-card.png: this page at 1200×630, as Chromium draws it (README.md beside this file). -->
+  <style>
+    html, body { margin:0; }
+    body { position:relative; width:1200px; height:630px; overflow:hidden; background:#fafaf9; color:#20211f; font-family:Arial,"PingFang SC",sans-serif; -webkit-font-smoothing:antialiased; }
+    .name { position:absolute; left:76px; top:66px; margin:0; font-size:30px; letter-spacing:-1px; font-weight:700; }
+    h1 { position:absolute; left:76px; top:50%; transform:translateY(-50%); margin:0; font-size:78px; letter-spacing:-3.6px; font-weight:600; line-height:1.02; white-space:nowrap; }
+    .scene { position:absolute; right:36px; bottom:44px; width:470px; height:430px; transform:scale(1.2); transform-origin:right bottom; }
+    .floor { position:absolute; bottom:2px; left:40px; width:380px; height:18px; border-radius:50%; background:#28261c14; filter:blur(12px); }
+    .person { position:absolute; height:390px; width:260px; object-fit:contain; left:175px; bottom:0; }
+    .dog { position:absolute; left:57px; bottom:31px; width:160px; height:160px; object-fit:contain; }
+  </style>
+</head>
+<body>
+  <p class="name">aloong planet</p>
+  <h1>Hi, I'm Aloong.</h1>
+  <div class="scene">
+    <div class="floor"></div>
+    <img class="person" src="../../apps/home/assets/aloong-cartoon.webp" alt="">
+    <img class="dog" src="../../apps/home/assets/golden-wag/idle.png" alt="">
+  </div>
+</body>
+</html>

@@ -77,7 +77,7 @@ const zh = /** @type {const} */ ({
     ],
   },
   home: {
-    title: 'Aloong Planet',
+    title: 'Aloong Planet · Aloong 的独立作品与技术博客',
     description: 'Aloong 的个人星球：分享独立作品，记录技术、创造和生活。',
     heading: "Hi, I'm Aloong.",
     intro: ['把好奇心变成作品，', '记录技术、创造和生活里的小发现。'],
@@ -165,7 +165,7 @@ const en = {
     ],
   },
   home: {
-    title: 'Aloong Planet',
+    title: 'Aloong Planet · Apps, agent tools and notes by Aloong',
     description: "Aloong's personal planet: independent work, and notes on technology, making and life.",
     heading: "Hi, I'm Aloong.",
     intro: ['Turning curiosity into things I make,', 'and writing down small discoveries from tech, making and life.'],
