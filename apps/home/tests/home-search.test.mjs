@@ -7,9 +7,13 @@ import {readBuilt, realSite} from './helpers/built-site.mjs';
 import {pngHeader} from './helpers/png.mjs';
 
 const origin = 'https://aloongplanet.com';
-/** The pages of the real built site that are not posts, and its post pages, by their path under the built site. */
-const PAGES = ['index.html', 'en/index.html', 'blog.html', 'en/blog.html', '404.html', 'en/404.html'];
-const postPages = async () => (await readdir(join(await realSite(), 'blog'))).filter(file => file.endsWith('.html')).map(file => `blog/${file}`);
+/** Every page of the real built site, by its path under it: the .html files found on disk, so a page the build starts to write is read too. */
+const builtPages = async () => {
+  const pages = (await readdir(await realSite(), {recursive: true})).filter(file => file.endsWith('.html')).sort();
+  for (const kind of ['index.html', 'en/index.html', 'blog.html', 'en/blog.html', '404.html', 'en/404.html']) assert.ok(pages.includes(kind), `the build has no ${kind}`);
+  assert.ok(pages.some(page => page.startsWith('blog/')), 'the build has no post page');
+  return pages;
+};
 const headOf = async file => new JSDOM(await readBuilt(file)).window.document.head;
 /** The structured data a page declares, each block parsed. */
 const structuredData = async file => Array.from((await headOf(file)).querySelectorAll('script[type="application/ld+json"]'), block => JSON.parse(block.textContent));
@@ -52,11 +56,9 @@ for (const [file, path, intro] of [
 
 test('the homepage at the root names the site as a WebSite, and no other page declares one (home-search::REQ-003)', async () => {
   assert.deepEqual(await structuredData('index.html'), [{'@context': 'https://schema.org', '@type': 'WebSite', name: 'Aloong Planet', url: 'https://aloongplanet.com/'}]);
-  for (const file of PAGES.slice(1)) assert.deepEqual(await structuredData(file), [], file);
-  const posts = await postPages();
-  assert.ok(posts.length > 0);
   // What a post declares instead (home-search::REQ-004); its properties are read on a post of the test's own in blog.test.mjs.
-  for (const file of posts) assert.deepEqual((await structuredData(file)).map(data => data['@type']), ['BlogPosting'], file);
+  const expected = file => file === 'index.html' ? ['WebSite'] : file.startsWith('blog/') ? ['BlogPosting'] : [];
+  for (const file of await builtPages()) assert.deepEqual((await structuredData(file)).map(data => data['@type']), expected(file), file);
 });
 
 test('each homepage is titled with what the site holds, in its language (home-search::REQ-005)', async () => {
@@ -65,9 +67,7 @@ test('each homepage is titled with what the site holds, in its language (home-se
 });
 
 test('every page names the one site icon, a square PNG (home-search::REQ-006)', async () => {
-  const posts = await postPages();
-  assert.ok(posts.length > 0);
-  for (const file of [...PAGES, ...posts]) {
+  for (const file of await builtPages()) {
     const icons = Array.from((await headOf(file)).querySelectorAll('link[rel*="icon" i]'), link => [link.getAttribute('rel'), link.getAttribute('href'), link.getAttribute('type')]);
     assert.deepEqual(icons, [['icon', '/favicon.png', 'image/png']], file);
   }

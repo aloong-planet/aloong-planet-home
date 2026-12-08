@@ -565,7 +565,8 @@ test('deployment checks tell every blog page of the real site from every other p
 test('the build script writes the blog and ships every image the homepage and the not-found page show and every file a page names in its head, and a refused post stops it', async () => {
   const cwd = await mkdtemp(join(tmpdir(), 'blog-build-'));
   for (const folder of ['public', 'assets', 'content']) await cp(join(repo, folder), join(cwd, folder), {recursive: true});
-  const [{slug}] = await readManifest(join(repo, 'content'));
+  const posts = await readManifest(join(repo, 'content'));
+  const [{slug}] = posts;
   const built = await runScript('build.mjs', cwd);
   assert.match(built.stdout, /Built homepage/);
   assert.match(await readFile(join(cwd, 'dist/blog', `${slug}.html`), 'utf8'), new RegExp(`post-${slug}"`));
@@ -577,14 +578,15 @@ test('the build script writes the blog and ships every image the homepage and th
   const images = [...pageImages(home), ...motionSheets(await readFile(join(cwd, 'dist/assets/golden-interaction.js'), 'utf8')), ...pageImages(notFound)];
   assert.ok(images.length > 0);
   for (const image of images) assert.ok(existsSync(join(cwd, 'dist', image)), `the build does not ship ${image}`);
-  // The files the pages name in their heads ship too: the share image (share-cards::REQ-004), a post's cover and the site icon (home-search::REQ-006).
+  // The files the pages name in their heads ship too: the share image (share-cards::REQ-004), each post's cover and the site icon
+  // (home-search::REQ-006). The pages are the .html files the build wrote, so a page it starts to write is read too.
   const named = new Set();
-  for (const page of ['index.html', 'en/index.html', 'blog.html', 'en/blog.html', '404.html', 'en/404.html', `blog/${slug}.html`]) {
+  for (const page of (await readdir(join(cwd, 'dist'), {recursive: true})).filter(file => file.endsWith('.html'))) {
     const {head} = new JSDOM(await readFile(join(cwd, 'dist', page), 'utf8')).window.document;
     for (const tag of head.querySelectorAll('meta[property="og:image"]')) named.add(new URL(tag.content).pathname);
     for (const link of head.querySelectorAll('link[rel~="icon"]')) named.add(link.getAttribute('href'));
   }
-  assert.deepEqual([...named].sort(), ['/assets/share-card.png', `/blog/${slug}.webp`, '/favicon.png']);
+  assert.deepEqual([...named].sort(), ['/assets/share-card.png', '/favicon.png', ...posts.map(post => `/blog/${post.slug}.webp`)].sort());
   for (const path of named) assert.ok(existsSync(join(cwd, 'dist', path)), `the build does not ship ${path}`);
   await appendFile(join(cwd, 'content/posts', `${slug}.css`), '@font-face{font-family:X}');
   const refused = await runScript('build.mjs', cwd);
