@@ -118,7 +118,7 @@ for (const [lang, page, destination] of SWITCH) {
     const [chinese, english] = items;
     if (lang === 'zh') {
       assert.deepEqual(chinese.slice(0, 2), ['span', {lang: 'zh-CN', 'aria-current': 'true'}]);
-      assert.deepEqual(english.slice(0, 2), ['a', {lang: 'en', hreflang: 'en', rel: 'alternate', href: destination, 'aria-label': 'English'}]);
+      assert.deepEqual(english.slice(0, 2), ['a', {lang: 'en', hreflang: 'en', rel: 'alternate', href: destination, 'aria-label': 'EN English'}]);
     } else {
       assert.deepEqual(chinese.slice(0, 2), ['a', {lang: 'zh-CN', hreflang: 'zh-CN', rel: 'alternate', href: destination}]);
       assert.deepEqual(english.slice(0, 2), ['span', {lang: 'en', 'aria-current': 'true'}]);

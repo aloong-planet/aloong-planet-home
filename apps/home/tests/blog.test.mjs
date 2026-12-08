@@ -74,7 +74,7 @@ test('a manifest entry, a body and a cover produce the post page, the homepage e
   assert.deepEqual(await readFile(join(s.outDir, 'blog/first.webp')), COVER);
   assert.match(page, /<h1>标题 first<\/h1>/);
   assert.match(page, /正文/);
-  // The end of the post: with one post published, both sides keep their place and say there is none. No link back to the Blog list.
+  // The end of the post: with one post published, both sides keep their place and say there is none. No link back to the Blog page.
   assert.ok(page.includes('<nav class="post-nav" aria-label="上一篇和下一篇"><span class="pn-card pn-prev pn-none"><span class="pn-dir">上一篇</span><span class="pn-title">已是最早的一篇</span></span><span class="pn-card pn-next pn-none"><span class="pn-dir">下一篇</span><span class="pn-title">已是最新的一篇</span></span></nav>'), page);
   assert.doesNotMatch(page, /href="\/blog"/);
   assert.match(page, /<link rel="canonical" href="https:\/\/aloongplanet\.com\/blog\/first">/);
@@ -682,6 +682,9 @@ test('the deployment-check script passes on the whole site and fails when a host
     await failsOn(hosts[1], missing('/assets/golden-wag/motion-2.webp'), '/assets/golden-wag/motion-2\\.webp answered 404');
     await failsOn(hosts[1], missing('/assets/golden-interaction.js'), '/assets/golden-interaction\\.js is not a script');
     await failsOn(hosts[1], missing('/assets/not-found/puzzled-dog.webp'), '/assets/not-found/puzzled-dog\\.webp answered 404');
+    // What a head names without showing it: the site icon and the share image (home-search::REQ-006, share-cards::REQ-004).
+    await failsOn(hosts[1], missing('/favicon.png'), '/favicon\\.png answered 404');
+    await failsOn(hosts[0], missing('/assets/share-card.png'), '/assets/share-card\\.png answered 404');
     // The cover of the card the Blog page lists last, which is never the lead's, so a check of the lead's cover alone would miss it.
     const cards = hrefs(await readFile(join(outDir, 'blog.html'), 'utf8'), 'ap-post-card');
     assert.ok(cards.length > 1);

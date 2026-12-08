@@ -34,7 +34,7 @@ const zh = /** @type {const} */ ({
   brand: {name: 'aloong planet', tag: 'Build & Share'},
   nav: {label: '主要', apps: 'Apps', agents: 'Agents', blog: 'Blog', about: 'About', github: 'GitHub', x: 'X', xLabel: '在 X 上关注 @aloong666'},
   // Each language's name for itself, so a visitor who cannot read the page's language still finds the switch (site-languages::REQ-003).
-  language: {label: '语言', zh: '中文', en: 'EN', enName: 'English'},
+  language: {label: '语言', zh: '中文', en: 'EN', enName: 'EN English'},
   // The works the menus list and the homepage shows, in order (nav-menus::REQ-002); an app also carries its homepage card.
   works: {
     apps: [
@@ -93,7 +93,7 @@ const zh = /** @type {const} */ ({
     status: {resting: '静静陪着你', wagging: '见到你，就忍不住摇尾巴', paused: '好啦，乖乖坐好', unavailable: '小狗先静静陪着你，刷新后再试试'},
   },
   blog: {
-    title: 'Blog · Aloong Planet',
+    title: '博客 · Aloong Planet',
     heading: 'Blog',
     intro: '关于技术、作品，以及创造的过程。把值得留下的想法，慢慢写下来。',
     back: '返回首页',
@@ -123,7 +123,7 @@ const zh = /** @type {const} */ ({
 const en = {
   brand: {name: 'aloong planet', tag: 'Build & Share'},
   nav: {label: 'Main', apps: 'Apps', agents: 'Agents', blog: 'Blog', about: 'About', github: 'GitHub', x: 'X', xLabel: 'Follow @aloong666 on X'},
-  language: {label: 'Language', zh: '中文', en: 'EN', enName: 'English'},
+  language: {label: 'Language', zh: '中文', en: 'EN', enName: 'EN English'},
   works: {
     apps: [
       {
