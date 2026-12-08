@@ -55,7 +55,7 @@ No paid subscription is enabled. Free-plan exhaustion causes the counter to disa
 | apps/home/ | The homepage, the package `@aloong-planet/home`, with its own `package.json` and Cloudflare Pages configuration |
 | apps/home/public/ | Stylesheets, browser code and the interface dictionary `ui.js`; the pages are rendered from it by `apps/home/scripts/pages.mjs` |
 | apps/home/content/ | Blog post list, post bodies and covers |
-| apps/home/assets/ | Shipping portrait, dog animation, not-found dog and app screenshots, plus the supplied illustration, the generated dog image and the full-size JustSnap screenshot they are reduced from |
+| apps/home/assets/ | Shipping portrait, dog animation, not-found dog and app screenshots, plus the supplied illustration, the generated dog image and the full-size JustSnap screenshot they are reduced from, and the site's share image |
 | apps/home/functions/, apps/home/migrations/ | Visitor API and D1 schema |
 | apps/home/scripts/, apps/home/tests/ | Build, validation, deployment and regression tests |
 | docs/ | Accepted prototypes, specs, resource inventory and operations |
