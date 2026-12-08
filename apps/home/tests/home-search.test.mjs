@@ -15,8 +15,13 @@ const builtPages = async () => {
   return pages;
 };
 const headOf = async file => new JSDOM(await readBuilt(file)).window.document.head;
-/** The structured data a page declares, each block parsed. */
-const structuredData = async file => Array.from((await headOf(file)).querySelectorAll('script[type="application/ld+json"]'), block => JSON.parse(block.textContent));
+/** The structured data a page declares anywhere in it, each block parsed; a block outside the head fails the case that reads it. */
+const structuredData = async file => {
+  const {document} = new JSDOM(await readBuilt(file)).window;
+  const blocks = [...document.querySelectorAll('script[type="application/ld+json"]')];
+  assert.deepEqual(blocks.filter(block => block.parentNode !== document.head).map(block => block.textContent), [], `${file} declares structured data outside its head`);
+  return blocks.map(block => JSON.parse(block.textContent));
+};
 
 test('the sitemap lists exactly the published content pages at their canonical URLs', async () => {
   const posts = (await readdir(join(await realSite(), 'blog'))).filter(file => file.endsWith('.html'));

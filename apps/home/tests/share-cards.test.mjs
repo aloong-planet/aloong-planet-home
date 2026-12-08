@@ -8,7 +8,7 @@ import {JSDOM} from 'jsdom';
 import {readBuilt} from './helpers/built-site.mjs';
 import {pngHeader} from './helpers/png.mjs';
 
-// share-cards::REQ-001 for the homepages, share-cards::REQ-003 for the Blog indexes.
+// share-cards::REQ-001 for the homepages, share-cards::REQ-003 for the Blog pages.
 for (const [file, address, title, description] of [
   ['index.html', 'https://aloongplanet.com/', 'Aloong Planet · Aloong 的独立作品与技术博客', 'Aloong 的个人星球：分享独立作品，记录技术、创造和生活。'],
   ['en/index.html', 'https://aloongplanet.com/en/', 'Aloong Planet · Apps, agent tools and notes by Aloong', "Aloong's personal planet: independent work, and notes on technology, making and life."],
