@@ -35,7 +35,7 @@ A page shows the language its address names, whatever the browser's language or 
 - site-languages::REQ-003/AC-01: Every page that shows the top navigation shows a language switch as the last item at the right end of its header. It reads 中文 and EN, in that order.
 - site-languages::REQ-003/AC-02: The page's own language is plain text, marked as the current language for assistive technology. The other language is a link, which declares its own text's language and the language of the page it opens.
 - site-languages::REQ-003/AC-03: The link opens the other language's version of the same page: `/` and `/en/` lead to each other, and so do `/blog` and `/en/blog`. On a post page, EN opens `/en/blog`. On a not-found page, the link opens the other language's homepage.
-- site-languages::REQ-003/AC-04: The switch is named 「语言」 on Chinese pages and post pages, and "Language" on English pages. The EN link is named "English".
+- site-languages::REQ-003/AC-04: The switch is named 「语言」 on Chinese pages and post pages, and "Language" on English pages. The EN link is named "EN English".
 - site-languages::REQ-003/AC-05: The switch shows in the header at every window width.
 
 ### site-languages::REQ-004 Other-language versions named in the page (direct acceptance)

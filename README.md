@@ -42,7 +42,7 @@ Project: `aloong-planet-home`. Build output: `apps/home/dist`. The build compile
 
 Production binding `VISITORS` points to `aloong-planet-visitors`; schema is in `apps/home/migrations/0001_visitors.sql`. The production database ID is in `apps/home/wrangler.jsonc`. Local runtime state is isolated under `apps/home/.wrangler`; no local database is included in the upload. Preview deployments have no production binding; bind a separate database before testing their counter. A production deployment's pages.dev aliases use production data but have separate host cookies.
 
-Apex and www share the one-year anonymous cookie. The homepage declares the apex canonical URL. The homepage shows the shared total of anonymous browsers. While visible, it schedules each update 30 seconds after the previous attempt finishes and requests an immediate update when it becomes visible again. The homepage, Blog list and all published posts register browsers with scripting and cookies enabled. Missing pages skip registration. Clearing cookies, changing browsers or devices, or opening a fresh private session creates a new identity on the next visit. The counter stores only an anonymous identifier, ordinal and first-visit time. It measures anonymous browsers, not verified people.
+Apex and www share the one-year anonymous cookie. The homepage declares the apex canonical URL. The homepage shows the shared total of anonymous browsers. While visible, it schedules each update 30 seconds after the previous attempt finishes and requests an immediate update when it becomes visible again. The homepage, the Blog page and all published posts register browsers with scripting and cookies enabled. Missing pages skip registration. Clearing cookies, changing browsers or devices, or opening a fresh private session creates a new identity on the next visit. The counter stores only an anonymous identifier, ordinal and first-visit time. It measures anonymous browsers, not verified people.
 
 No paid subscription is enabled. Free-plan exhaustion causes the counter to disappear while the static homepage stays usable. This repository preserves the deployed source. Releases use the existing Direct Upload Pages project through `pnpm --filter @aloong-planet/home run cf:deploy`. GitHub checks run on pull requests; main pushes deploy after checks when the repository Actions secret is configured. See [deployment setup and recovery](docs/ops/deployment.md).
 
@@ -55,7 +55,7 @@ No paid subscription is enabled. Free-plan exhaustion causes the counter to disa
 | apps/home/ | The homepage, the package `@aloong-planet/home`, with its own `package.json` and Cloudflare Pages configuration |
 | apps/home/public/ | Stylesheets, browser code and the interface dictionary `ui.js`; the pages are rendered from it by `apps/home/scripts/pages.mjs` |
 | apps/home/content/ | Blog post list, post bodies and covers |
-| apps/home/assets/ | Shipping portrait, dog animation, not-found dog and app screenshots, plus the supplied illustration, the generated dog image and the full-size JustSnap screenshot they are reduced from, and the site's share image |
+| apps/home/assets/ | The images the site ships and the sources some of them are reduced from; [docs/assets/README.md](docs/assets/README.md) says what each is |
 | apps/home/functions/, apps/home/migrations/ | Visitor API and D1 schema |
 | apps/home/scripts/, apps/home/tests/ | Build, validation, deployment and regression tests |
 | docs/ | Accepted prototypes, specs, resource inventory and operations |

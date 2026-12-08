@@ -19,7 +19,7 @@
 //     of 60px, short of the header's 76px, would pass.
 //
 // What this does not cover. Each item says what slips through and when it has to be added.
-//   1. Pages. Only the homepage and the blog list are opened. An article page has a sticky contents column whose links move when the
+//   1. Pages. Only the homepage and the Blog page are opened. An article page has a sticky contents column whose links move when the
 //      page scrolls, so a link picked by its place at the top of the page is not where the test puts it; the 404 page is as tall as
 //      the window, so there is nothing to scroll under the header. Add them when a page sets a scroll padding or a header of its own.
 //   2. Widths. 1280px and 390px stand for the stylesheet's two layouts, the wide one and the one at 700px and narrower, which have

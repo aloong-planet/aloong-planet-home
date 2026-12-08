@@ -6,7 +6,7 @@ Search engines need the public addresses of Aloong’s work and writing, includi
 
 ## Solution
 
-The site publishes a sitemap, names itself and describes each post in structured data, titles each homepage with what the site holds, names one icon on every page, and describes the Blog in each language’s page metadata.
+The site publishes a sitemap, names itself and describes each post in structured data, titles each homepage with what the site holds and each Blog page in its own language, names one icon on every page, and describes the Blog in each language’s page metadata.
 
 ## Functional Requirements
 
@@ -35,6 +35,10 @@ The Chinese homepage's title is `Aloong Planet · Aloong 的独立作品与技�
 ### home-search::REQ-006 Site icon (direct acceptance)
 
 Every page names exactly one icon, `/favicon.png`: a square PNG, 192 pixels on each side.
+
+### home-search::REQ-007 Blog page titles (direct acceptance)
+
+The Chinese Blog page's title is `博客 · Aloong Planet`. The English Blog page's title is `Blog · Aloong Planet`.
 
 ## Failure modes and boundaries
 

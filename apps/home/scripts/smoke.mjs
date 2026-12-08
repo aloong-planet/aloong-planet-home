@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {setTimeout} from 'node:timers/promises';
 import {blogChecks, readManifest} from './blog.mjs';
-import {pageImages, motionSheets} from './image-checks.mjs';
+import {headImages, pageImages, motionSheets} from './image-checks.mjs';
 import {isNotFoundAnswer, notFoundHeading} from './not-found-check.mjs';
 const expected=JSON.parse(readFileSync('dist/deployment.json','utf8')).revision;
 const {origins}=JSON.parse(readFileSync('deployment.config.json','utf8'));
@@ -46,7 +46,10 @@ do {
       // without the not-found page answers a missing file with the homepage and status 200.
       const dogScript=await request(origin+'/assets/golden-interaction.js');
       assert.match(dogScript.headers.get('content-type') || '',/javascript/,`${origin}/assets/golden-interaction.js is not a script`);
-      for(const path of [...pageImages(await (await request(origin+'/')).text()),...motionSheets(await dogScript.text()),...pageImages(await (await request(origin+'/blog')).text()),...pageImages(await (await request(origin+'/en/')).text()),...pageImages(await (await request(origin+'/en/blog')).text())]) await checkImage(origin,path);
+      const pages=[];
+      for(const path of ['/','/blog','/en/','/en/blog']) pages.push(await (await request(origin+path)).text());
+      // The images the pages show, the dog's motion sheets, and the icon and share image the pages' heads name.
+      for(const path of new Set([...pages.flatMap(pageImages),...motionSheets(await dogScript.text()),...pages.flatMap(headImages)])) await checkImage(origin,path);
       // An address the site does not have answers 404 with its language's not-found page: under /en/ that is the English page, and a post's address under /en/ is such an address too, because posts have no English version (site-languages::REQ-001/AC-04).
       for(const [language,path] of [['zh',`/deployment-check-missing-${expected}`],['en',`/en/deployment-check-missing-${expected}`],['en',`/en/blog/${posts[0].slug}`]]) {
         const notFound=await request(origin+path);

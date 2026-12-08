@@ -71,6 +71,11 @@ test('each homepage is titled with what the site holds, in its language (home-se
   assert.equal((await headOf('en/index.html')).querySelector('title').textContent, 'Aloong Planet · Apps, agent tools and notes by Aloong');
 });
 
+test('each Blog page is titled in its own language (home-search::REQ-007)', async () => {
+  assert.equal((await headOf('blog.html')).querySelector('title').textContent, '博客 · Aloong Planet');
+  assert.equal((await headOf('en/blog.html')).querySelector('title').textContent, 'Blog · Aloong Planet');
+});
+
 test('every page names the one site icon, a square PNG (home-search::REQ-006)', async () => {
   for (const file of await builtPages()) {
     const icons = Array.from((await headOf(file)).querySelectorAll('link[rel*="icon" i]'), link => [link.getAttribute('rel'), link.getAttribute('href'), link.getAttribute('type')]);

@@ -36,7 +36,7 @@ function languageSwitch(lang, page) {
   /** @param {Language} target */
   const item = target => target === lang
     ? `<span lang="${LANGUAGES[target].tag}" aria-current="true">${escapeHtml(names[target])}</span>`
-    // The English link is named in full for assistive technology, whatever the page's own language.
+    // The English link's name adds the word in full after its visible text, for assistive technology, whatever the page's own language (site-languages::REQ-003/AC-04).
     : `<a lang="${LANGUAGES[target].tag}" hreflang="${LANGUAGES[target].tag}" rel="alternate" href="${destination}"${target === 'en' ? ` aria-label="${escapeHtml(names.enName)}"` : ''}>${escapeHtml(names[target])}</a>`;
   return `<div class="ap-lang" role="group" aria-label="${escapeHtml(names.label)}">${item('zh')}${item('en')}</div>`;
 }
