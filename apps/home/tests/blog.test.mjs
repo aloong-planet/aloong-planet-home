@@ -578,16 +578,18 @@ test('the build script writes the blog and ships every image the homepage and th
   const images = [...pageImages(home), ...motionSheets(await readFile(join(cwd, 'dist/assets/golden-interaction.js'), 'utf8')), ...pageImages(notFound)];
   assert.ok(images.length > 0);
   for (const image of images) assert.ok(existsSync(join(cwd, 'dist', image)), `the build does not ship ${image}`);
-  // The files the pages name in their heads ship too: the share image (share-cards::REQ-004), each post's cover and the site icon
-  // (home-search::REQ-006). The pages are the .html files the build wrote, so a page it starts to write is read too.
+  // The files the pages name in their heads ship too: the share image (share-cards::REQ-004), each post's cover, the site icon
+  // (home-search::REQ-006/AC-02) and the Apple touch icon (home-search::REQ-006/AC-03). The pages are the .html files the build
+  // wrote, so a page it starts to write is read too.
   const named = new Set();
   for (const page of (await readdir(join(cwd, 'dist'), {recursive: true})).filter(file => file.endsWith('.html'))) {
     const {head} = new JSDOM(await readFile(join(cwd, 'dist', page), 'utf8')).window.document;
     for (const tag of head.querySelectorAll('meta[property="og:image"]')) named.add(new URL(tag.content).pathname);
-    for (const link of head.querySelectorAll('link[rel~="icon"]')) named.add(link.getAttribute('href'));
+    for (const link of head.querySelectorAll('link[rel~="icon"], link[rel~="apple-touch-icon"]')) named.add(link.getAttribute('href'));
   }
-  assert.deepEqual([...named].sort(), ['/assets/share-card.png', '/favicon.png', ...posts.map(post => `/blog/${post.slug}.webp`)].sort());
-  for (const path of named) assert.ok(existsSync(join(cwd, 'dist', path)), `the build does not ship ${path}`);
+  assert.deepEqual([...named].sort(), ['/apple-touch-icon.png', '/assets/share-card.png', '/favicon.png', ...posts.map(post => `/blog/${post.slug}.webp`)].sort());
+  // The icon no page names (home-search::REQ-006/AC-04) ships beside them.
+  for (const path of [...named, '/favicon.ico']) assert.ok(existsSync(join(cwd, 'dist', path)), `the build does not ship ${path}`);
   await appendFile(join(cwd, 'content/posts', `${slug}.css`), '@font-face{font-family:X}');
   const refused = await runScript('build.mjs', cwd);
   assert.notEqual(refused.code, 0);
@@ -682,8 +684,9 @@ test('the deployment-check script passes on the whole site and fails when a host
     await failsOn(hosts[1], missing('/assets/golden-wag/motion-2.webp'), '/assets/golden-wag/motion-2\\.webp answered 404');
     await failsOn(hosts[1], missing('/assets/golden-interaction.js'), '/assets/golden-interaction\\.js is not a script');
     await failsOn(hosts[1], missing('/assets/not-found/puzzled-dog.webp'), '/assets/not-found/puzzled-dog\\.webp answered 404');
-    // What a head names without showing it: the site icon and the share image (home-search::REQ-006, share-cards::REQ-004).
+    // What a head names without showing it: the site icon, the Apple touch icon and the share image (home-search::REQ-006, share-cards::REQ-004).
     await failsOn(hosts[1], missing('/favicon.png'), '/favicon\\.png answered 404');
+    await failsOn(hosts[0], missing('/apple-touch-icon.png'), '/apple-touch-icon\\.png answered 404');
     await failsOn(hosts[0], missing('/assets/share-card.png'), '/assets/share-card\\.png answered 404');
     // The cover of the card the Blog page lists last, which is never the lead's, so a check of the lead's cover alone would miss it.
     const cards = hrefs(await readFile(join(outDir, 'blog.html'), 'utf8'), 'ap-post-card');

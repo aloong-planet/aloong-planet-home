@@ -616,8 +616,8 @@ describe('site-appearance on the built homepage site', { timeout: 600_000 }, () 
             // The portrait and the dog show over the page's ground with nothing behind them (the transparent image over the dark ground).
             assert.deepEqual(images.backing, [])
             found = found.map((count, at) => count + images.found[at])
-            const icons = await page.evaluate(() => [...document.querySelectorAll('link[rel~="icon"]')].map((link) => [link.href, link.getAttribute('media')]))
-            assert.deepEqual(icons.map(([, media]) => media), icons.length ? [null] : [], 'the page has one site icon and it does not depend on the appearance')
+            const icons = await page.evaluate(() => [...document.querySelectorAll('link[rel~="icon"], link[rel~="apple-touch-icon"]')].map((link) => [link.href, link.getAttribute('rel'), link.getAttribute('media')]))
+            assert.deepEqual(icons.map(([, rel, media]) => [rel, media]), icons.length ? [['icon', null], ['apple-touch-icon', null]] : [], 'the page has one site icon and one touch icon, and neither depends on the appearance')
             for (const [address] of icons) named.add(address)
           } finally {
             await context.close()
@@ -626,7 +626,7 @@ describe('site-appearance on the built homepage site', { timeout: 600_000 }, () 
       }
     }
     assert.ok(found.every((count) => count > 0), `the portrait, the dog and the not-found dog were each found, counts ${found}`)
-    // The icon the pages name. A picture of pixels is the same in both appearances; a drawing in markup can carry a rule of its own
+    // The icons the pages name. A picture of pixels is the same in both appearances; a drawing in markup can carry a rule of its own
     // for one of them, so its text is read.
     assert.ok(named.size > 0, 'no page names a site icon')
     for (const address of named) {

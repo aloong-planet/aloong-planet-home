@@ -2,11 +2,11 @@
 
 ## Problem Statement
 
-Search engines need the public addresses of Aloong’s work and writing, including posts that have left the homepage. A reader looking at a search result needs the site’s name and icon, and a title that says what the homepage is. Readers searching in Chinese or English need a description of the Blog in their language.
+Search engines need the public addresses of Aloong’s work and writing, including posts that have left the homepage. A reader looking at a search result, a browser tab or a phone’s home screen needs the site’s icon, and one looking at a search result needs the site’s name and a title that says what the homepage is. Readers searching in Chinese or English need a description of the Blog in their language.
 
 ## Solution
 
-The site publishes a sitemap, names itself and describes each post in structured data, titles each homepage with what the site holds and each Blog page in its own language, names one icon on every page, and describes the Blog in each language’s page metadata.
+The site publishes a sitemap, names itself and describes each post in structured data, titles each homepage with what the site holds and each Blog page in its own language, gives every page the site’s icon, and describes the Blog in each language’s page metadata.
 
 ## Functional Requirements
 
@@ -32,9 +32,12 @@ Each post declares, as JSON-LD in its HTML head, a schema.org `BlogPosting`. Its
 
 The Chinese homepage's title is `Aloong Planet · Aloong 的独立作品与技术博客`. The English homepage's title is `Aloong Planet · Apps, agent tools and notes by Aloong`.
 
-### home-search::REQ-006 Site icon (direct acceptance)
+### home-search::REQ-006 Site icon
 
-Every page names exactly one icon, `/favicon.png`: a square PNG, 192 pixels on each side.
+- home-search::REQ-006/AC-01: The site's icon is a picture of the Earth seen over Asia and lit from the upper left: blue ocean, green land with pale deserts, white polar ice and white clouds, inside a thin pale blue glow. The planet with its glow spans the picture from edge to edge.
+- home-search::REQ-006/AC-02: Every page names exactly one icon, `/favicon.png`: a square PNG, 192 pixels on each side, with the planet on a transparent ground.
+- home-search::REQ-006/AC-03: Every page names exactly one Apple touch icon, `/apple-touch-icon.png`: a square PNG, 180 pixels on each side, with the planet 148 pixels across at the centre of an opaque white ground.
+- home-search::REQ-006/AC-04: `/favicon.ico` holds the planet on a transparent ground at 16, 32 and 48 pixels on each side. No page names it.
 
 ### home-search::REQ-007 Blog page titles (direct acceptance)
 

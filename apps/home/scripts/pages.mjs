@@ -32,8 +32,8 @@ const CARD_ART = {
 const SITE_NAME = 'Aloong Planet';
 /** The site's share image (share-cards::REQ-004), for a page that has no picture of its own. build.mjs ships it. */
 const SHARE_IMAGE = `${ORIGIN}/assets/share-card.png`;
-/** The site icon every page names (home-search::REQ-006). */
-export const ICON = '<link rel="icon" href="/favicon.png" type="image/png">';
+/** The site icon and the Apple touch icon every page names (home-search::REQ-006/AC-02, home-search::REQ-006/AC-03). */
+export const ICONS = '<link rel="icon" href="/favicon.png" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">';
 
 /**
  * What a page tells a site that shows a link to it as a card (Open Graph, which X reads too): its picture, shown as the large card.
@@ -88,7 +88,7 @@ export function homePage(lang) {
   <link rel="canonical" href="${ORIGIN}${address}">
   ${alternates('home').join('\n  ')}
   ${shareTags({type: 'website', title: home.title, description: home.description, url: ORIGIN + address, image: SHARE_IMAGE}).join('\n  ')}${siteName}
-  ${ICON}
+  ${ICONS}
   <script type="module" src="/navigation.js"></script>
   <script src="/assets/golden-interaction.js" defer></script>
   <script type="module" src="/visitor.js"></script>
@@ -147,7 +147,7 @@ export function blogPage(lang) {
 <html lang="${tag}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${text(blog.title)}</title>
 <meta name="description" content="${text(blog.intro)}">
 <link rel="canonical" href="${ORIGIN}${address}">
-<link rel="stylesheet" href="/site.css">${alternates('blog').join('')}${shareTags({type: 'website', title: blog.title, description: blog.intro, url: ORIGIN + address, image: SHARE_IMAGE}).join('')}${ICON}<script type="module" src="/navigation.js"></script><script type="module" src="/visitor.js"></script></head>
+<link rel="stylesheet" href="/site.css">${alternates('blog').join('')}${shareTags({type: 'website', title: blog.title, description: blog.intro, url: ORIGIN + address, image: SHARE_IMAGE}).join('')}${ICONS}<script type="module" src="/navigation.js"></script><script type="module" src="/visitor.js"></script></head>
 <body class="ap-site"><div data-site-navigation data-page="blog"></div><main class="ap-blog"><div class="ap-blog-head"><h1>${text(blog.heading)}</h1><p class="ap-blog-intro">${text(blog.intro)}</p></div>${LIST_SLOT}<p class="ap-blog-back"><a class="ap-link" href="${home}">${text(blog.back)}</a></p></main></body></html>
 `;
 }
@@ -157,7 +157,7 @@ export function notFoundPage(lang) {
   const {notFound} = ui[lang];
   const {tag, home, blog} = LANGUAGES[lang];
   return `<!doctype html>
-<html lang="${tag}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${text(notFound.title)}</title><link rel="stylesheet" href="/site.css">${alternates('notFound').join('')}${ICON}<script type="module" src="/navigation.js"></script></head>
+<html lang="${tag}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${text(notFound.title)}</title><link rel="stylesheet" href="/site.css">${alternates('notFound').join('')}${ICONS}<script type="module" src="/navigation.js"></script></head>
 <body class="ap-site"><div data-site-navigation data-page="not-found"></div><main class="ap-notfound"><img class="ap-notfound-dog" src="/assets/not-found/puzzled-dog.webp" width="160" height="160" alt="${text(notFound.dogAlt)}"><p class="ap-notfound-code">${text(notFound.code)}</p><h1>${text(notFound.heading)}</h1><p class="ap-notfound-text">${broken(notFound.text)}</p><div class="ap-notfound-actions"><a class="ap-button ap-button-primary" href="${home}">${text(notFound.home)}</a><a class="ap-button ap-button-secondary" href="${blog}">${text(notFound.blog)}</a></div></main></body></html>
 `;
 }
