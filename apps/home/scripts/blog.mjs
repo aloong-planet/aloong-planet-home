@@ -2,7 +2,7 @@
 import {access, copyFile, mkdir, readFile, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {LANGUAGES, ORIGIN, POST_LANGUAGE, postUi, ui} from '../public/ui.js';
-import {HOME_SLOT, LANGUAGE_LIST, LIST_SLOT, pageFile, shareTags} from './pages.mjs';
+import {HOME_SLOT, ICON, LANGUAGE_LIST, LIST_SLOT, pageFile, shareTags, structuredData} from './pages.mjs';
 
 const HOME_POSTS = 4;
 const OWN_SITE = /^(?:https?:)?\/\/(?:www\.)?aloongplanet\.com(?:[/?#]|$)/i;
@@ -211,6 +211,7 @@ function renderPost(post, body, {stylesheet, script, earlier, later}) {
   const title = escapeHtml(post.title);
   const source = post.source ? ` · ${postUi.source} <a href="${escapeHtml(post.source.url)}">${escapeHtml(post.source.label)}</a>` : '';
   const note = post.note ? `\n    <p class="ap-source-note">${escapeHtml(post.note)}</p>` : '';
+  const cover = `${ORIGIN}/blog/${post.slug}.webp`;
   return `<!doctype html>
 <html lang="${POST_LANGUAGE}">
 <head>
@@ -221,9 +222,10 @@ function renderPost(post, body, {stylesheet, script, earlier, later}) {
   <link rel="stylesheet" href="/site.css">
   <link rel="stylesheet" href="/article.css">${stylesheet ? `\n  <link rel="stylesheet" href="/blog/${post.slug}.css">` : ''}
   <link rel="canonical" href="${ORIGIN}/blog/${post.slug}">
-  ${shareTags({type: 'article', title: post.title, description: post.summary, url: `${ORIGIN}/blog/${post.slug}`, image: `${ORIGIN}/blog/${post.slug}.webp`}).join('\n  ')}
+  ${shareTags({type: 'article', title: post.title, description: post.summary, url: `${ORIGIN}/blog/${post.slug}`, image: cover}).join('\n  ')}
   <meta property="article:published_time" content="${post.date}">
-  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  ${structuredData({'@type': 'BlogPosting', headline: post.title, image: cover, datePublished: post.date, author: {'@type': 'Person', name: 'Aloong', url: `${ORIGIN}/`}})}
+  ${ICON}
   <script type="module" src="/navigation.js"></script>
   <script type="module" src="/visitor.js"></script>
   <script src="/article.js" defer></script>${script ? `\n  <script src="/blog/${post.slug}.js" defer></script>` : ''}

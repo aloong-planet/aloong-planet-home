@@ -604,6 +604,7 @@ describe('site-appearance on the built homepage site', { timeout: 600_000 }, () 
   test('no image is filtered, faded or blended in either appearance, and the site icon has one colour scheme', { timeout: TEST_LIMIT * 4 }, async (t) => {
     const backed = ['.ap-person', '.golden-idle', '.ap-notfound-dog']
     let found = [0, 0, 0]
+    const named = new Set()
     for (const scheme of ['light', 'dark']) {
       for (const entry of pages) {
         await t.test(`${scheme} ${entry.url}`, { timeout: TEST_LIMIT }, async () => {
@@ -615,8 +616,9 @@ describe('site-appearance on the built homepage site', { timeout: 600_000 }, () 
             // The portrait and the dog show over the page's ground with nothing behind them (the transparent image over the dark ground).
             assert.deepEqual(images.backing, [])
             found = found.map((count, at) => count + images.found[at])
-            const icons = await page.evaluate(() => [...document.querySelectorAll('link[rel~="icon"]')].map((link) => link.getAttribute('media')))
-            assert.deepEqual(icons, icons.length ? [null] : [], 'the page has one site icon and it does not depend on the appearance')
+            const icons = await page.evaluate(() => [...document.querySelectorAll('link[rel~="icon"]')].map((link) => [link.href, link.getAttribute('media')]))
+            assert.deepEqual(icons.map(([, media]) => media), icons.length ? [null] : [], 'the page has one site icon and it does not depend on the appearance')
+            for (const [address] of icons) named.add(address)
           } finally {
             await context.close()
           }
@@ -624,7 +626,15 @@ describe('site-appearance on the built homepage site', { timeout: 600_000 }, () 
       }
     }
     assert.ok(found.every((count) => count > 0), `the portrait, the dog and the not-found dog were each found, counts ${found}`)
-    const icon = await (await fetch(`${server.origin}/favicon.svg`)).text()
-    assert.doesNotMatch(icon, /prefers-color-scheme/, 'the site icon is one image in both appearances')
+    // The icon the pages name. A picture of pixels is the same in both appearances; a drawing in markup can carry a rule of its own
+    // for one of them, so its text is read.
+    assert.ok(named.size > 0, 'no page names a site icon')
+    for (const address of named) {
+      const answer = await fetch(address)
+      assert.equal(answer.status, 200, `${address} is not served`)
+      const type = answer.headers.get('content-type')
+      assert.match(type, /^image\/(?:png|svg\+xml)\b/, `${address} is served as ${type}`)
+      if (type.startsWith('image/svg+xml')) assert.doesNotMatch(await answer.text(), /prefers-color-scheme/, 'the site icon is one image in both appearances')
+    }
   })
 })

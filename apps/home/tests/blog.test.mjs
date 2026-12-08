@@ -95,6 +95,19 @@ test('a shared post names its article, date and cover even when its metadata con
   assert.equal(head.querySelector('meta[name="twitter:card"]').content, 'summary_large_image');
 });
 
+test('a post describes itself to search as a BlogPosting, and a title holding markup and quotation marks reaches it unchanged (home-search::REQ-004)', async () => {
+  const s = await site([post('a-story', '2026-11-03', {title: '说 "你好" </script><script>window.x = 1</script> & <b>'})]);
+  await s.build();
+  const {document} = new JSDOM(await s.read('blog/a-story.html')).window;
+  // A title that ended the block early would leave text that is not JSON in it and a second script after it.
+  assert.equal(document.querySelectorAll('script:not([src])').length, 1);
+  assert.deepEqual(Array.from(document.head.querySelectorAll('script[type="application/ld+json"]'), block => JSON.parse(block.textContent)), [{
+    '@context': 'https://schema.org', '@type': 'BlogPosting', headline: '说 "你好" </script><script>window.x = 1</script> & <b>',
+    image: 'https://aloongplanet.com/blog/a-story.webp', datePublished: '2026-11-03',
+    author: {'@type': 'Person', name: 'Aloong', url: 'https://aloongplanet.com/'},
+  }]);
+});
+
 test('the homepage shows the newest 4 posts, or all of them when there are fewer', async () => {
   const many = await site([post('a', '2026-01-01'), post('b', '2026-05-01'), post('c', '2026-03-01'), post('d', '2026-04-01'), post('e', '2026-02-01')]);
   await many.build();
@@ -549,10 +562,11 @@ test('deployment checks tell every blog page of the real site from every other p
   for (const page of ['index.html', 'blog.html', 'en/index.html', 'en/blog.html']) assert.deepEqual([...(await readFile(join(outDir, page), 'utf8')).matchAll(/<(h[1-6])\b/g)].map(m => m[1]).slice(0, 2), ['h1', 'h2'], page);
 });
 
-test('the build script writes the blog and ships every image the homepage and the not-found page show, and a refused post stops it', async () => {
+test('the build script writes the blog and ships every image the homepage and the not-found page show and every file a page names in its head, and a refused post stops it', async () => {
   const cwd = await mkdtemp(join(tmpdir(), 'blog-build-'));
   for (const folder of ['public', 'assets', 'content']) await cp(join(repo, folder), join(cwd, folder), {recursive: true});
-  const [{slug}] = await readManifest(join(repo, 'content'));
+  const posts = await readManifest(join(repo, 'content'));
+  const [{slug}] = posts;
   const built = await runScript('build.mjs', cwd);
   assert.match(built.stdout, /Built homepage/);
   assert.match(await readFile(join(cwd, 'dist/blog', `${slug}.html`), 'utf8'), new RegExp(`post-${slug}"`));
@@ -564,6 +578,16 @@ test('the build script writes the blog and ships every image the homepage and th
   const images = [...pageImages(home), ...motionSheets(await readFile(join(cwd, 'dist/assets/golden-interaction.js'), 'utf8')), ...pageImages(notFound)];
   assert.ok(images.length > 0);
   for (const image of images) assert.ok(existsSync(join(cwd, 'dist', image)), `the build does not ship ${image}`);
+  // The files the pages name in their heads ship too: the share image (share-cards::REQ-004), each post's cover and the site icon
+  // (home-search::REQ-006). The pages are the .html files the build wrote, so a page it starts to write is read too.
+  const named = new Set();
+  for (const page of (await readdir(join(cwd, 'dist'), {recursive: true})).filter(file => file.endsWith('.html'))) {
+    const {head} = new JSDOM(await readFile(join(cwd, 'dist', page), 'utf8')).window.document;
+    for (const tag of head.querySelectorAll('meta[property="og:image"]')) named.add(new URL(tag.content).pathname);
+    for (const link of head.querySelectorAll('link[rel~="icon"]')) named.add(link.getAttribute('href'));
+  }
+  assert.deepEqual([...named].sort(), ['/assets/share-card.png', '/favicon.png', ...posts.map(post => `/blog/${post.slug}.webp`)].sort());
+  for (const path of named) assert.ok(existsSync(join(cwd, 'dist', path)), `the build does not ship ${path}`);
   await appendFile(join(cwd, 'content/posts', `${slug}.css`), '@font-face{font-family:X}');
   const refused = await runScript('build.mjs', cwd);
   assert.notEqual(refused.code, 0);

@@ -27,13 +27,13 @@ The repository is a pnpm workspace (`pnpm-workspace.yaml`): `apps/home/` is the 
 
 - public/: shipping styles, navigation, the shared article look, the interface dictionary ui.js and the visitor client. The homepage, Blog page and not-found page of each language are rendered from ui.js by scripts/pages.mjs, and the posts by scripts/blog.mjs.
 - content/: the blog's post list, post bodies and covers, with any post's own stylesheet and script. See [publishing a post](publishing-posts.md).
-- assets/: one copy of each shipping portrait, dog animation, not-found dog and app screenshot, plus the supplied portrait illustration, the generated not-found dog image and JustSnap's full-size translation screenshot, each kept as the source of its reduced copy and not deployed.
+- assets/: one copy of each shipping portrait, dog animation, not-found dog and app screenshot, plus the supplied portrait illustration, the generated not-found dog image and JustSnap's full-size translation screenshot, each kept as the source of its reduced copy and not deployed, and the site's share image, which is deployed.
 - functions/: Pages Functions request handler.
 - migrations/: versioned D1 schema migrations.
 - scripts/: build, verification and release automation.
 - tests/: visitor contracts using SQLite and Fetch boundaries, deployment orchestration, and the blog build and its scripts run in temporary folders.
 - docs/prototypes/: retained design references, including illustrative counts. Never deploy this directory.
-- docs/assets/: source descriptions, the portrait prompt and the not-found dog prompt.
+- docs/assets/: source descriptions, the portrait prompt, the not-found dog prompt and the page the site's share image is a screenshot of.
 - tools/screenshots/: isolated synthetic Transfer fixture, retained for reproducibility; renderer bundles come from the Transfer app and are not duplicated here.
 - dist/, .wrangler/, artifacts/, docs/.workings/: generated output, local runtime, archives and work records, ignored by Git. `docs/.workings/` is ignored wherever it appears, which includes `apps/home/docs/.workings/`, where `pnpm check` writes its log.
 
