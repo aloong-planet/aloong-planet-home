@@ -33,7 +33,7 @@ The repository is a pnpm workspace (`pnpm-workspace.yaml`): `apps/home/` is the 
 - scripts/: build, verification and release automation.
 - tests/: visitor contracts using SQLite and Fetch boundaries, deployment orchestration, and the blog build and its scripts run in temporary folders.
 - docs/prototypes/: retained design references, including illustrative counts. Never deploy this directory.
-- docs/assets/: source descriptions, the portrait prompt, the not-found dog prompt and the page the site's share image is a screenshot of.
+- docs/assets/: source descriptions, the portrait prompt, the not-found dog prompt, the page the site's share image is a screenshot of and the script that draws the site icon.
 - tools/screenshots/: isolated synthetic Transfer fixture, retained for reproducibility; renderer bundles come from the Transfer app and are not duplicated here.
 - dist/, .wrangler/, artifacts/, docs/.workings/: generated output, local runtime, archives and work records, ignored by Git. `docs/.workings/` is ignored wherever it appears, which includes `apps/home/docs/.workings/`, where `pnpm check` writes its log.
 

@@ -1,7 +1,10 @@
+// Checked by eye, not here: what the site icon shows (home-search::REQ-006/AC-01), and the planet's size and place on the Apple touch
+// icon's white ground (home-search::REQ-006/AC-03). Test them here once the tests can compare pictures.
 import assert from 'node:assert/strict';
 import {readFile, readdir} from 'node:fs/promises';
 import {join} from 'node:path';
 import {test} from 'node:test';
+import {inflateSync} from 'node:zlib';
 import {JSDOM} from 'jsdom';
 import {readBuilt, realSite} from './helpers/built-site.mjs';
 import {pngHeader} from './helpers/png.mjs';
@@ -71,10 +74,63 @@ test('each homepage is titled with what the site holds, in its language (home-se
   assert.equal((await headOf('en/index.html')).querySelector('title').textContent, 'Aloong Planet · Apps, agent tools and notes by Aloong');
 });
 
-test('every page names the one site icon, a square PNG (home-search::REQ-006)', async () => {
+/** The chunks of a PNG file after its signature, in file order. @param {Buffer} bytes */
+const pngChunks = bytes => {
+  const chunks = [];
+  for (let at = 8; at < bytes.length;) {
+    const length = bytes.readUInt32BE(at);
+    chunks.push({type: bytes.toString('latin1', at + 4, at + 8), data: bytes.subarray(at + 8, at + 8 + length)});
+    at += 12 + length;
+  }
+  return chunks;
+};
+/**
+ * The top left pixel of a PNG picture: its colour, and its alpha from 0 (clear) to 255 (solid; also what a picture without an alpha
+ * channel has). Reads true-colour pictures of 8 bits a channel, with or without an alpha channel, and refuses any other kind.
+ * @param {Buffer} bytes
+ */
+const topLeftPixel = bytes => {
+  const chunks = pngChunks(bytes);
+  const [depth, colourType] = [bytes[24], bytes[25]];
+  assert.ok(depth === 8 && (colourType === 2 || colourType === 6) && !chunks.some(chunk => chunk.type === 'tRNS'), `a PNG of depth ${depth} and colour type ${colourType} is not read here`);
+  // A row opens with its filter's number. Every filter adds to a pixel only what lies to its left and above it, which for this pixel is nothing.
+  const [, red, green, blue, alpha] = inflateSync(Buffer.concat(chunks.filter(chunk => chunk.type === 'IDAT').map(chunk => chunk.data)));
+  return {rgb: [red, green, blue], alpha: colourType === 6 ? alpha : 255};
+};
+/** The pictures an ICO file holds, in the order of its directory: the side its directory gives each, and the picture's own bytes. @param {Buffer} bytes */
+const icoPictures = bytes => {
+  assert.deepEqual([bytes.readUInt16LE(0), bytes.readUInt16LE(2)], [0, 1], 'the file does not open as an ICO');
+  return Array.from({length: bytes.readUInt16LE(4)}, (_, at) => {
+    const entry = bytes.subarray(6 + at * 16, 22 + at * 16);
+    return {width: entry[0], height: entry[1], picture: bytes.subarray(entry.readUInt32LE(12), entry.readUInt32LE(12) + entry.readUInt32LE(8))};
+  });
+};
+
+test('every page names the site icon and the Apple touch icon, one of each and no other (home-search::REQ-006/AC-02, home-search::REQ-006/AC-03, home-search::REQ-006/AC-04)', async () => {
   for (const file of await builtPages()) {
     const icons = Array.from((await headOf(file)).querySelectorAll('link[rel*="icon" i]'), link => [link.getAttribute('rel'), link.getAttribute('href'), link.getAttribute('type')]);
-    assert.deepEqual(icons, [['icon', '/favicon.png', 'image/png']], file);
+    assert.deepEqual(icons, [['icon', '/favicon.png', 'image/png'], ['apple-touch-icon', '/apple-touch-icon.png', null]], file);
   }
-  assert.deepEqual(pngHeader(await readFile(join(await realSite(), 'favicon.png'))), {png: true, width: 192, height: 192});
+});
+
+test('the site icon is a square PNG on a clear ground (home-search::REQ-006/AC-02)', async () => {
+  const icon = await readFile(join(await realSite(), 'favicon.png'));
+  assert.deepEqual(pngHeader(icon), {png: true, width: 192, height: 192});
+  assert.equal(topLeftPixel(icon).alpha, 0);
+});
+
+test('the Apple touch icon is a square PNG on a solid white ground (home-search::REQ-006/AC-03)', async () => {
+  const icon = await readFile(join(await realSite(), 'apple-touch-icon.png'));
+  assert.deepEqual(pngHeader(icon), {png: true, width: 180, height: 180});
+  assert.deepEqual(topLeftPixel(icon), {rgb: [255, 255, 255], alpha: 255});
+});
+
+test('favicon.ico holds the icon at three sizes, each on a clear ground (home-search::REQ-006/AC-04)', async () => {
+  const pictures = icoPictures(await readFile(join(await realSite(), 'favicon.ico')));
+  assert.deepEqual(pictures.map(({width, height}) => [width, height]), [[16, 16], [32, 32], [48, 48]]);
+  // The directory's sizes are claims; each picture's own header and corner are read too.
+  for (const {width, picture} of pictures) {
+    assert.deepEqual(pngHeader(picture), {png: true, width, height: width}, `the picture listed at ${width}`);
+    assert.equal(topLeftPixel(picture).alpha, 0, `the picture listed at ${width}`);
+  }
 });

@@ -2,7 +2,7 @@
 import {access, copyFile, mkdir, readFile, writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {LANGUAGES, ORIGIN, POST_LANGUAGE, postUi, ui} from '../public/ui.js';
-import {HOME_SLOT, ICON, LANGUAGE_LIST, LIST_SLOT, pageFile, shareTags, structuredData} from './pages.mjs';
+import {HOME_SLOT, ICONS, LANGUAGE_LIST, LIST_SLOT, pageFile, shareTags, structuredData} from './pages.mjs';
 
 const HOME_POSTS = 4;
 const OWN_SITE = /^(?:https?:)?\/\/(?:www\.)?aloongplanet\.com(?:[/?#]|$)/i;
@@ -225,7 +225,7 @@ function renderPost(post, body, {stylesheet, script, earlier, later}) {
   ${shareTags({type: 'article', title: post.title, description: post.summary, url: `${ORIGIN}/blog/${post.slug}`, image: cover}).join('\n  ')}
   <meta property="article:published_time" content="${post.date}">
   ${structuredData({'@type': 'BlogPosting', headline: post.title, image: cover, datePublished: post.date, author: {'@type': 'Person', name: 'Aloong', url: `${ORIGIN}/`}})}
-  ${ICON}
+  ${ICONS}
   <script type="module" src="/navigation.js"></script>
   <script type="module" src="/visitor.js"></script>
   <script src="/article.js" defer></script>${script ? `\n  <script src="/blog/${post.slug}.js" defer></script>` : ''}
