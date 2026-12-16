@@ -37,14 +37,20 @@ every window width (see the [README](../../README.md)). Both run when a pull req
   app's. New copy goes here, in both languages.
 - `src/styles/global.css`: the palette (light and dark, by the visitor's system appearance; the site owns its
   colours) and every rule of the page, interaction states included. Markup carries classes only.
-- `src/releases.ts`: the two things the page reads in the visitor's browser, the R2 latest pointer and GitHub's
+- `src/releases.ts`: the two reads that decide the download, the R2 latest pointer and GitHub's
   releases for the JustSnap repository, each answer validated before anything of it is used.
+- `src/download-count.ts`: the page's one other read, the download count's statistics file on the download host,
+  validated before its total is shown below the download card. An hourly Worker writes the file
+  (`workers/download-count/` of this repository; the runbook is
+  [docs/ops/justsnap-download-count.md](../../docs/ops/justsnap-download-count.md)). Until it has, or when the read
+  fails, the line stays empty.
 - `src/download.ts`: the download state the two reads decide (from R2, from GitHub, or the list), and what each state's
   buttons say and where they lead. The page is served in the list state, which leads to GitHub's release list. There is
   no pre-release state: a pre-release is never offered.
 - `src/scripts/`: the features section's pinned showcase, whose step follows the scroll (`features.ts`), the language
   switch that keeps the current step and scroll position (`language-switch.ts`), and the download script that reads,
-  decides and shows the state in place (`download.ts`, applying it with `apply-download.ts`).
+  decides and shows the state in place (`download.ts`, applying it with `apply-download.ts`), and fills the download
+  count's line without the download waiting for it.
 - `src/shots.ts`, `public/shots/`, `public/icon.svg`, `public/icon.png`: the screenshots, one set per language, and the
   app icon. They are not edited here: they change only through the pull request that `node Scripts/site-assets.mjs`
   of JustSnap's repository opens into this one (app-sites::REQ-004/AC-01). The screenshots are the hero's and the six
@@ -115,5 +121,6 @@ are off, so nothing else publishes it. [Deployment and CI](../../docs/ops/deploy
 token and how to recover.
 
 The DMGs and the `latest.json` pointer the page reads are served from `dl.justsnap.aloongplanet.com` (an R2 bucket),
-written by the release mirror of JustSnap's repository (`Scripts/mirror-release.mjs`), not by this site. Until a formal
+written by the release mirror of JustSnap's repository (`Scripts/mirror-release.mjs`), not by this site; the download
+count's file beside them is written by its Worker. Until a formal
 release has been mirrored there is no pointer, and the page falls back to GitHub Releases.

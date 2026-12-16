@@ -1,5 +1,6 @@
 // The download count's Worker (download-count::REQ-011, Implementation Decisions "The collection" and "The run record";
-// ADR-0056): a Cron Trigger runs it every hour. It runs the core (download-count-core.mjs) on the release bucket through
+// ADR-0056), deployed once for each app it counts, Agentshed and JustSnap, which PRODUCT_NAME names
+// (justsnap-download-count::REQ-002): a Cron Trigger runs it every hour. It runs the core (download-count-core.mjs) on the release bucket through
 // the Worker's R2 binding, reading GitHub with its read-only token (ADR-0057), and appends the run to the run record.
 //
 // aloong-planet/infra's `workers` stack deploys this module, as the main module, and the core beside it from the
@@ -19,8 +20,9 @@ const KEY = STATISTICS_KEY
 const MAX_RUNS = 336
 
 // The settings infra binds besides BUCKET (the R2 binding) and CORE_SHA256 (the core's pinned hash); ACCEPT_GAP_FROM,
-// a cursor whose gap a run accepts (Failure G3), is bound only while a gap is to be accepted, and empty means unset
-const SETTINGS = ['CF_ANALYTICS_API_TOKEN', 'CF_ZONE_ID', 'DOWNLOAD_HOST', 'GITHUB_REPOSITORY', 'RELEASES_READ_TOKEN']
+// a cursor whose gap a run accepts (Failure G3), is bound only while a gap is to be accepted, and empty means unset.
+// PRODUCT_NAME has no default: a Worker that fell back on one app's name would count nothing of another's and publish it
+const SETTINGS = ['CF_ANALYTICS_API_TOKEN', 'CF_ZONE_ID', 'DOWNLOAD_HOST', 'GITHUB_REPOSITORY', 'PRODUCT_NAME', 'RELEASES_READ_TOKEN']
 
 const SOURCES = ['ok', 'failed', 'not-read']
 const GITHUB = ['ok', 'rate-limited', 'failed', 'not-read']
@@ -133,6 +135,7 @@ export async function run(controller, env, { fetch, now, log = console.log, erro
   try {
     for (const name of SETTINGS) if (!env[name]) throw new Error(`${name} is not set`)
     counted = await collect({
+      product: env.PRODUCT_NAME,
       bucket,
       fetch,
       now: at,

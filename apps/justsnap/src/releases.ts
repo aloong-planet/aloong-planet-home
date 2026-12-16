@@ -1,5 +1,6 @@
-// The two reads that decide what the page offers (justsnap-site::REQ-001), and nothing else at run time
-// (justsnap-site::CON-003): the R2 latest pointer, and GitHub's public releases API for this repository.
+// The two reads that decide what the page offers (justsnap-site::REQ-001): the R2 latest pointer, and GitHub's public
+// releases API for this repository. The page's one other read (justsnap-site::CON-003), the download count's, is
+// src/download-count.ts, made through `get` here.
 //
 // Both answers are outside data (justsnap-site failure E1): only a validated version comes out of them, and a
 // link only when it is exactly the one the release layout gives for that version. A pointer that is anything
@@ -13,7 +14,7 @@ export const POINTER_URL = `${DOWNLOAD_HOST}/latest.json`
 export const RELEASES_API = 'https://api.github.com/repos/aloong-planet/justsnap/releases?per_page=100'
 
 /** How long a read may take before the page stops waiting for it (justsnap-site::CON-005/AC-01, failure A2) */
-const TIMEOUT_MS = 5000
+export const TIMEOUT_MS = 5000
 
 export type PointerRead = { kind: 'formal'; version: string; url: string } | { kind: 'absent' } | { kind: 'unreadable' }
 
@@ -30,7 +31,7 @@ export const dmgName = (version: string): string => `JustSnap-${version}-mac-arm
 export const r2Dmg = (version: string): string => `${DOWNLOAD_HOST}/releases/v${version}/${dmgName(version)}`
 
 /** The answer's status and parsed body, or null when there is none to read: failed, aborted, timed out, not JSON */
-async function get(fetch: Fetch, url: string, timeoutMs: number): Promise<{ status: number; body: unknown } | null> {
+export async function get(fetch: Fetch, url: string, timeoutMs: number): Promise<{ status: number; body: unknown } | null> {
   const abort = new AbortController()
   const timer = setTimeout(() => abort.abort(), timeoutMs)
   try {
@@ -45,7 +46,7 @@ async function get(fetch: Fetch, url: string, timeoutMs: number): Promise<{ stat
   }
 }
 
-const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
+export const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 
 export async function readPointer(fetch: Fetch, { timeoutMs = TIMEOUT_MS }: { timeoutMs?: number } = {}): Promise<PointerRead> {
   const answer = await get(fetch, POINTER_URL, timeoutMs)

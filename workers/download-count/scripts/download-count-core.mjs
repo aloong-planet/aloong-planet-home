@@ -12,13 +12,26 @@
 //
 // Every read comes first; only when all of them succeeded is the file written, so a failed run leaves the previous
 // file and its cursor as they were, and says which source failed it.
+//
+// It counts one app a run, the one whose product name it is given: Agentshed's Worker and JustSnap's run this same core,
+// each on its own bucket, repository and download host (justsnap-download-count::REQ-002).
 const VERSION = String.raw`\d+\.\d+\.\d+(?:-[0-9A-Za-z][0-9A-Za-z.-]*)?`
-// The packaged name, <productName>-<version>-mac-<arch>.dmg (electron-builder.yml's dmg.artifactName), for the arches
-// electron-builder builds for macOS
-const DMG = new RegExp(`^Agentshed-${VERSION}-mac-(?:arm64|x64|universal)\\.dmg$`)
+// A name without a character that means something in a pattern, so that none can widen what counts
+const PRODUCT = /^[A-Za-z][A-Za-z0-9]*$/
 
-/** Whether a file name is a DMG's, the only file whose downloads count (download-count::REQ-011/AC-02) */
-export const isDmg = (name) => typeof name === 'string' && DMG.test(name)
+/**
+ * Whether a file name is a DMG's of the product, the only file whose downloads count (download-count::REQ-011/AC-02,
+ * justsnap-download-count::REQ-002/AC-02), as a function of the name. The packaged name is
+ * <product>-<version>-mac-<arch>.dmg, for the arches a macOS app is built for. A product name that is not one throws
+ * (justsnap-download-count, Failure A1).
+ */
+export function dmgOf(product) {
+  if (typeof product !== 'string' || !PRODUCT.test(product)) {
+    throw new Error(`the product name ${JSON.stringify(product)} is not a letter followed by letters and digits`)
+  }
+  const packaged = new RegExp(`^${product}-${VERSION}-mac-(?:arm64|x64|universal)\\.dmg$`)
+  return (name) => typeof name === 'string' && packaged.test(name)
+}
 
 const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value)
 /** Whether a value is a whole number of zero or more, as every count and byte total is */
@@ -26,11 +39,11 @@ const isCount = (value) => Number.isSafeInteger(value) && value >= 0
 
 /**
  * GitHub's share merged into the recorded assets (download-count::REQ-011/AC-02, AC-03): every DMG asset of a
- * published release, formal or pre-release, keyed by its ID with the highest count read for it; an asset no longer
+ * published release that `isDmg` (dmgOf) takes, formal or pre-release, keyed by its ID with the highest count read for it; an asset no longer
  * listed keeps its last count. `releases` is GitHub's answer, every page; an entry not shaped like a release, or a
  * DMG asset without an ID and a count, fails the run (Failure G2).
  */
-export function mergeGitHub(recorded, releases) {
+export function mergeGitHub(isDmg, recorded, releases) {
   const assets = { ...recorded }
   for (const release of releases) {
     if (!isObject(release) || typeof release.draft !== 'boolean' || !Array.isArray(release.assets)) {
@@ -54,11 +67,11 @@ const nameOf = (key) => key.slice(key.lastIndexOf('/') + 1)
 
 /**
  * The download host's share merged into the recorded objects (download-count::REQ-011/AC-02, AC-03): every DMG the
- * bucket lists under releases/, keyed by its key, with the bytes of each counted request for it added. An object no
+ * bucket lists under releases/ that `isDmg` (dmgOf) takes, keyed by its key, with the bytes of each counted request for it added. An object no
  * longer listed keeps its bytes and still takes the requests a cached copy serves; a request for anything else counts
  * for nothing. A DMG listed at another size than the one recorded fails the run (Failure G5).
  */
-export function mergeR2(recorded, listing, rows) {
+export function mergeR2(isDmg, recorded, listing, rows) {
   const objects = Object.fromEntries(Object.entries(recorded).map(([key, object]) => [key, { ...object }]))
   for (const { key, size } of listing) {
     const name = nameOf(key)
@@ -146,9 +159,10 @@ export const shaped = (value, fields) => isObject(value) && Object.keys(value).s
 /**
  * The previous run's statistics file, taken only when it has exactly the fields and types of the spec's table
  * (Implementation Decisions "The statistics file"); anything else fails the run, which then writes nothing rather
- * than start the count over (Failure G1). `name` is what a failure calls the file: its key, when it was read from one.
+ * than start the count over (Failure G1), another app's file included: its DMGs are not ones `isDmg` (dmgOf) takes
+ * (justsnap-download-count::REQ-002/AC-02). `name` is what a failure calls the file: its key, when it was read from one.
  */
-export function validateStatistics(file, name = 'the statistics file') {
+export function validateStatistics(isDmg, file, name = 'the statistics file') {
   const fail = (reason) => { throw new Error(`${name} ${reason}`) }
   if (!shaped(file, ['schemaVersion', 'updatedAt', 'r2Cursor', 'r2Gaps', 'summary', 'github', 'r2'])) {
     fail(`does not have the statistics file's fields: ${JSON.stringify(isObject(file) ? Object.keys(file) : file)}`)
@@ -204,7 +218,7 @@ export const WRITE_OPTIONS = Object.freeze({ cacheControl: 'public, max-age=300'
  * The previous run's file, read from the bucket itself, never through the download host's cache; or null when the
  * bucket holds none, the one case in which the count starts over (Failure G1)
  */
-async function readPrevious(bucket) {
+async function readPrevious(isDmg, bucket) {
   if (!(await bucket.list(STATISTICS_KEY)).some((object) => object.key === STATISTICS_KEY)) return null
   const text = await bucket.getText(STATISTICS_KEY)
   let file
@@ -213,7 +227,7 @@ async function readPrevious(bucket) {
   } catch {
     throw new Error(`${STATISTICS_KEY} in the bucket is not JSON`)
   }
-  return validateStatistics(file, STATISTICS_KEY)
+  return validateStatistics(isDmg, file, STATISTICS_KEY)
 }
 
 const RELEASES_PER_PAGE = 100
@@ -284,16 +298,16 @@ function rateLimited(response, reason) {
 
 /**
  * GitHub's releases of the repository, every page, each read with the token given, the Worker's read-only one
- * (Implementation Decisions "The collection")
+ * (Implementation Decisions "The collection"), under a User-Agent that names whose count reads them
  */
-async function readReleases(fetch, { repository, token }) {
+async function readReleases(fetch, { product, repository, token }) {
   const releases = []
   for (let page = 1; page <= MAX_RELEASE_PAGES; page += 1) {
     const response = await fetch(`https://api.github.com/repos/${repository}/releases?per_page=${RELEASES_PER_PAGE}&page=${page}`, {
       headers: {
         accept: 'application/vnd.github+json',
         authorization: `Bearer ${token}`,
-        'user-agent': 'agentshed-download-count',
+        'user-agent': `${product.toLowerCase()}-download-count`,
         'x-github-api-version': '2022-11-28'
       }
     })
@@ -391,7 +405,8 @@ async function readTraffic(fetch, analytics, { host, range, limit }) {
  * succeeded is the new statistics file written at stats/downloads.json; a read that fails, or answers what the run
  * cannot validate, fails the run with nothing written and the cursor where it was, so the next run counts the hours
  * this one missed (Failure G2). A run given no GitHub token, `githubToken` not a string or empty, fails before any read
- * ("A run without its credentials fails"): no request goes out, and every source is `not-read`.
+ * ("A run without its credentials fails"): no request goes out, and every source is `not-read`. So does a run given a
+ * `product` that is not a product name (justsnap-download-count, Failure A1).
  *
  * A cursor older than the analytics hold is accepted when it equals `acceptGapFrom` (Failure G3). The run answers the
  * file it wrote.
@@ -402,7 +417,7 @@ async function readTraffic(fetch, analytics, { host, range, limit }) {
  * finds it cannot use only after the read fails that read's source too: the analytics' limits, the previous file's
  * cursor (planRanges) and an object the listing answered (the new file's check).
  */
-export async function collect({ bucket, fetch, now, repository, githubToken, analyticsToken, zone, host, acceptGapFrom = null }) {
+export async function collect({ product, bucket, fetch, now, repository, githubToken, analyticsToken, zone, host, acceptGapFrom = null }) {
   const outcomes = { github: 'not-read', analytics: 'not-read', bucket: 'not-read' }
   const from = async (source, read) => {
     try {
@@ -415,10 +430,11 @@ export async function collect({ bucket, fetch, now, repository, githubToken, ana
     }
   }
   try {
+    const isDmg = dmgOf(product)
     if (typeof githubToken !== 'string' || githubToken === '') throw new Error('the GitHub token is not set')
     const analytics = { token: analyticsToken, zone }
-    const previous = await from('bucket', () => readPrevious(bucket))
-    const releases = await from('github', () => readReleases(fetch, { repository, token: githubToken }))
+    const previous = await from('bucket', () => readPrevious(isDmg, bucket))
+    const releases = await from('github', () => readReleases(fetch, { product, repository, token: githubToken }))
     const listing = await from('bucket', () => bucket.list('releases/'))
     const { maxPageSize, ...limits } = await from('analytics', () => readLimits(fetch, analytics))
     const cursor = previous?.r2Cursor ?? null
@@ -435,8 +451,8 @@ export async function collect({ bucket, fetch, now, repository, githubToken, ana
       for (const row of await from('analytics', () => readTraffic(fetch, analytics, { host, range, limit: maxPageSize }))) rows.push(row)
     }
 
-    const assets = await from('github', () => mergeGitHub(previous?.github.assets ?? {}, releases))
-    const objects = await from('bucket', () => mergeR2(previous?.r2.objects ?? {}, listing, rows))
+    const assets = await from('github', () => mergeGitHub(isDmg, previous?.github.assets ?? {}, releases))
+    const objects = await from('bucket', () => mergeR2(isDmg, previous?.r2.objects ?? {}, listing, rows))
     const statistics = {
       schemaVersion: 1,
       updatedAt: new Date(now).toISOString(),
@@ -450,7 +466,7 @@ export async function collect({ bucket, fetch, now, repository, githubToken, ana
       // The new file is checked as the next run will read it. Its cursor, gaps, GitHub's assets and summary hold by how
       // they were made, so only its objects, the bucket's, can fail it: one listed at a size that is not a whole number
       // of bytes, or bytes beyond a whole number JavaScript holds exactly (some 9 PB)
-      validateStatistics(statistics, `the new ${STATISTICS_KEY}`)
+      validateStatistics(isDmg, statistics, `the new ${STATISTICS_KEY}`)
       await bucket.putText(STATISTICS_KEY, `${JSON.stringify(statistics, null, 2)}\n`, WRITE_OPTIONS)
     })
     return { statistics }

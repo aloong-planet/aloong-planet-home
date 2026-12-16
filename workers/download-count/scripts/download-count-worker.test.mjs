@@ -20,6 +20,11 @@
 // - The Cron Trigger firing every hour (download-count::REQ-011/AC-04): the run record after the apply.
 // - GitHub taking the real token, a fine-grained personal access token with public repositories read-only: the first
 //   run after infra binds it, whose run record entry reads `github` `ok`, or `failed` with HTTP 401 if it is refused.
+// - Each app's Worker having a bucket, and so a run record and a cursor, of its own
+//   (justsnap-download-count::REQ-002/AC-01): infra's bindings decide it. Seen after infra's apply in the two Workers'
+//   BUCKET bindings; a run record entry does not name its app, so the records cannot show it.
+// - Two Workers on one account staying inside Workers Free (justsnap-download-count::CON-001): seen after infra's apply
+//   in the account's plan, still Workers Free, and in both Workers' runs ending without exceeding a limit.
 // - A refusal's reason: the refusals here are shaped from GitHub's and Cloudflare's answers to a made-up token
 //   (2026-11-25); what either answers when it refuses the real token is seen only in a run it refuses.
 // - A token across the 200-character cut of a release GitHub lists that is not one: the failure would quote the part
@@ -28,7 +33,9 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { r2Binding } from './testing/r2-binding.mjs'
-import { copyOf, DMG_KEY, json, LIMITS, NOW, REAL_ASSETS, REAL_RELEASES, sources, text, writtenFile } from './testing/download-count-sources.mjs'
+import {
+  copyOf, DAY, DMG_KEY, json, JUSTSNAP_RELEASES, LIMITS, NOW, REAL_ASSETS, REAL_RELEASES, sources, text, writtenFile
+} from './testing/download-count-sources.mjs'
 import worker, { run, validateRuns } from './download-count-worker.mjs'
 import { imports } from './testing/module-imports.mjs'
 
@@ -42,6 +49,7 @@ const settings = (bucket) => ({
   CF_ZONE_ID: 'zone-tag',
   DOWNLOAD_HOST: 'https://dl.agentshed.aloongplanet.com',
   GITHUB_REPOSITORY: 'aloong-planet/agentshed',
+  PRODUCT_NAME: 'Agentshed',
   RELEASES_READ_TOKEN: 'gh-releases-token',
   CORE_SHA256: CORE
 })
@@ -491,6 +499,95 @@ test("a run record is taken only when it matches the spec's fields exactly, earl
   for (const [label, base, change] of mismatches) {
     const record = base()
     assert.throws(() => validateRuns(change(record) ?? record), /^Error: the run record /, label)
+  }
+})
+
+// What infra binds for JustSnap's Worker in place of Agentshed's (justsnap-download-count, Implementation Decisions)
+const JUSTSNAP = {
+  DOWNLOAD_HOST: 'https://dl.justsnap.aloongplanet.com',
+  GITHUB_REPOSITORY: 'aloong-planet/justsnap',
+  PRODUCT_NAME: 'JustSnap'
+}
+const JUSTSNAP_KEY = 'releases/v0.4.4/JustSnap-0.4.4-mac-arm64.dmg'
+const runJustSnap = (bucket, { env, ...world } = {}) =>
+  runOn(bucket, { repository: 'aloong-planet/justsnap', releases: JUSTSNAP_RELEASES, env: { ...JUSTSNAP, ...env }, ...world })
+
+// justsnap-download-count::REQ-001/AC-01, AC-02 and AC-04, REQ-002/AC-02, and Failure A3: its first run on GitHub's real
+// answer. The figures are added by hand from that answer. An update's download is a GET of the same DMG as the site's, so
+// it counts through the same filter, which names no User-Agent. The appcast, and a DMG of another app's, count nothing
+test("a first run of JustSnap's Worker counts its DMGs on GitHub and on its own download host, updates included, and nothing else", async () => {
+  const bucket = r2Binding({
+    objects: { [JUSTSNAP_KEY]: { size: 1000 }, 'releases/v0.4.4/appcast-arm64.xml': { size: 10 }, [DMG_KEY]: { size: 1000 } }
+  })
+  const rows = [
+    { path: `/${JUSTSNAP_KEY}`, bytes: 2500 },
+    { path: '/releases/v0.4.4/appcast-arm64.xml', bytes: 900 },
+    { path: `/${DMG_KEY}`, bytes: 7000 }
+  ]
+  const { settled, requests } = await runJustSnap(bucket, { limits: { ...LIMITS, notOlderThan: DAY }, traffic: { '2026-11-21T10:00:00Z': rows } })
+  await settled
+
+  assert.deepEqual(fileOf(bucket, 'stats/downloads.json'), {
+    schemaVersion: 1,
+    updatedAt: '2026-11-22T09:47:12.000Z',
+    r2Cursor: '2026-11-22T09:00:00Z',
+    r2Gaps: [],
+    summary: { total: 28.5, sources: { github: 26, r2: 2.5 } },
+    github: {
+      assets: {
+        889432811: { name: 'JustSnap-0.4.4-mac-arm64.dmg', downloads: 2 },
+        889113496: { name: 'JustSnap-0.4.3-mac-arm64.dmg', downloads: 2 },
+        888478273: { name: 'JustSnap-0.4.2-mac-arm64.dmg', downloads: 2 },
+        886256636: { name: 'JustSnap-0.4.1-mac-arm64.dmg', downloads: 2 },
+        873329860: { name: 'JustSnap-0.4.0-mac-arm64.dmg', downloads: 2 },
+        869565965: { name: 'JustSnap-0.3.1-mac-arm64.dmg', downloads: 2 },
+        868583158: { name: 'JustSnap-0.3.0-mac-arm64.dmg', downloads: 3 },
+        854394733: { name: 'JustSnap-0.2.3-mac-arm64.dmg', downloads: 3 },
+        779853588: { name: 'JustSnap-0.2.2-mac-arm64.dmg', downloads: 3 },
+        779020638: { name: 'JustSnap-0.2.1-mac-arm64.dmg', downloads: 2 },
+        776309195: { name: 'JustSnap-0.2.0-mac-arm64.dmg', downloads: 3 }
+      }
+    },
+    r2: { objects: { [JUSTSNAP_KEY]: { name: 'JustSnap-0.4.4-mac-arm64.dmg', size: 1000, bytes: 2500 } } }
+  })
+  assert.deepEqual(fileOf(bucket, 'stats/worker-runs.json').runs, [wrote('2026-11-22T09:47:00.000Z', '2026-11-22T09:00:00Z')])
+  assert.deepEqual(requests.filter(({ to }) => to === 'github').map(({ headers }) => headers['user-agent']), ['justsnap-download-count'])
+  assert.deepEqual(requests.filter(({ to }) => to === 'traffic').map(({ variables }) => variables.filter), [{
+    datetime_geq: '2026-11-21T10:00:00Z',
+    datetime_lt: '2026-11-22T09:00:00Z',
+    clientRequestHTTPHost: 'dl.justsnap.aloongplanet.com',
+    clientRequestHTTPMethodName: 'GET',
+    clientRequestPath_like: '/releases/%',
+    edgeResponseStatus_in: [200, 206],
+    requestSource: 'eyeball'
+  }])
+})
+
+// justsnap-download-count::REQ-002/AC-02: a Worker bound to the other app's bucket must not add its count to that file
+test("JustSnap's Worker given Agentshed's statistics file leaves it as it is and fails", async () => {
+  const bucket = r2Binding({ objects: { 'stats/downloads.json': STATISTICS_AT_EIGHT } })
+  const before = bucket.peek('stats/downloads.json')
+  const { settled, requests } = await runJustSnap(bucket)
+  await assert.rejects(settled, /^Error: stats\/downloads\.json has an asset that is not a DMG's count: 665347607$/)
+  assert.equal(bucket.peek('stats/downloads.json'), before)
+  assert.deepEqual(requests, [])
+})
+
+// justsnap-download-count, Failure A1. A name with a character a pattern reads could count another app's DMGs
+test('a Worker whose product name is missing or is not one reads no source, leaves the statistics file and records the failure', async () => {
+  const notOne = (name) => `the product name ${JSON.stringify(name)} is not a letter followed by letters and digits`
+  const cases = [
+    [undefined, 'PRODUCT_NAME is not set'],
+    ['', 'PRODUCT_NAME is not set'],
+    ...['Just Snap', 'JustSnap.*', '9Snap', 'JustSnap\n'].map((name) => [name, notOne(name)])
+  ]
+  for (const [name, reason] of cases) {
+    const bucket = r2Binding()
+    const { settled, requests } = await runJustSnap(bucket, { env: { PRODUCT_NAME: name } })
+    await assert.rejects(settled, { message: reason }, String(name))
+    assert.deepEqual(requests, [], String(name))
+    assert.equal(bucket.peek('stats/downloads.json'), undefined, String(name))
+    assert.deepEqual(fileOf(bucket, 'stats/worker-runs.json').runs, [{ ...failedEntry(NOT_READ), failure: reason }], String(name))
   }
 })
 

@@ -33,3 +33,4 @@ ADR conventions for this repository:
 | # | Decision | Status |
 |---|---|---|
 | [0001](0001-app-websites-in-this-repository.md) | The app websites live in this repository as workspace packages, each keeping its own domain | Accepted |
+| [0002](0002-justsnap-count-includes-updates.md) | JustSnap's download count includes the downloads installed copies make to update themselves | Accepted |

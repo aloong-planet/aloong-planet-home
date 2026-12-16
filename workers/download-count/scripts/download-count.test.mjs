@@ -16,11 +16,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { collect, isDmg, mergeGitHub, mergeR2, planRanges, reasonOf, summarize, validateStatistics } from './download-count-core.mjs'
+import { collect, dmgOf, mergeGitHub, mergeR2, planRanges, reasonOf, summarize, validateStatistics } from './download-count-core.mjs'
 import { imports } from './testing/module-imports.mjs'
 import {
   copyOf, DAY, DMG_KEY, json, LIMITS, NOW, REAL_ASSETS, REAL_RELEASES, sources, text, writtenFile, zoneAnswer
 } from './testing/download-count-sources.mjs'
+
+const isDmg = dmgOf('Agentshed')
 
 test('a DMG is an asset or object with the packaged name, formal or pre-release, and nothing else is', () => {
   const counted = [
@@ -50,13 +52,26 @@ test('a DMG is an asset or object with the packaged name, formal or pre-release,
   for (const name of passed) assert.equal(isDmg(name), false, name)
 })
 
+// justsnap-download-count::REQ-001/AC-01 and REQ-002/AC-02: a name counts for the app it names and for no other,
+// JustSnap's formal and pre-release names alike
+test('a DMG counts for its own app alone, whichever of the two a run counts', () => {
+  const isJustSnapDmg = dmgOf('JustSnap')
+  for (const name of ['JustSnap-0.4.4-mac-arm64.dmg', 'JustSnap-1.0.0-beta.1-mac-arm64.dmg']) {
+    assert.equal(isJustSnapDmg(name), true, name)
+    assert.equal(isDmg(name), false, name)
+  }
+  for (const name of ['Agentshed-0.2.0-mac-arm64.dmg', 'MyJustSnap-0.4.4-mac-arm64.dmg', 'JustSnapPro-0.4.4-mac-arm64.dmg', 'appcast-arm64.xml']) {
+    assert.equal(isJustSnapDmg(name), false, name)
+  }
+})
+
 test("GitHub's share is each published release's DMG count, formal or pre-release, and nothing of a draft or of the update files", () => {
   const answer = [
     copyOf('v0.2.0', { dmgDownloads: 5, idBase: 900000000 }),
     copyOf('v0.3.0', { draft: true, dmgDownloads: 7, idBase: 910000000 }),
     ...REAL_RELEASES
   ]
-  assert.deepEqual(mergeGitHub({}, answer), {
+  assert.deepEqual(mergeGitHub(isDmg, {}, answer), {
     ...REAL_ASSETS,
     900000001: { name: 'Agentshed-0.2.0-mac-arm64.dmg', downloads: 5 }
   })
@@ -69,7 +84,7 @@ test('a DMG asset keeps the highest count read for it, and one deleted from GitH
     716218198: { name: 'Agentshed-0.1.0-beta.8-mac-arm64.dmg', downloads: 9 },
     600000001: { name: 'Agentshed-0.0.9-beta-mac-arm64.dmg', downloads: 4 }
   }
-  assert.deepEqual(mergeGitHub(recorded, REAL_RELEASES), {
+  assert.deepEqual(mergeGitHub(isDmg, recorded, REAL_RELEASES), {
     ...REAL_ASSETS,
     716218198: { name: 'Agentshed-0.1.0-beta.8-mac-arm64.dmg', downloads: 9 },
     600000001: { name: 'Agentshed-0.0.9-beta-mac-arm64.dmg', downloads: 4 }
@@ -90,7 +105,7 @@ test("an entry of GitHub's answer the run cannot read fails the merge", () => {
     ['a DMG with a negative count', withDmg({ download_count: -1 })],
     ['a DMG with a fractional count', withDmg({ download_count: 1.5 })]
   ]
-  for (const [label, entry] of cases) assert.throws(() => mergeGitHub({}, [entry]), Error, label)
+  for (const [label, entry] of cases) assert.throws(() => mergeGitHub(isDmg, {}, [entry]), Error, label)
 })
 
 test("the download host's share counts the listing's DMGs only, adding each counted request's bytes to its object", () => {
@@ -106,14 +121,14 @@ test("the download host's share counts the listing's DMGs only, adding each coun
     { path: '/releases/v0.1.0/Agentshed-0.1.0-mac-arm64.dmg', bytes: 7000 },
     { path: '/releases/v0.2.0/', bytes: 10 }
   ]
-  assert.deepEqual(mergeR2({}, listing, rows), {
+  assert.deepEqual(mergeR2(isDmg, {}, listing, rows), {
     [DMG_KEY]: { name: 'Agentshed-0.2.0-mac-arm64.dmg', size: 1000, bytes: 2500 }
   })
 })
 
 test('a DMG removed from the bucket keeps the bytes it was served, and still takes the requests its cached copy serves', () => {
   const recorded = { [DMG_KEY]: { name: 'Agentshed-0.2.0-mac-arm64.dmg', size: 1000, bytes: 4000 } }
-  assert.deepEqual(mergeR2(recorded, [], [{ path: `/${DMG_KEY}`, bytes: 500 }]), {
+  assert.deepEqual(mergeR2(isDmg, recorded, [], [{ path: `/${DMG_KEY}`, bytes: 500 }]), {
     [DMG_KEY]: { name: 'Agentshed-0.2.0-mac-arm64.dmg', size: 1000, bytes: 4500 }
   })
 })
@@ -121,8 +136,8 @@ test('a DMG removed from the bucket keeps the bytes it was served, and still tak
 // Failure G5: bytes served at one size and divided by another would be a wrong count
 test('a mirrored DMG whose size in the bucket differs from the recorded size fails the merge', () => {
   const recorded = { [DMG_KEY]: { name: 'Agentshed-0.2.0-mac-arm64.dmg', size: 1000, bytes: 4000 } }
-  assert.throws(() => mergeR2(recorded, [{ key: DMG_KEY, size: 1001 }], []), new RegExp(`${DMG_KEY.replaceAll('.', '\\.')} is 1001 bytes in the bucket, not the 1000 recorded`))
-  assert.throws(() => mergeR2({}, [{ key: DMG_KEY, size: 0 }], []), /is empty/)
+  assert.throws(() => mergeR2(isDmg, recorded, [{ key: DMG_KEY, size: 1001 }], []), new RegExp(`${DMG_KEY.replaceAll('.', '\\.')} is 1001 bytes in the bucket, not the 1000 recorded`))
+  assert.throws(() => mergeR2(isDmg, {}, [{ key: DMG_KEY, size: 0 }], []), /is empty/)
 })
 
 test('the summary adds the shares unrounded: downloads on GitHub, and bytes over size on the download host', () => {
@@ -223,17 +238,17 @@ test('a cursor at the last full hour reads nothing, and one after it or off the 
 
 // Failure G1: a file the run cannot take as the spec's statistics file fails the run rather than start the count over
 test("a statistics file is taken only when it matches the spec's fields exactly", () => {
-  assert.deepEqual(validateStatistics(writtenFile()), writtenFile())
+  assert.deepEqual(validateStatistics(isDmg, writtenFile()), writtenFile())
   const tolerated = writtenFile()
   tolerated.summary.total = 7.5000005
-  assert.equal(validateStatistics(tolerated).summary.total, 7.5000005)
+  assert.equal(validateStatistics(isDmg, tolerated).summary.total, 7.5000005)
   // Near 2^53 a whole download is about the spacing of doubles: the total is the shares' sum as written, which
   // subtracting the shares one by one from it would put 0.3 off
   const large = writtenFile()
   large.github.assets = { 682397225: { name: 'Agentshed-0.1.0-beta.2-mac-arm64.dmg', downloads: 9007199254740000 } }
   large.r2.objects[DMG_KEY] = { name: 'Agentshed-0.2.0-mac-arm64.dmg', size: 10, bytes: 3 }
   large.summary = { total: 9007199254740000, sources: { github: 9007199254740000, r2: 0.3 } }
-  assert.equal(validateStatistics(large).summary.total, 9007199254740000)
+  assert.equal(validateStatistics(isDmg, large).summary.total, 9007199254740000)
   const asset = (file) => file.github.assets[682397225]
   const object = (file) => file.r2.objects[DMG_KEY]
   const mismatches = [
@@ -272,7 +287,7 @@ test("a statistics file is taken only when it matches the spec's fields exactly"
   for (const [label, change] of mismatches) {
     const file = writtenFile()
     const changed = change(file) ?? file
-    assert.throws(() => validateStatistics(changed), /the statistics file/, label)
+    assert.throws(() => validateStatistics(isDmg, changed), /the statistics file/, label)
   }
 })
 
@@ -318,7 +333,7 @@ function world({ objects = {}, releases, limits, traffic, answer = {} } = {}) {
   return { bucket, store, fetch, requests }
 }
 
-const RUN = { repository: 'aloong-planet/agentshed', githubToken: 'gh-token', analyticsToken: 'cf-token', zone: 'zone-tag', host: 'dl.agentshed.aloongplanet.com' }
+const RUN = { product: 'Agentshed', repository: 'aloong-planet/agentshed', githubToken: 'gh-token', analyticsToken: 'cf-token', zone: 'zone-tag', host: 'dl.agentshed.aloongplanet.com' }
 const published = (bucket) => JSON.parse(bucket.get('stats/downloads.json').text)
 
 // Failure G4 and the first run of "The collection": no statistics file, nothing mirrored yet

@@ -2,7 +2,8 @@
 
 > Related: [ADR-0001](../adr/0001-app-websites-in-this-repository.md) · [app-sites](app-sites.md) ·
 > JustSnap's [ADR-0003][js-adr-0003] · [ADR-0004][js-adr-0004] · [ADR-0007][js-adr-0007] ·
-> JustSnap's [release-mirror][js-release-mirror] (the releases and the pointer it reads)
+> JustSnap's [release-mirror][js-release-mirror] (the releases and the pointer it reads) ·
+> [JustSnap's download count](justsnap-download-count.md) (the statistics file it reads)
 
 ## Problem Statement
 
@@ -182,6 +183,21 @@ light and dark values of the blue-grey palette of the app's history page, and it
 `#1553B2` in the light appearance and `#9BC0FF` in the dark. The page's interface icons (download and so on) are
 Lucide's; the app icon is justsnap-site::REQ-008.
 
+### justsnap-site::REQ-011 The download count
+
+- justsnap-site::REQ-011/AC-01: Below the download card and above the install steps' title, the page shows one centred
+  line of 13px text in the secondary colour with the download count
+  ([justsnap-download-count::REQ-001](justsnap-download-count.md)): “Downloads so far: N” (Chinese: “当前已有 N 次下载”), N
+  being the statistics file's total rounded down to a whole number and grouped as the page's language groups numbers. The
+  line's space is held from the first render, so nothing on the page moves when its text appears.
+- justsnap-site::REQ-011/AC-02: The line stays empty, and the rest of the page is unaffected, when the statistics file is
+  absent, cannot be fetched (the network, CORS, the time limit, an answer other than 200), is not JSON, has a
+  `schemaVersion` other than 1, or lacks a total, a GitHub share or a download host share (Implementation Decisions) or
+  holds one that is negative or not finite, or has a total above 9007199254740991, or a total that differs from the sum
+  of the two shares by more than 0.000001. Without scripts the line stays empty.
+- justsnap-site::REQ-011/AC-03: The read of the statistics file never changes or delays the download the page offers, in
+  any of the three states, whether it succeeds, fails or is still pending.
+
 ## Quality Requirements
 
 ### justsnap-site::QR-001 Layout holds across widths, languages and appearances
@@ -214,7 +230,8 @@ Applies to: every page and string of the site. Chinese and English only, the app
 ### justsnap-site::CON-003 What the page reads (direct acceptance)
 
 Applies to: the visitor's browser. To decide what download to offer, the page reads the R2 latest pointer and GitHub's
-public releases API, and no other source.
+public releases API, and no other source. Its only other read is the statistics file, for the download count
+(justsnap-site::REQ-011).
 
 ### justsnap-site::CON-004 Only the Apple silicon package (direct acceptance)
 
@@ -223,7 +240,7 @@ Applies to: every download entry and every string of the page. The page offers o
 
 ### justsnap-site::CON-005 How a read is made
 
-Applies to: every read of the pointer and of GitHub (justsnap-site::CON-003).
+Applies to: every read of the pointer, of GitHub and of the statistics file (justsnap-site::CON-003).
 
 - justsnap-site::CON-005/AC-01: A read gives up after five seconds (Failure A2).
 - justsnap-site::CON-005/AC-02: A read sends no header that needs a CORS preflight.
@@ -274,9 +291,10 @@ Applies to: the page's text. It is set in the system font stack; the page loads 
 
 **Content brought in from outside**
 
-- E1 The pointer and GitHub's answer are external data. Only validated version strings and URLs on the expected hosts
+- E1 The pointer, GitHub's answer and the statistics file are external data. Only validated version strings and URLs on the expected hosts
   (the download host and github.com) reach the page, rendered as text and as link targets; every link is built from the
-  validated version, never taken from an answer. Release notes and other release text are never inserted into the
+  validated version, never taken from an answer. Of the statistics file only the validated total reaches the page, as a
+  number in text. Release notes and other release text are never inserted into the
   page.
 
 ## Implementation Decisions
@@ -290,6 +308,16 @@ Applies to: the page's text. It is set in the system font stack; the page loads 
   hundred releases. A release counts when its tag is `v` followed by a formal version. “Latest” in
   justsnap-site::REQ-001/AC-02 goes by publication date; the answer's order is not relied on. A release's DMG counts
   only once its upload has finished.
+- **The statistics file** is JSON at `stats/downloads.json` on the download host
+  ([justsnap-download-count::REQ-001/AC-04](justsnap-download-count.md)). The page reads these fields of it and no other:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `schemaVersion` | number | The file's format version; which value is read: justsnap-site::REQ-011/AC-02 |
+| `summary.total` | number | The download count, unrounded |
+| `summary.sources.github` | number | The GitHub share of the total |
+| `summary.sources.r2` | number | The download host's share of the total |
+
 - **Keeping the place across the language switch**: before leaving, the page notes the element in view, its distance from
   the top of the window and the current step; the other page puts the same element back at the same distance and makes
   the same step current (justsnap-site::REQ-004/AC-04). The element is never the pinned showcase.
@@ -299,7 +327,6 @@ Applies to: the page's text. It is set in the system font stack; the page loads 
 - A download entry for the Universal and Intel packages: the release has one Apple silicon package
   ([ADR-0004][js-adr-0004]) (justsnap-site::CON-004).
 - A download state for pre-releases: there is no pre-release channel.
-- Download statistics.
 - Languages other than the two.
 - A copy of the page for mainland China.
 - Showing release notes on the page (Failure E1).
