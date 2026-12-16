@@ -192,9 +192,9 @@ Lucide's; the app icon is justsnap-site::REQ-008.
   line's space is held from the first render, so nothing on the page moves when its text appears.
 - justsnap-site::REQ-011/AC-02: The line stays empty, and the rest of the page is unaffected, when the statistics file is
   absent, cannot be fetched (the network, CORS, the time limit, an answer other than 200), is not JSON, has a
-  `schemaVersion` other than 1, or holds a total, GitHub share or download host share that is negative or not finite, a
-  total above 9007199254740991, or a total that differs from the sum of the two shares by more than 0.000001. Without
-  scripts the line stays empty.
+  `schemaVersion` other than 1, or lacks a total, a GitHub share or a download host share (Implementation Decisions) or
+  holds one that is negative or not finite, or has a total above 9007199254740991, or a total that differs from the sum
+  of the two shares by more than 0.000001. Without scripts the line stays empty.
 - justsnap-site::REQ-011/AC-03: The read of the statistics file never changes or delays the download the page offers, in
   any of the three states, whether it succeeds, fails or is still pending.
 
@@ -308,6 +308,16 @@ Applies to: the page's text. It is set in the system font stack; the page loads 
   hundred releases. A release counts when its tag is `v` followed by a formal version. “Latest” in
   justsnap-site::REQ-001/AC-02 goes by publication date; the answer's order is not relied on. A release's DMG counts
   only once its upload has finished.
+- **The statistics file** is JSON at `stats/downloads.json` on the download host
+  ([justsnap-download-count::REQ-001/AC-04](justsnap-download-count.md)). The page reads these fields of it and no other:
+
+| Field | Type | Meaning |
+|---|---|---|
+| `schemaVersion` | number | The file's format version; which value is read: justsnap-site::REQ-011/AC-02 |
+| `summary.total` | number | The download count, unrounded |
+| `summary.sources.github` | number | The GitHub share of the total |
+| `summary.sources.r2` | number | The download host's share of the total |
+
 - **Keeping the place across the language switch**: before leaving, the page notes the element in view, its distance from
   the top of the window and the current step; the other page puts the same element back at the same distance and makes
   the same step current (justsnap-site::REQ-004/AC-04). The element is never the pinned showcase.

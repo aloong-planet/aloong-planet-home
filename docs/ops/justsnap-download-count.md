@@ -33,7 +33,7 @@ JustSnap's own:
   entries, or, when there is no run record either, at the last apply of infra's `workers` stack. Once a run has
   succeeded, a 404 means the file is gone: find out why before the Worker's next run, which would start the count over.
 - **A `failure` that names `PRODUCT_NAME` or a product name** in the run record: the Worker is not told which app it
-  counts, or is given a name that is not letters and digits only. Infra's `workers` stack binds it.
+  counts, or is given a name that is not a letter followed by letters and digits. Infra's `workers` stack binds it.
 
 To run the watchdog by hand:
 

@@ -63,8 +63,8 @@ Applies to: JustSnap's collection and every Cloudflare resource it uses, under
 [Failures G1 to G6, G9 and G10][ag-download-count] of Agentshed's count hold for JustSnap's. The ones below are JustSnap's
 own.
 
-- A1 The Worker is not told which app it counts, or is given a name that is not letters and digits only → the run fails
-  before any read, writes no statistics file, and records why in the run record.
+- A1 The Worker is not told which app it counts, or is given a `PRODUCT_NAME` that does not fit its type (Implementation
+  Decisions) → the run fails before any read, writes no statistics file, and records why in the run record.
 - A2 Before the Worker's first successful run there is no statistics file → the watchdog fails, and the site's line stays
   empty (justsnap-site::REQ-011/AC-02).
 - A3 The first run starts at the oldest full hour the analytics hold → the traffic the download host served before that
