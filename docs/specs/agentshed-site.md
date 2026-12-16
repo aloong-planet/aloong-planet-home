@@ -138,21 +138,18 @@ Releases and the copyright line.
 
 ### agentshed-site::REQ-005 The screenshots
 
-- agentshed-site::REQ-005/AC-01: The overview, project, token and
-  Chinese session screenshots come from the built app over the owner's own agent data, approved for
-  publication by the owner. The memory and search screenshots come from the built app over a made-up
-  home whose projects, memory files and questions have the shape of real ones, the same projects in
-  both. There is one set per language, taken in the light appearance. The English session screenshot
-  is retaken from the built app over an English example conversation, including English questions,
-  replies and tool details.
+- agentshed-site::REQ-005/AC-01: Every screenshot comes from the built app over a made-up home whose
+  projects, usage, plans, memory files and questions have the shape of real ones, the same projects in
+  all of them; none shows the owner's data. There is one set per language, taken in the light
+  appearance, and the questions, replies and memory text in a set are in its language.
 - agentshed-site::REQ-005/AC-02: Each feature screenshot is cut to the part of the window its step is about. All six are the
   same size (920×517.5pt at 2×, 16:9) at the same zoom. Each cut ends between list rows. The token cut
-  holds the trend chart and the per-model figures whole and leaves out the recent-sessions list. The
-  memory cut shows a memory file open in the drawer as rendered
+  holds the trend chart and the figures by model and by project of the Agents page's Token section,
+  as the section opens. The memory cut shows a memory file open in the drawer as rendered
   Markdown, over the Agents page's Memory section with that file's project (one with only a few memory
   files) expanded and other projects still in view, and ends between the drawer's lines too. The search
-  cut starts at the search box and keeps each row's hit count and time. The memory, search and English
-  session cuts hold their pane whole, its right edge included.
+  cut starts at the search box and keeps each row's hit count and time. Every cut
+  holds its pane whole, its right edge included.
 - agentshed-site::REQ-005/AC-03: Every screenshot's space is held before it loads, so nothing jumps.
 
 ### agentshed-site::REQ-006 Copy (direct acceptance)
@@ -333,9 +330,8 @@ Applies to: the page's text. It is set in the system font stack; the page loads 
 - E1 The pointer and GitHub's answer are external data. Only validated version strings and URLs on the
   expected hosts (the download host and github.com) reach the page, rendered as text and as link
   targets. Release notes and other release text are never inserted into the page.
-- E2 The overview, project, token and Chinese session screenshots show real project names, paths,
-  usage and session text by the owner's decision; the English session, memory and search screenshots show none of the
-  owner's data (agentshed-site::REQ-005/AC-01). Retaking them is the only way to change what they show.
+- E2 A screenshot shows the app as it was when the screenshot was taken, over the data of
+  agentshed-site::REQ-005/AC-01. Retaking it is the only way to change what it shows.
 - E3 The statistics file is external data too. Only its validated total (agentshed-site::REQ-011/AC-05)
   reaches the page, as the number in the count's text; nothing else it holds is inserted into the page.
 

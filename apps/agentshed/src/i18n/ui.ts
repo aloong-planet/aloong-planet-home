@@ -110,7 +110,7 @@ const zh: Dictionary = {
       {
         title: 'Token 用量与趋势',
         body: '按天、按项目、按模型拆开看，历史用量本地存档，不怕 agent 自己清理会话。',
-        alt: '一个项目的 token 总量、趋势与按模型拆分'
+        alt: 'Agents 页的 Token 分页：每日趋势，以及按模型、按项目的用量'
       },
       {
         title: '会话回看',
@@ -197,7 +197,7 @@ const en: Dictionary = {
       {
         title: 'Token usage and trends',
         body: 'Split by day, project and model, with history kept locally even after an agent cleans up its own sessions.',
-        alt: 'A project’s token totals, trend and per-model split'
+        alt: 'The Agents page’s Token section: the daily trend, and usage by model and by project'
       },
       {
         title: 'Sessions, revisited',
