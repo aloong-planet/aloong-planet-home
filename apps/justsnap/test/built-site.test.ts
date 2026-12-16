@@ -353,6 +353,10 @@ describe('the stylesheet’s fixed numbers (justsnap-site::REQ-003, REQ-004, REQ
     expect(declared('.dl-count', 'line-height')).toEqual(['1.6'])
   })
 
+  test('the download count’s line is centred (justsnap-site::REQ-011/AC-01)', () => {
+    expect(declared('.dl-count', 'text-align')).toEqual(['center'])
+  })
+
   test('below 760px the showcase and the navigation give way to the stacked steps (REQ-003/AC-01, REQ-004/AC-03)', () => {
     const narrow = '(width < 760px)'
     expect(declared('.deck', 'display', narrow)).toEqual(['none'])

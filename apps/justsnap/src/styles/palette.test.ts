@@ -86,7 +86,7 @@ describe('reading text', () => {
     expect(declared(selector, 'color')).toEqual([])
   })
 
-  test.each(['.dl .meta', '.foot'])('%s, a note, is in the muted colour', (selector) => {
+  test.each(['.dl .meta', '.foot', '.dl-count'])('%s, a note, is in the muted colour', (selector) => {
     expect(declared(selector, 'color')).toEqual(['var(--muted)'])
   })
 })
