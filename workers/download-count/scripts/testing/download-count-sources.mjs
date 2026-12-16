@@ -7,9 +7,14 @@
 // 'repos/aloong-planet/agentshed/releases?per_page=100'`, 2026-11-22, nine pre-releases, trimmed to the fields a
 // release and an asset are read for); a draft and a formal release are added by copying its entries. The analytics'
 // answers are shaped from Cloudflare's documented schema and the query Transfer runs hourly on the same zone.
+//
+// JustSnap's is its repository's real one too (../fixtures/justsnap-github-releases.json: `gh api
+// 'repos/aloong-planet/justsnap/releases?per_page=100'`, 2026-12-16, eleven formal releases of a DMG and an appcast each,
+// trimmed to the same fields).
 import { readFileSync } from 'node:fs'
 
 export const REAL_RELEASES = JSON.parse(readFileSync(new URL('../fixtures/github-releases.json', import.meta.url), 'utf8'))
+export const JUSTSNAP_RELEASES = JSON.parse(readFileSync(new URL('../fixtures/justsnap-github-releases.json', import.meta.url), 'utf8'))
 
 /** The real answer's newest release, copied under another tag and other asset IDs */
 export function copyOf(tag, { draft = false, prerelease = false, dmgDownloads = 0, idBase }) {
@@ -72,7 +77,6 @@ export const writtenFile = () => ({
 })
 
 export const GRAPHQL = 'https://api.cloudflare.com/client/v4/graphql'
-export const RELEASES_PAGE = 'https://api.github.com/repos/aloong-planet/agentshed/releases?per_page=100&page='
 export const LIMITS = { enabled: true, notOlderThan: 31 * DAY, maxDuration: 3 * DAY, maxPageSize: 10000 }
 export const json = (body, status = 200, headers = {}) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', ...headers } })
@@ -80,15 +84,16 @@ export const text = (body, status = 200) => new Response(body, { status })
 export const zoneAnswer = (zone) => json({ data: { viewer: { zones: [zone] } }, errors: null })
 
 /**
- * The sources as a fetch: GitHub's `releases`, 100 to a page, and the analytics answering `limits` and, for a range,
+ * The sources as a fetch: GitHub's `releases` of the `repository`, 100 to a page, and the analytics answering `limits` and, for a range,
  * the rows of each hour in it (`traffic`: hour -> [{ path, bytes }]), summed by path. `answer` replaces an answer, or
  * throws for a call that fails, and leaves the usual answer where it answers undefined; GitHub's is given the page and
  * the request. `requests` records what was asked, in order, and may be shared with a bucket's stand-in.
  */
-export function sources({ releases = REAL_RELEASES, limits = LIMITS, traffic = {}, answer = {}, requests = [] } = {}) {
+export function sources({ repository = 'aloong-planet/agentshed', releases = REAL_RELEASES, limits = LIMITS, traffic = {}, answer = {}, requests = [] } = {}) {
+  const releasesPage = `https://api.github.com/repos/${repository}/releases?per_page=100&page=`
   return async (url, init = {}) => {
-    if (url.startsWith(RELEASES_PAGE)) {
-      const page = Number(url.slice(RELEASES_PAGE.length))
+    if (url.startsWith(releasesPage)) {
+      const page = Number(url.slice(releasesPage.length))
       requests.push({ to: 'github', page, headers: init.headers })
       return answer.github?.(page, init) ?? json(releases.slice((page - 1) * 100, page * 100))
     }
