@@ -20,10 +20,11 @@
 // - The Cron Trigger firing every hour (download-count::REQ-011/AC-04): the run record after the apply.
 // - GitHub taking the real token, a fine-grained personal access token with public repositories read-only: the first
 //   run after infra binds it, whose run record entry reads `github` `ok`, or `failed` with HTTP 401 if it is refused.
-// - Each app's Worker having a bucket, a run record and a cursor of its own (justsnap-download-count::REQ-002/AC-01), and
-//   two Workers on one account staying inside Workers Free (justsnap-download-count::CON-001): infra's bindings and plan
-//   decide both. Seen after infra's apply: the two Workers' BUCKET bindings, and stats/worker-runs.json on each download
-//   host holding that app's runs only.
+// - Each app's Worker having a bucket, and so a run record and a cursor, of its own
+//   (justsnap-download-count::REQ-002/AC-01): infra's bindings decide it. Seen after infra's apply in the two Workers'
+//   BUCKET bindings; a run record entry does not name its app, so the records cannot show it.
+// - Two Workers on one account staying inside Workers Free (justsnap-download-count::CON-001): seen after infra's apply
+//   in the account's plan, still Workers Free, and in both Workers' runs ending without exceeding a limit.
 // - A refusal's reason: the refusals here are shaped from GitHub's and Cloudflare's answers to a made-up token
 //   (2026-11-25); what either answers when it refuses the real token is seen only in a run it refuses.
 // - A token across the 200-character cut of a release GitHub lists that is not one: the failure would quote the part

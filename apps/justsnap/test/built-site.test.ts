@@ -347,13 +347,10 @@ describe('the stylesheet’s fixed numbers (justsnap-site::REQ-003, REQ-004, REQ
     expect(declared('.hdr', 'height')).toEqual(['var(--hdr)'])
   })
 
-  test('the download count’s line holds one line’s height while it is empty, so nothing moves when it fills (justsnap-site::REQ-011/AC-01)', () => {
+  test('the download count’s line is centred and holds one line’s height while it is empty, so nothing moves when it fills (justsnap-site::REQ-011/AC-01)', () => {
     expect(declared('.dl-count', 'font-size')).toEqual(['13px'])
     expect(declared('.dl-count', 'min-height')).toEqual(['1.6em'])
     expect(declared('.dl-count', 'line-height')).toEqual(['1.6'])
-  })
-
-  test('the download count’s line is centred (justsnap-site::REQ-011/AC-01)', () => {
     expect(declared('.dl-count', 'text-align')).toEqual(['center'])
   })
 
