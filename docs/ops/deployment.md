@@ -41,7 +41,7 @@ The project's Cloudflare Git builds are turned off in the infrastructure reposit
 
 ## The download count's Worker
 
-The download count's Worker is the workspace package `@aloong-planet/download-count` in `workers/download-count/`. Nothing in this repository deploys it. `aloong-planet/infra` deploys it once for each app it counts, Agentshed and JustSnap: its main module and the core beside it, from the commit of this repository that it pins, each checked against its pinned SHA-256, so a change merged here reaches the Worker only when infra pins a commit that holds it. This repository's Deploy workflow has no job for the Worker; it publishes the sites, and a push to main that changes only the Worker publishes every site all the same (see the Deploy workflow below). The runbook is `docs/ops/download-count.md` in Agentshed's repository; what is JustSnap's own is in [JustSnap's download count](justsnap-download-count.md).
+The download count's Worker is the workspace package `@aloong-planet/download-count` in `workers/download-count/`. Nothing in this repository deploys it. `aloong-planet/infra` deploys it, one Worker for each app whose downloads are counted: its main module and the core beside it, from the commit of this repository that it pins, each checked against its pinned SHA-256, so a change merged here reaches the Worker only when infra pins a commit that holds it. This repository's Deploy workflow has no job for the Worker; it publishes the sites, and a push to main that changes only the Worker publishes every site all the same (see the Deploy workflow below). The runbook is `docs/ops/download-count.md` in Agentshed's repository; what is JustSnap's own is in [JustSnap's download count](justsnap-download-count.md).
 
 ## GitHub automation
 

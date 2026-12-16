@@ -7,6 +7,9 @@ what its failures mean, how the Worker is changed and how a stalled count resume
 
 ## What exists, and where it is managed
 
+> Pending: infra's `workers` and `apps` stacks hold JustSnap's Worker and its analytics token. Until they do, there is no
+> statistics file and no run record, and the watchdog fails every hour with HTTP 404.
+
 | What | Value |
 |---|---|
 | Worker | `justsnap-download-count`, run every hour by a Cron Trigger, deployed by the `workers` stack of [`aloong-planet/infra`](https://github.com/aloong-planet/infra) from the commit of this repository it pins. It is a Worker of its own beside Agentshed's, with the same two modules |

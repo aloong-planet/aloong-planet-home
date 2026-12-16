@@ -1,11 +1,11 @@
 # The download count's Worker (`workers/download-count/`)
 
 The Cloudflare Worker that a Cron Trigger runs every hour to count an app's downloads, from GitHub and from the app's
-download host, into the statistics file `stats/downloads.json` that the app's site reads. It is deployed once for each
-app it counts: Agentshed (`apps/agentshed/`) and JustSnap (`apps/justsnap/`). Which one a Worker counts is the settings it
-is bound to, `PRODUCT_NAME` first: the name the app's disk images start with, without which every run fails. It is the
-workspace package `@aloong-planet/download-count`, with its dependencies in the repository's one lockfile. Source only:
-nothing is built.
+download host, into the statistics file `stats/downloads.json` that the app's site reads. One deployed Worker counts one
+app, Agentshed (`apps/agentshed/`) or JustSnap (`apps/justsnap/`), and the settings it is bound to say which:
+`PRODUCT_NAME` first, the name the app's disk images start with, without which every run fails. It is the workspace
+package `@aloong-planet/download-count`, with its dependencies in the repository's one lockfile. Source only: nothing is
+built.
 
 - `scripts/download-count-worker.mjs`: the Worker's main module. It holds the Worker's handlers and the run record,
   and runs the core.
@@ -46,10 +46,10 @@ anything under `workers/download-count/` (see [deployment and CI](../../docs/ops
 ## Deploying
 
 Nothing in this repository deploys the Worker. aloong-planet/infra's `workers` stack deploys the two modules, the main
-module and the core beside it, for each app from the commit of this repository that it pins, each checked against its pinned SHA-256,
-and binds the core's hash to the Worker as `CORE_SHA256`, which each run records. A change here reaches the Worker
-only when infra pins a commit that holds it. The Deploy workflow deploys every site after CI succeeds on a push to
-`main`, a push that changes only this package included.
+module and the core beside it, as one Worker for each app whose downloads are counted, from the commit of this
+repository that it pins, each checked against its pinned SHA-256, and binds the core's hash to the Worker as
+`CORE_SHA256`, which each run records. A change here reaches the Worker only when infra pins a commit that holds it. The
+Deploy workflow deploys every site after CI succeeds on a push to `main`, a push that changes only this package included.
 
 ## The main module
 
