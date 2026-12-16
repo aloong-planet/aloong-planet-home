@@ -1,0 +1,34 @@
+name: JustSnap download count
+
+# JustSnap's download count's watchdog (docs/specs/justsnap-download-count.md, justsnap-download-count::REQ-003). The count
+# itself is a Worker's, which aloong-planet/infra deploys: every hour it brings stats/downloads.json up to date in
+# JustSnap's release bucket. This workflow holds no secret and writes nothing: every hour it reads the published file
+# through the download host and fails, so that GitHub notifies, when the file shows that the count may have stopped
+# (workers/download-count/scripts/download-count-watchdog.mjs). What to do then is in docs/ops/justsnap-download-count.md;
+# .github/ci/workflows.test.mjs guards the triggers and that the workflow reads no secret.
+on:
+  schedule:
+    # Minute 47 rather than the hour, when GitHub's scheduled runs crowd and are most often delayed
+    - cron: '47 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOWNLOAD_HOST: https://dl.justsnap.aloongplanet.com
+
+jobs:
+  watch:
+    name: watch JustSnap's download count
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26.7.0
+      - name: Read the statistics file
+        run: node workers/download-count/scripts/download-count-watchdog.mjs

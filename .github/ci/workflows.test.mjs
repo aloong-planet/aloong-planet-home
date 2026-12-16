@@ -251,6 +251,20 @@ test('download-count-checks runs the lint and the tests of @aloong-planet/downlo
   ])
 })
 
+// JustSnap's watchdog (justsnap-download-count::REQ-003/AC-01): a schedule that is gone, or a step that no longer runs the
+// script, would leave a stopped count unnoticed, and nothing else would fail. It holds no secret: no expression is in it
+// at all. Gap: that GitHub fires the schedule and notifies of a failed run shows only in the workflow's own runs.
+test("JustSnap's watchdog runs every hour and on demand, with no secret, on JustSnap's download host", () => {
+  const watchdog = withoutComments(read('justsnap-download-count.yml'))
+  assert.match(watchdog, /^on:\n {2}schedule:\n\s*- cron: '47 \* \* \* \*'\n {2}workflow_dispatch:\s*\n+permissions:\n {2}contents: read\n/m)
+  assert.doesNotMatch(watchdog, /\$\{\{|secrets/)
+  assert.match(watchdog, /^ {2}DOWNLOAD_HOST: https:\/\/dl\.justsnap\.aloongplanet\.com\s*$/m)
+  assert.deepEqual([...jobs(watchdog).keys()], ['watch'])
+  const commands = [...watchdog.matchAll(/^\s+(?:- )?run: (.+?)\s*$/gm)].map(([, command]) => command)
+  assert.deepEqual(commands, ['node workers/download-count/scripts/download-count-watchdog.mjs'])
+  assert.ok(existsSync(new URL('../../workers/download-count/scripts/download-count-watchdog.mjs', import.meta.url)))
+})
+
 // Every *.test.mjs file under a directory, as paths relative to it, without descending into node_modules
 function testFiles(dir, prefix = '') {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
