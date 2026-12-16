@@ -9,6 +9,7 @@
 // the browser behaviour is measured with the page.
 import { readFileSync } from 'node:fs'
 import { afterEach, describe, expect, test, vi } from 'vitest'
+import { readCount } from './download-count'
 import { readGitHub, readPointer, type Fetch } from './releases'
 
 const POINTER = readFileSync(new URL('../test/fixtures/pointer.json', import.meta.url), 'utf8')
@@ -221,11 +222,12 @@ describe('every read', () => {
   })
 
   // justsnap-site::CON-005/AC-01, each read called without a limit of its own
-  const timed: [string, (fetch: Fetch) => Promise<unknown>][] = [
-    ['the pointer', (fetch) => readPointer(fetch)],
-    ['GitHub', (fetch) => readGitHub(fetch)]
+  const timed: [string, (fetch: Fetch) => Promise<unknown>, unknown][] = [
+    ['the pointer', (fetch) => readPointer(fetch), { kind: 'unreadable' }],
+    ['GitHub', (fetch) => readGitHub(fetch), { kind: 'unreadable' }],
+    ['the statistics file', (fetch) => readCount(fetch), null]
   ]
-  test.each(timed)('%s is given up after five seconds', async (_, read) => {
+  test.each(timed)('%s is given up after five seconds', async (_, read, unreadable) => {
     vi.useFakeTimers()
     const hanging: Fetch = (_, init) =>
       new Promise((_, reject) => init?.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError'))))
@@ -240,6 +242,13 @@ describe('every read', () => {
     await vi.advanceTimersByTimeAsync(1)
     expect(settled).toBe(true)
     await reading
-    expect(result).toEqual({ kind: 'unreadable' })
+    expect(result).toEqual(unreadable)
+  })
+
+  // justsnap-site::CON-005/AC-02; the other two reads' headers are in their own cases above
+  test('the statistics file is read with only the accept header, which needs no CORS preflight', async () => {
+    const fetch = answering(200, '{}')
+    await readCount(fetch)
+    expect(fetch.headers).toEqual([{ accept: 'application/json' }])
   })
 })

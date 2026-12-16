@@ -407,7 +407,7 @@ a {
 }
 .dlbox {
   max-width: 640px;
-  margin: 0 auto 56px;
+  margin: 0 auto;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 14px;
@@ -422,6 +422,16 @@ a {
   flex-wrap: wrap;
   gap: 12px;
   justify-content: center;
+}
+/* The download count's line under the download area (justsnap-site::REQ-011/AC-01): one line's height is held while it
+   is empty, so nothing below moves when its read fills it */
+.dl-count {
+  margin: 14px auto 56px;
+  min-height: 1.6em;
+  line-height: 1.6;
+  font-size: 13px;
+  color: var(--muted);
+  text-align: center;
 }
 .cards {
   display: grid;

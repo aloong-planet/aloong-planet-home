@@ -1,6 +1,7 @@
 ---
 // The download and install section (justsnap-site::REQ-002, US-004): the download area, rendered in the list state
-// as served (REQ-001/AC-04), then the three install steps.
+// as served (REQ-001/AC-04), below it the download count's line, served empty and filled by its read (REQ-011), then the
+// three install steps.
 import { view } from '../download'
 import { ui, type Locale } from '../i18n/ui'
 import Icon from '@aloong-planet/site-kit/Icon.astro'
@@ -29,6 +30,7 @@ const { section } = view({ kind: 'list' }, locale)
         }
       </div>
     </div>
+    <p class="dl-count" data-download-count></p>
     <h3 class="sub">{t.install.title}</h3>
     <div class="cards">
       {

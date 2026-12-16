@@ -1,4 +1,4 @@
-// The built-site check (justsnap-site::REQ-003/AC-01, justsnap-site::REQ-003/AC-04, REQ-004/AC-03, REQ-005, REQ-006, justsnap-site::REQ-009/AC-01, justsnap-site::REQ-009/AC-04, CON-003, CON-004): the pages one build produces, read as files.
+// The built-site check (justsnap-site::REQ-003/AC-01, justsnap-site::REQ-003/AC-04, REQ-004/AC-03, REQ-005, REQ-006, justsnap-site::REQ-009/AC-01, justsnap-site::REQ-009/AC-04, justsnap-site::REQ-011/AC-01, CON-003, CON-004): the pages one build produces, read as files.
 //
 // It reads the HTML as served, before any script runs, so what it sees is what a visitor without scripts gets
 // (justsnap-site::REQ-001/AC-04).
@@ -142,9 +142,11 @@ describe('page structure (REQ-003)', () => {
     ])
   })
 
-  test.each(LOCALES)('%s: the download section holds the download area, then the three install steps', (locale) => {
+  test.each(LOCALES)('%s: the download section holds the download area, the download count’s line, then the three install steps', (locale) => {
     const section = pages[locale].getElementById('download')!
-    expect([...section.querySelector('.wrap')!.children].map((c) => c.className || c.tagName.toLowerCase())).toEqual(['h2', 'dlbox', 'sub', 'cards'])
+    expect([...section.querySelector('.wrap')!.children].map((c) => c.className || c.tagName.toLowerCase())).toEqual(['h2', 'dlbox', 'dl-count', 'sub', 'cards'])
+    // Served empty, so it stays empty without scripts; its read fills it (justsnap-site::REQ-011/AC-02)
+    expect(section.querySelector('p.dl-count[data-download-count]')?.textContent).toBe('')
     expect(text(section.querySelector('h2'))).toBe(locale === 'zh' ? '下载与安装' : 'Download and install')
     expect([...section.querySelectorAll('.card')].map((c) => text(c.querySelector('.no')))).toEqual(['1', '2', '3'])
   })
@@ -283,8 +285,9 @@ describe('what the page may say and link to', () => {
     walk(ui[locale], '')
     const missing = strings
       .map((s) => s.split('\u0000') as [string, string])
-      // The states a read brings (formal copy, with a version in it), and the count's template, which is filled per step
-      .filter(([path]) => !path.startsWith('download.formal') && path !== 'features.count')
+      // The states a read brings (formal copy, with a version in it), the download count's line, which a read fills too,
+      // and the steps' count's template, which is filled per step
+      .filter(([path]) => !path.startsWith('download.formal') && path !== 'download.count' && path !== 'features.count')
       .filter(([, value]) => !shown.includes(value))
       .map(([path]) => path)
     expect(missing).toEqual([])
@@ -308,7 +311,7 @@ describe('the stylesheet’s rules for pages without scripts (failure C5)', () =
 // The numbers the spec fixes, read from the stylesheet as built (jsdom does not lay the page out, so the rules are
 // read as text). The scroll script measures a turn and the pin point from the page itself, so a changed number here
 // would pass every other test while changing how the page behaves.
-describe('the stylesheet’s fixed numbers (justsnap-site::REQ-003, REQ-004)', () => {
+describe('the stylesheet’s fixed numbers (justsnap-site::REQ-003, REQ-004, REQ-011)', () => {
   const stylesheet = (): string => {
     const cssFile = files().find((f) => f.endsWith('.css'))
     return cssFile ? readFileSync(join(outDir, cssFile), 'utf8') : [...pages.zh.querySelectorAll('style')].map((s) => s.textContent).join('\n')
@@ -342,6 +345,12 @@ describe('the stylesheet’s fixed numbers (justsnap-site::REQ-003, REQ-004)', (
   test('the header is 56px, so the pin point and the first screen agree with it', () => {
     expect(declared('html', '--hdr')).toEqual(['56px'])
     expect(declared('.hdr', 'height')).toEqual(['var(--hdr)'])
+  })
+
+  test('the download count’s line holds one line’s height while it is empty, so nothing moves when it fills (justsnap-site::REQ-011/AC-01)', () => {
+    expect(declared('.dl-count', 'font-size')).toEqual(['13px'])
+    expect(declared('.dl-count', 'min-height')).toEqual(['1.6em'])
+    expect(declared('.dl-count', 'line-height')).toEqual(['1.6'])
   })
 
   test('below 760px the showcase and the navigation give way to the stacked steps (REQ-003/AC-01, REQ-004/AC-03)', () => {
