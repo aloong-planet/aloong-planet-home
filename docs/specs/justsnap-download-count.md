@@ -84,8 +84,6 @@ own.
 | `DOWNLOAD_HOST` | string, a URL | The download host whose traffic is counted: `https://dl.justsnap.aloongplanet.com` |
 | `BUCKET` | R2 binding | The app's release bucket, where the statistics file and the run record are |
 
-> Pending: JustSnap's Worker is deployed.
-
 - **The statistics file and the run record** have the fields and types of the tables in
   [Agentshed's download count][ag-download-count], “The statistics file” and “The run record”, with JustSnap's disk images
   in them. No run of JustSnap's writes or reads a shadow file.
