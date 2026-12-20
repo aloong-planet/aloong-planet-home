@@ -14,10 +14,10 @@ The Apps grid gains a JustSnap card in the existing card form, using a translati
 
 The supplied PNG is copied without image edits as the shared portrait asset. Its source attachment is `codex-clipboard-abe933ed-e006-47cc-8157-7c1c8b0f3601.png`.
 
-Per the project capabilities, i18n and theming are disabled; their dictionary and theme-anchor checks are skipped. The page uses text navigation and no icon module.
+This reference uses text navigation and no icon module.
 
 ## Demo scaffolding
 The "Published posts", "Text length" and "Menu" switches are not part of the design; do not implement them. "Menu" holds one menu open for review; in the site, hover and keyboard focus open it. Only the first entry is a real post; the others are mock entries that all open the same post prototype, including one with an over-long title and summary. The prototype gallery is review infrastructure too. The visitor total 1,024 is illustrative and makes no network request or registration.
 
 ## Uncovered dimensions
-Only the fixed light appearance and the existing single language are covered. The app screenshots link to their existing websites. Loading and failure of the live visitor counter are outside this visual preview.
+This reference covers Chinese in the light appearance only. The app screenshots link to their existing websites. Loading and failure of the live visitor counter are outside this visual preview.

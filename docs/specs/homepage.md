@@ -6,7 +6,7 @@
 A visitor who opens Aloong's site needs to see at once who Aloong is, what Aloong has written lately, and which apps, skills and plugins Aloong has made, without going to another page.
 
 ## Solution
-The homepage opens with Aloong's portrait and a golden retriever, with an introduction beneath them and the newest posts beside them. AI Daily and the apps follow, then the skills and plugins.
+The homepage introduces Aloong with a portrait and a golden retriever. Readers can browse the latest AI Daily and recent posts before exploring apps, skills and plugins.
 
 ## Functional Requirements
 

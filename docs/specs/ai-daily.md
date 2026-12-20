@@ -42,57 +42,81 @@ As a reader I can follow a story from the digest to its source.
 
 ### ai-daily::REQ-001 Select reporting
 
-- ai-daily::REQ-001/AC-01: Generation starts daily at 08:00 Beijing time. The scheduled instant determines the issue date and the preceding 24 hours, including the start and excluding the end. A delayed trigger uses the same window.
-- ai-daily::REQ-001/AC-02: Select AI reporting from OpenAI News, Anthropic News, Google AI, TechCrunch AI, The Verge AI and Simon Willison. A failed source does not suppress usable reporting from another.
-- ai-daily::REQ-001/AC-03: Consolidate duplicate links and events. Exclude normalized links used in the preceding seven issue dates and compare events from the preceding five calendar days for substantial new information.
+- ai-daily::REQ-001/AC-01: Generation is scheduled daily at 08:00 Beijing time. The scheduled instant determines the issue date and the preceding 24 hours, including the start and excluding the end. A delayed trigger uses the same window.
+- ai-daily::REQ-001/AC-02: Select AI reporting from the sources in [Collection and selection](#collection-and-selection). A failed source does not suppress usable reporting from another.
+- ai-daily::REQ-001/AC-03: Consolidate duplicate links and events. Exclude normalized links from the seven most recent published issues before the target date. Compare events from the preceding five calendar days for substantial new information. Use only the current revision of each issue.
 
 ### ai-daily::REQ-002 Publish on completion
 
 - ai-daily::REQ-002/AC-01: Publish automatically when a complete, validated issue contains one to eight distinct stories. A short issue uses only available stories. Each citation must identify an input from this run.
-- ai-daily::REQ-002/AC-02: No eligible stories, invalid output, a model failure or a failed write leaves published issues and their dates intact. No partial edition becomes visible.
+- ai-daily::REQ-002/AC-02: No eligible stories, invalid output, a model failure or a failed edition write leaves published issues and their dates intact. No partial edition becomes visible.
 - ai-daily::REQ-002/AC-03: Issue numbers start at one and advance once per first publication. Skipped dates consume no number. Story and topic counts reflect the published content.
 
 ### ai-daily::REQ-003 One public edition per date
 
 - ai-daily::REQ-003/AC-01: When attempts overlap or repeat, the first successful publication wins. A routine retry cannot change that date's contents or timestamps.
-- ai-daily::REQ-003/AC-02: An explicit correction naming the current revision appends a validated revision with a public correction note and modification time. The address, issue number, original publication time and previous revisions survive. A stale correction has no effect.
+- ai-daily::REQ-003/AC-02: A correction must name the current revision, change the validated body and advance the modification time. It appends a revision, displays the correction note below the introduction and updates the modification time in the issue metadata and sitemap. The address, issue number, original publication time and previous revisions survive. A stale or unchanged submission has no effect.
 - ai-daily::REQ-003/AC-03: A public read after publication or correction sees the current revision across the homepage, archive, issue and sitemap without a site build.
 
 ## Constraints
 
 ### ai-daily::CON-001 Publication and reading
 
-- ai-daily::CON-001/AC-01: [ADR-0003](../adr/0003-ai-daily-on-cloudflare.md) applies. Only the two homepages, archive, issues and daily sitemap use the edition store. Production, local and preview data stay separate.
-- ai-daily::CON-001/AC-02: Public requests cannot trigger collection, inference, writes or retries. Untrusted content cannot choose a fetch target or supply executable markup.
-- ai-daily::CON-001/AC-03: Every external story link is a verified HTTPS URL on its source's host. It opens in a separate tab without opener or referrer access. Internal links stay in the current tab.
+- ai-daily::CON-001/AC-01: [ADR-0003](../adr/0003-ai-daily-on-cloudflare.md) applies. Only the two homepages, archive, issues and daily sitemap read editions for public requests. These routes accept GET and HEAD and return 405 for other methods. Production, local and preview data stay separate.
+- ai-daily::CON-001/AC-02: Public requests cannot trigger collection, inference, edition writes or publication retries. Untrusted content cannot choose a fetch target or supply executable markup.
+- ai-daily::CON-001/AC-03: Each story URL must use its source’s HTTPS origin, omit credentials and point outside the root and feed paths. It opens in a separate tab without opener or referrer access. Internal links stay in the current tab.
 
 ## Failure modes and boundaries
 
-- An unavailable or malformed feed and one without current items have distinct run outcomes. See ai-daily::REQ-001/AC-02 and ai-daily::REQ-002/AC-02.
+- Each source records its own result. An unavailable or unrecognized response counts as a failure. An empty RSS channel, empty Atom feed or recognized source with no eligible items counts as zero. See ai-daily::REQ-001/AC-02 and ai-daily::REQ-002/AC-02.
 - A late run for an older date follows ai-daily::US-001/AC-01 and ai-daily::REQ-003/AC-01. A late correction follows ai-daily::REQ-003/AC-02.
-- Malformed or absent issue dates follow [not-found::REQ-001](not-found.md). Read failures and unknown content formats give the affected daily resource a temporary 503 with indexing disabled. Homepage fallback follows ai-daily::US-001/AC-04.
-- At every reading surface, story data is plain text. Markup cannot load images, local files, frames, scripts or styles, create forms or turn pasted, dropped or embedded text into controls. Link behavior follows ai-daily::CON-001/AC-03. Overlong input is bounded before generation and long words wrap on phones.
+- Malformed or absent issue dates follow [not-found::REQ-001](not-found.md). Read failures and unknown content formats give the affected daily resource a temporary 503 with indexing disabled and a Retry-After value of 300 seconds. Homepage fallback follows ai-daily::US-001/AC-04.
+- At every reading surface, story data is plain text. Embedded markup cannot load images, local files, frames, scripts or styles, create forms or turn pasted, dropped or embedded text into controls. Link behavior follows ai-daily::CON-001/AC-03. Long words wrap on phones.
 - With scripting off, [home-search::REQ-008](home-search.md) applies.
 
 ## Implementation Decisions
 
+### Collection and selection
+
+The collector expects these public inputs for ai-daily::REQ-001/AC-02. A request has a 12-second timeout and a 2,000,000-byte response limit. Redirects are not followed.
+
+| Source key | Address | Format |
+|---|---|---|
+| OpenAI | https://openai.com/news/rss.xml | RSS |
+| Anthropic | https://www.anthropic.com/news | News listing |
+| Google AI | https://blog.google/innovation-and-ai/technology/ai/rss/ | RSS |
+| TechCrunch AI | https://techcrunch.com/category/artificial-intelligence/feed/ | RSS |
+| The Verge AI | https://www.theverge.com/rss/ai-artificial-intelligence/index.xml | Atom |
+| Simon Willison | https://simonwillison.net/atom/everything/ | Atom |
+
 | Input | Fields used |
 |---|---|
-| RSS | item title, link, pubDate and description |
-| Atom | entry title, alternate link href, published or updated, summary or content |
-| Anthropic news listing | News article link, headline and date. A date without a time is eligible on the preceding UTC calendar day. |
+| RSS | Direct rss/channel/item children title, link, pubDate and description |
+| Atom | Direct feed/entry children title, link href with alternate or absent rel, published with updated as fallback, first summary or content |
+| News listing | A list item or article with a time element, a link containing an h2 or h3 headline and an optional first paragraph. A date without a time counts as midnight UTC. |
 
-The publisher removes fragments and tracking parameters before link comparison. It selects events with the model using titles and text excerpts, with the newest items first within each source. References resolve by input number. Source labels and URLs come from the collector. The publisher asks for facts supported by the cited report, separates interpretation and excludes unsupported allegations.
+XML with a document type declaration fails. XML text fields keep up to 6,000 UTF-16 units each, without splitting a surrogate pair. Decode HTML entities, remove markup and collapse controls, formatting characters and whitespace to spaces. Keep up to 240 Unicode code points for the title and 600 for the excerpt.
+
+A candidate needs a title, a parseable time within the window in ai-daily::REQ-001/AC-01 and a link satisfying ai-daily::CON-001/AC-03. Only the news listing accepts relative links. Strip fragments and query keys beginning with `utm_` or equal to `fbclid`, `gclid`, `mc_cid` or `mc_eid`, ignoring case. Keep the first eligible entry for each normalized URL within a source.
+
+For ai-daily::REQ-001/AC-03 process all sources newest first. Compare original titles after NFKC normalization, lowercasing and removing everything except letters and numbers. Discard empty title keys and matches against the recent titles or already selected candidates. Keep at most ten surviving candidates per source.
+
+The model receives the issue date, recent original titles and numbered reports with source, title and excerpt. It has 180 seconds to return a selection. The model is asked to prioritize consequential AI developments, draw facts only from the supplied text, separate interpretations and exclude unsupported claims. Editorial accuracy and event matching require judgment. Validation checks structure and references. Each story uses a one-based integer `ref` and a `topic`. Reject model-supplied URLs and source labels. Resolve the link, label and original title from the input. Group topics in order of first appearance and keep story order within each group.
+
+### Published data and run records
+
+Text limits below are inclusive UTF-16 unit counts. Required copy must be nonblank and contain no control characters, format characters or unpaired surrogates. Chinese fields require a Han character. English fields require a Latin letter from A to Z in either case and exclude Han characters.
 
 | Stored field | Type and meaning |
 |---|---|
 | editions.day, revision | Beijing YYYY-MM-DD text and positive integer revision, together unique. The greatest revision for a day is public. |
-| number, published, modified, correction | Positive integer issue number, UTC ISO timestamps of first publication and current revision, and a text note empty on first publication. |
-| body | JSON text. Version 1 has integer version, Chinese title, summary, intro and closing, English titleEn and summaryEn, and ordered groups. |
-| groups | Array of objects with label and ordered stories. Story strings are headline, headlineEn, text, note, source, url and originalTitle. |
-| runs | Per-attempt id, day, scheduled and finished UTC times, outcome, source results and selected count. |
-
-Unsupported versions fail closed. Source history uses current editions only.
+| number, published, modified, correction | Positive integer issue number, UTC ISO timestamps of first publication and current revision, and a Chinese note of up to 300 units, empty on first publication. Modification cannot predate publication. |
+| body | JSON text with integer version 1, Chinese title (120), summary (320), intro (700) and closing (600), English titleEn (200) and summaryEn (560), and ordered groups. |
+| groups | Nonempty array of objects with distinct Chinese label (32) and nonempty ordered stories. See ai-daily::REQ-002/AC-01 for the total. |
+| stories | Each object has Chinese headline (160), text (900) and note (500), English headlineEn (240), source key (80), normalized url (2,048, also the input limit) and originalTitle (500). Chinese headlines and URLs must each be unique within an issue. |
+| runs.id, day, scheduled, finished | UUID text per attempt, issue date, scheduled and finish times in UTC ISO text. |
+| outcome | Text. `published` for insertion, `exists` for an existing issue or a lost race, `empty` for no candidates or no selected stories, `invalid` for rejected model output and `failed` for all sources failing or a processing error. |
+| sources, selected | JSON text mapping source keys to collected item counts or `failed`, empty object when collection is skipped. Integer count of validated stories before the publication attempt, zero if none. |
 
 ## Out of Scope
 

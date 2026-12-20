@@ -1,6 +1,6 @@
 # Publishing a post
 
-A post is an entry in `apps/home/content/posts.json` plus an HTML body and a cover in `apps/home/content/posts/`. The build creates the post page and its table of contents, adds a Blog card, and lists the post in `/sitemap.xml`. The newest posts also appear on the homepage. Merging to main deploys it. Posts stay HTML only, so figures and interaction need no extra tooling.
+A post is an entry in `apps/home/content/posts.json` plus an HTML body and a cover in `apps/home/content/posts/`. The build creates the post page and its table of contents, adds a Blog card, and lists the post in `/sitemap.xml`. The newest posts also appear on the homepage. A merge to main triggers the [homepage release](deployment.md), which also requires [AI Daily setup](ai-daily.md). Posts stay HTML only, so figures and interaction need no extra tooling.
 
 ## Steps
 

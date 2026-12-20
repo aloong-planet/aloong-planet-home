@@ -47,7 +47,7 @@ Applies to: this repository. The repository is public, and its default branch ac
 
 ## Failure modes and boundaries
 
-- A site's deploy fails after a change has merged: the site keeps serving its previous deploy, and the failed run is the signal; the change is not live until a deploy succeeds (app-sites::REQ-003/AC-01).
+- If deployment fails before a site upload, the previous site stays live. After an upload, the new site may already be live even if verification fails. For the homepage, a failure deploying the AI Daily publisher leaves the verified Pages release in place (app-sites::REQ-003/AC-01).
 - An app releases before its asset pull request has merged: the site already offers the new version and its downloads (app-sites::REQ-004/AC-02) while still showing the previous screenshots and icon.
 - During a site's move, two repositories could deploy the same address and overwrite each other: the move is complete only once the app's repository no longer deploys it (app-sites::REQ-003/AC-02).
 

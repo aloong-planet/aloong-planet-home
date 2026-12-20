@@ -20,7 +20,7 @@ As a visitor landing on the homepage, I can open recent writing to learn what Al
 - blog::US-001/AC-04: The list shows the newest 4 posts. With fewer than 4 published it shows all of them.
 - blog::US-001/AC-05: Above 700px the list is at most 440px wide and has equal space to the window's left edge and to the dog; each space is at least 32px, and the list narrows rather than giving up that space.
 - blog::US-001/AC-06: Above 700px the list is vertically centered between the navigation bar and the bottom of the visible first screen, except that it starts at least 24px below the navigation bar: a list too tall to be centered with 24px above it starts 24px below the bar, and the part of it that does not fit above the fold continues past it.
-- blog::US-001/AC-07: On a window 700px wide or narrower, the full-width list has a Blog heading and follows [homepage::REQ-001/AC-02](homepage.md).
+- blog::US-001/AC-07: On a window 700px wide or narrower, the full-width list has a Blog heading and takes the position specified in [homepage::REQ-001/AC-02](homepage.md).
 
 ### blog::US-002 Browse all posts
 
@@ -135,7 +135,7 @@ Homepage list:
 - A short window where the first screen is shorter than the 720px hero: the list centers in what is visible, not in the hero (blog::US-001/AC-06).
 - A window taller than the 950px hero: the list centers in the hero and stays level with the portrait group (blog::US-001/AC-06).
 - The narrowest two-column window: the list never covers the dog's hit area, the portrait, or the introduction (blog::US-001/AC-05).
-- Keyboard: each entry is one focusable link with a visible focus ring, and visible headings descend one level at a time within a section.
+- Keyboard: each entry is one focusable link with a visible focus ring, and post titles are level-three headings under the level-two Blog heading.
 
 Blog page:
 - One published post: the lead shows alone, with no cards below it (blog::US-002/AC-04).
@@ -186,7 +186,7 @@ Homepage footer:
 
 ## Implementation Decisions
 
-- A build step reads the manifest and post files, validates them, writes one static page per post, and fills marked slots in the homepage and Blog templates. Post lists are readable without scripting.
+- For the delivered HTML, see blog::REQ-002/AC-03.
 - Post pages load the site stylesheet, then a shared article stylesheet and a shared article script that only post pages use, then the post's own files if it has them. Site-wide smooth scrolling is overridden in the shared article stylesheet, because the browser gives no control over its duration.
 - The shared article stylesheet holds the one width, the type scale, the article's green tokens, and the quote and code-block styles that posts used to carry themselves. It makes every drawing in a figure fill its width, overriding any minimum width a post sets on one, so no figure is sized or drawn specially for its post.
 - The shared article script also adds the larger view: it copies a figure's drawing area as it looks when opened, sizes the copy to the window within the floor, and adds each figure's button. The button's icon is Lucide's maximize-2, kept in the script as inline SVG, because the site has no icon module.
