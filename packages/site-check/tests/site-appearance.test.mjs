@@ -34,6 +34,7 @@ import { mkdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { readDist } from '../src/pages.mjs'
 import { contrast, luminance, rgbaOf } from './helpers/colour.mjs'
+import { startDaily } from './helpers/daily-site.mjs'
 import { home, openPage, startHome } from './helpers/built-home.mjs'
 
 const WIDTHS = [1280, 390]
@@ -314,6 +315,44 @@ describe('site-appearance on the built homepage site', { timeout: 600_000 }, () 
   let unclassified = []
 
   const open = (context, url) => openPage(server, context, url)
+
+  test('populated homepages and daily pages follow the system from first paint through a live switch', { timeout: TEST_LIMIT }, async t => {
+    const daily = await startDaily()
+    t.after(() => daily.cloud.dispose())
+    await daily.add('2026-12-01', 3)
+    const background = { light: 'rgb(250, 250, 249)', dark: 'rgb(22, 23, 21)' }
+    for (const first of ['light', 'dark']) {
+      const context = await browser.newContext({ colorScheme: first, reducedMotion: 'reduce' })
+      try {
+        await context.addInitScript(() => {
+          const capture = () => {
+            if (!document.body) return requestAnimationFrame(capture)
+            window.firstGround = getComputedStyle(document.body).backgroundColor
+          }
+          requestAnimationFrame(capture)
+        })
+        for (const path of ['/', '/en/', '/ai-daily', '/ai-daily/2026-12-01']) {
+          const page = await openPage(daily, context, path)
+          assert.equal(await page.evaluate(() => window.firstGround), background[first], path)
+          assert.ok(await page.getByText(/模型工具1|Model tooling 1/).count(), path)
+          await page.evaluate(() => { window.beforeChange = true })
+          const other = first === 'dark' ? 'light' : 'dark'
+          await page.emulateMedia({colorScheme: other})
+          await page.waitForFunction(value => getComputedStyle(document.body).backgroundColor === value, background[other], {timeout: 3000})
+          assert.equal(await page.evaluate(() => window.beforeChange), true)
+          for (const width of WIDTHS) {
+            await page.setViewportSize({ width, height: WINDOW_HEIGHT })
+            const rows = await page.evaluate(measureTexts, [])
+            assert.ok(rows.some(row => /模型工具1|Model tooling 1/.test(row.words)), path)
+            assert.deepEqual(rows.filter(row => row.ratio < row.minimum), [])
+          }
+          await page.close()
+        }
+      } finally {
+        await context.close()
+      }
+    }
+  })
 
   /** The first page of each kind and language: where one page stands for its kind. */
   const representatives = () => pages.filter((entry, at) => pages.findIndex((other) => other.kind === entry.kind && other.lang === entry.lang) === at)

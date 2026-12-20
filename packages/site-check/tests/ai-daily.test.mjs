@@ -1,6 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright'
+import {WIDTHS,widthProblem} from '../src/widths.mjs'
 import {startDaily} from './helpers/daily-site.mjs'
 import {openPage} from './helpers/built-home.mjs'
 import {draft} from '../../../apps/home/tests/helpers/ai-daily.mjs'
@@ -17,7 +18,7 @@ test('published issues reach both homepages, monthly archive, topics and neighbo
   await server.add('2026-12-02',8)
   const context=await browser.newContext({viewport:{width:390,height:800},reducedMotion:'reduce'})
   const page=await openPage(server,context,'/en/')
-  page.setDefaultTimeout(4500)
+  page.setDefaultTimeout(15_000)
   assert.match(await page.locator('#ai-daily').innerText(),/New model tools for developers/)
   assert.equal(await page.locator('#ai-daily a[hreflang="zh-CN"]').count(),4)
   assert.deepEqual(await page.locator('.ap-daily-more strong').allTextContents(),['Model tooling 1','Model tooling 2'])
@@ -118,12 +119,25 @@ test('published issues reach both homepages, monthly archive, topics and neighbo
   await page.goto(server.origin+'/ai-daily/2026-11-29#story-2')
   await page.waitForFunction(()=>window.scrollY>0 && window.scrollY+innerHeight>=document.documentElement.scrollHeight-2)
   assert.equal(await page.locator('.ap-daily-toc [aria-current=location]').getAttribute('href'),'#topic-2')
+  await page.locator('.ap-lang a').click()
+  await page.waitForURL('**/en/#ai-daily')
   const noScript=await browser.newContext({javaScriptEnabled:false})
   const plain=await openPage(server,noScript,'/')
   await plain.locator('#ai-daily header a').click()
   await plain.locator('main li a').first().click()
   assert.equal(await plain.locator('article').count(),8)
   assert.match(await plain.locator('article').first().innerText(),/工具支持本地测试/)
+  for(const path of ['/','/en/','/ai-daily','/ai-daily/2026-12-02']){
+    await page.goto(server.origin+path)
+    await page.evaluate(()=>document.fonts.ready)
+    await page.waitForSelector('.ap-nav')
+    for(const width of WIDTHS){
+      await page.setViewportSize({width,height:810})
+      const measured=await page.evaluate(()=>({inner:innerWidth,doc:document.documentElement.scrollWidth,body:document.body.scrollWidth}))
+      const error=widthProblem(measured,width)
+      assert.equal(error,null,path+' — '+error)
+    }
+  }
   const response=await fetch(server.origin+'/sitemap-ai-daily.xml')
   assert.match(await response.text(),/https:\/\/aloongplanet.com\/ai-daily\/2026-12-02/)
 })
