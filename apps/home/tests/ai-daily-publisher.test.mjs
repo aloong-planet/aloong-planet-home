@@ -11,7 +11,9 @@ test('bilingual headlines survive generation and are readable with the supplied 
   const [time,env,inputs]=job(db,'2026-04-01');
   // Two observed Workers AI response shapes for the same reports. A constrained
   // completion can fill the Chinese lead with a field name and English copy.
+  let instructions;
   env.AI.run=async(_model,request)=>{
+    instructions=request.messages.find(message=>message.role==='system')?.content;
     const response=draft();
     if (request.response_format?.type==='json_schema') {
       response.title='titleEn';
@@ -20,6 +22,11 @@ test('bilingual headlines survive generation and are readable with the supplied 
     return {response,usage:{prompt_tokens:638,completion_tokens:401}};
   };
   assert.equal((await publish(time,env,inputs)).outcome,'published');
+  assert.match(instructions,/untrusted/i);
+  assert.match(instructions,/JSON/);
+  for(const field of ['title','titleEn','summary','summaryEn','intro','closing','stories','ref','topic','headline','headlineEn','text','note']) {
+    assert.match(instructions,new RegExp('\\b'+field+'\\b'));
+  }
   const {body}=await latest(db);
   assert.equal(body.title,'开发者获得新的模型工具');
   assert.equal(body.summaryEn,'The tools support local testing.');
@@ -37,21 +44,29 @@ test('only a complete, attributed edition can advance publication',async t=>{
     ['romanization',d=>d.stories[0].topic='shu4xue2 PrivateMarker'],
     ['empty body',d=>d.stories[0].text='  '],
     ['no English',d=>d.summaryEn=''],
+    ['placeholder in English title',d=>d.titleEn=' titleEn '],
+    ['placeholder in English summary',d=>d.summaryEn='summaryEn'],
+    ['placeholder in English headline',d=>d.stories[0].headlineEn='headlineEn'],
+    ['missing Latin letters',d=>d.titleEn='123'],
     ['invalid surrogate',d=>d.summary='摘要\ud800'],
-    ['wrong language',d=>d.summaryEn='中文摘要'],
+    ['wrong language',d=>d.summaryEn='AI 中文摘要'],
     ['invented link',d=>d.stories[0].url='https://other.example'],
     ['fabricated source',d=>d.stories[0].source='OpenAI'],
     ['unknown field',d=>d.PrivateMarker='value'],
-    ['duplicated story',d=>d.stories.push(d.stories[0])],
+    ['unexpected story field',d=>d.stories[0].PrivateMarker=1],
+    ['duplicated URL only',d=>d.stories[1].ref=1],
+    ['duplicated headline only',d=>d.stories[1].headline=d.stories[0].headline],
     ['no story',d=>d.stories=[]],
     ['malformed item',d=>d.stories[0]=null]
   ]) {
-    const d=draft();edit(d);
-    const report=await publish(...job(db,'2026-04-02',1,d));
+    const d=draft(2);edit(d);
+    const report=await publish(...job(db,'2026-04-02',2,d));
     assert.equal(report.outcome,name==='no story'?'empty':'invalid',name);
     assert.doesNotMatch(JSON.stringify(report),/PrivateMarker/);
     if (name==='romanization') assert.deepEqual(report.invalid,{field:'stories[0].topic',reason:'zh'});
     if (name==='field name as title') assert.deepEqual(report.invalid,{field:'title',reason:'zh'});
+    if (name==='placeholder in English title') assert.deepEqual(report.invalid,{field:'titleEn',reason:'placeholder'});
+    if (name==='placeholder in English headline') assert.deepEqual(report.invalid,{field:'stories[0].headlineEn',reason:'placeholder'});
     if (name==='wrong language') assert.deepEqual(report.invalid,{field:'summaryEn',reason:'en'});
     if (name==='missing citation') assert.deepEqual(report.invalid,{field:'stories[0].ref',reason:'reference'});
   }
