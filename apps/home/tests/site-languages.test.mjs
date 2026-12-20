@@ -126,7 +126,7 @@ for (const [lang, page, destination] of SWITCH) {
   });
 }
 
-const SCRIPTS = ['public/navigation.js', 'public/visitor.js', 'public/article.js', 'assets/golden-interaction.js'];
+const SCRIPTS = ['public/daily.js', 'public/html.js', 'public/navigation.js', 'public/visitor.js', 'public/article.js', 'assets/golden-interaction.js'];
 const readScript = script => readFile(new URL(`../${script}`, import.meta.url), 'utf8');
 
 test('the scripts the pages load hold no interface copy of their own: no Chinese character in any of them', async () => {

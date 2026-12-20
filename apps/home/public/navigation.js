@@ -3,12 +3,10 @@ import {LANGUAGES, languageOf, ui} from './ui.js';
 
 /** @typedef {import('./ui.js').Language} Language */
 /** @typedef {{name: string, href: string, text: string}} Work */
-/** The kind of page the navigation sits on, which decides what it marks and where its language switch leads. @typedef {'home' | 'blog' | 'post' | 'not-found'} PageKind */
+/** The kind of page the navigation sits on, which decides what it marks and where its language switch leads. @typedef {'home' | 'blog' | 'post' | 'archive' | 'edition' | 'not-found'} PageKind */
 
-/** @type {Record<string, string>} */
-const ENTITIES = {'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;'};
-/** Text for markup; the homepage build escapes the works' text with this too. @param {string} text */
-export const escapeHtml = text => text.replace(/[&<>"]/g, c => ENTITIES[c]);
+import {escapeHtml} from './html.js';
+export {escapeHtml};
 
 /** Where Aloong is elsewhere (nav-menus::REQ-004): the header links there, and so does the homepage's footer. */
 export const SOCIAL = {github: 'https://github.com/aloong-planet', x: 'https://x.com/aloong666'};
@@ -31,13 +29,14 @@ const agentsMenu = lang => menu(lang, 'agents', ui[lang].nav.agents, ui[lang].wo
  */
 function languageSwitch(lang, page) {
   const other = lang === 'zh' ? 'en' : 'zh';
-  const destination = page === 'blog' || page === 'post' ? LANGUAGES[other].blog : LANGUAGES[other].home;
+  const daily = page === 'archive' || page === 'edition';
+  const destination = daily ? LANGUAGES.en.home + '#ai-daily' : page === 'blog' || page === 'post' ? LANGUAGES[other].blog : LANGUAGES[other].home;
   const names = ui[lang].language;
   /** @param {Language} target */
   const item = target => target === lang
     ? `<span lang="${LANGUAGES[target].tag}" aria-current="true">${escapeHtml(names[target])}</span>`
     // The English link's name adds the word in full after its visible text, for assistive technology, whatever the page's own language (site-languages::REQ-003/AC-04).
-    : `<a lang="${LANGUAGES[target].tag}" hreflang="${LANGUAGES[target].tag}" rel="alternate" href="${destination}"${target === 'en' ? ` aria-label="${escapeHtml(names.enName)}"` : ''}>${escapeHtml(names[target])}</a>`;
+    : `<a lang="${LANGUAGES[target].tag}" hreflang="${LANGUAGES[target].tag}" ${daily ? '' : 'rel="alternate" '}href="${destination}"${target === 'en' ? ` aria-label="${escapeHtml(names.enName)}"` : ''}>${escapeHtml(names[target])}</a>`;
   return `<div class="ap-lang" role="group" aria-label="${escapeHtml(names.label)}">${item('zh')}${item('en')}</div>`;
 }
 
@@ -50,9 +49,10 @@ export function navigationMarkup({lang, page}) {
   const {nav, brand} = ui[lang];
   const {home, blog} = LANGUAGES[lang];
   const blogMark = page === 'blog' ? ' aria-current="page"' : page === 'post' ? ' aria-current="true"' : '';
+  const dailyMark = page === 'archive' ? ' aria-current="page"' : page === 'edition' ? ' aria-current="true"' : '';
   return `<header class="ap-header">
     <a class="ap-brand" href="${home}">${escapeHtml(brand.name)} <small>${escapeHtml(brand.tag)}</small></a>
-    <nav class="ap-nav" aria-label="${escapeHtml(nav.label)}">${appsMenu(lang)}${agentsMenu(lang)}<a href="${blog}"${blogMark}>${escapeHtml(nav.blog)}</a><a href="${home}#about">${escapeHtml(nav.about)}</a></nav>
+    <nav class="ap-nav" aria-label="${escapeHtml(nav.label)}">${appsMenu(lang)}${agentsMenu(lang)}<a href="${blog}"${blogMark}>${escapeHtml(nav.blog)}</a><a href="/ai-daily" hreflang="zh-CN"${dailyMark}>${escapeHtml(ui[lang].daily.name)}</a><a href="${home}#about">${escapeHtml(nav.about)}</a></nav>
     <div class="ap-header-end">
       <a class="ap-social" href="${SOCIAL.github}" target="_blank" rel="noreferrer">${escapeHtml(nav.github)}</a>
       <a class="ap-social" href="${SOCIAL.x}" target="_blank" rel="noreferrer" aria-label="${escapeHtml(nav.xLabel)}">${escapeHtml(nav.x)}</a>
@@ -104,7 +104,7 @@ function wireMenus(root) {
 }
 
 /** The kind of page a mount names; a mount that names none is taken for a homepage. @param {string | null} value @returns {PageKind} */
-const pageKind = value => (value === 'blog' || value === 'post' || value === 'not-found' ? value : 'home');
+const pageKind = value => (value === 'blog' || value === 'post' || value === 'not-found' || value === 'edition' || value === 'archive' ? value : 'home');
 
 function mountNavigation() {
   // The page's own document language decides the language, and its mount the kind of page (site-languages::REQ-002).

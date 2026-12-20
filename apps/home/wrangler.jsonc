@@ -10,6 +10,13 @@
       "database_id": "f588c63e-74d6-4ede-abb3-efd5548d44a3",
       "preview_database_id": "local-visitors",
       "migrations_dir": "migrations"
+    },
+    {
+      "binding": "AI_DAILY",
+      "database_name": "aloong-planet-ai-daily",
+      "database_id": "local-ai-daily",
+      "preview_database_id": "local-ai-daily",
+      "migrations_dir": "daily-migrations"
     }
   ],
   "env": {

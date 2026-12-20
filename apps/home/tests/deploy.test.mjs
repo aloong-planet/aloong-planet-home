@@ -2,10 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
+import {dailyId,configurations} from '../scripts/daily-config.mjs';
 import {deploy} from '../scripts/deploy.mjs';
 
+const daily = {name:'aloong-planet-ai-daily',uuid:'ab111111-2222-3333-4444-555555555555'};
 const config = {name: 'personal-site', account_id: 'test-account',
-  d1_databases: [{binding: 'VISITORS', database_id: 'test-database'}],
+  d1_databases: [{binding: 'VISITORS', database_id: 'test-database'},
+    {binding:'AI_DAILY', database_id:'local-ai-daily', preview_database_id:'local-ai-daily', database_name:daily.name, migrations_dir:'daily-migrations'}],
   env: {preview: {d1_databases: []}}};
 function processBoundary({fail = '', dirty = false, projects = [{"Project Name": 'personal-site'}]} = {}) {
   const calls = [];
@@ -15,6 +18,7 @@ function processBoundary({fail = '', dirty = false, projects = [{"Project Name":
     if (line === fail) throw new Error('Simulated external process failure');
     if (line === 'git status --porcelain') return dirty ? ' M public/index.html' : '';
     if (line === 'git rev-parse HEAD') return 'a'.repeat(40);
+    if (line.endsWith('d1 list --json')) return JSON.stringify([daily]);
     if (line.endsWith('project list --json')) return JSON.stringify(projects);
     return '';
   }};
@@ -26,16 +30,34 @@ test('deployment verifies before mutating existing resources and checks the publ
   assert.deepEqual(boundary.calls, [
     'git status --porcelain', 'git rev-parse HEAD', 'pnpm check',
     'pnpm exec wrangler pages project list --json', 'pnpm exec wrangler d1 info VISITORS',
+    'pnpm exec wrangler d1 list --json',
     'git status --porcelain', 'git rev-parse HEAD',
+    `pnpm exec node scripts/daily-config.mjs ${daily.uuid}`,
     'pnpm exec wrangler d1 migrations apply VISITORS --remote',
-    `pnpm exec wrangler pages deploy dist --project-name personal-site --branch main --commit-hash ${'a'.repeat(40)} --commit-dirty=false`,
-    'pnpm smoke',
+    'pnpm exec wrangler d1 migrations apply AI_DAILY --remote --config .wrangler/daily-release/publisher.jsonc',
+    `pnpm exec wrangler pages deploy ../../dist --cwd .wrangler/daily-release --project-name personal-site --branch main --commit-hash ${'a'.repeat(40)} --commit-dirty=false`,
+    'pnpm smoke', 'pnpm exec wrangler deploy --config .wrangler/daily-release/publisher.jsonc',
   ]);
 });
 
-for (const failure of ['pnpm check', 'pnpm exec wrangler pages project list --json',
+test('only a separate daily database can reach the isolated scheduler',()=>{
+  for(const records of [[],[daily,daily],[{...daily,uuid:'bad'}]]) assert.throws(()=>dailyId(config,records),/separate/);
+  assert.throws(()=>dailyId({...config,d1_databases:[{database_id:daily.uuid},config.d1_databases[1]]},[daily]),/separate/);
+  const {pages,publisher}=configurations(config,daily.uuid);
+  assert.deepEqual(pages.env.preview.d1_databases,[]);
+  assert.deepEqual(publisher.triggers.crons,['0 0 * * *']);
+  assert.equal(publisher.workers_dev,false);
+  assert.equal(publisher.preview_urls,false);
+  assert.deepEqual(publisher.d1_databases.map(d=>[d.binding,d.database_id]),[['AI_DAILY','ab111111-2222-3333-4444-555555555555']]);
+  assert.equal(pages.d1_databases[1].database_id,publisher.d1_databases[0].database_id);
+  assert.equal(pages.ai,undefined);
+});
+
+for (const failure of ['pnpm exec wrangler d1 list --json',
+  'pnpm exec wrangler d1 migrations apply AI_DAILY --remote --config .wrangler/daily-release/publisher.jsonc',
+  'pnpm exec wrangler deploy --config .wrangler/daily-release/publisher.jsonc','pnpm check', 'pnpm exec wrangler pages project list --json',
   'pnpm exec wrangler d1 info VISITORS', 'pnpm exec wrangler d1 migrations apply VISITORS --remote',
-  `pnpm exec wrangler pages deploy dist --project-name personal-site --branch main --commit-hash ${'a'.repeat(40)} --commit-dirty=false`, 'pnpm smoke']) {
+  `pnpm exec wrangler pages deploy ../../dist --cwd .wrangler/daily-release --project-name personal-site --branch main --commit-hash ${'a'.repeat(40)} --commit-dirty=false`, 'pnpm smoke']) {
   test(`deployment stops and reports failure at ${failure}`, () => {
     const boundary = processBoundary({fail: failure});
     assert.throws(() => deploy({config, ...boundary}), /external process failure/);

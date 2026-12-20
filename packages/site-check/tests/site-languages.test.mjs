@@ -106,13 +106,13 @@ describe('site-languages in a real browser on the built homepage site', { timeou
   // language and both are read as the visitor's browser has them. The expected values are written out, not derived from the navigation.
   test('site-languages::REQ-003/AC-03: on a page of each kind the switch leads to the page\'s counterpart and the Blog tab is marked as the kind says', { timeout: TEST_LIMIT }, async () => {
     const cases = [
-      ['/', '/en/', [null, null, null, null]],
-      ['/en/', '/', [null, null, null, null]],
-      ['/blog', '/en/blog', [null, null, 'page', null]],
-      ['/en/blog', '/blog', [null, null, 'page', null]],
-      [`/blog/${post}`, '/en/blog', [null, null, 'true', null]],
-      ['/404', '/en/', [null, null, null, null]],
-      ['/en/404', '/', [null, null, null, null]],
+      ['/', '/en/', [null, null, null, null, null]],
+      ['/en/', '/', [null, null, null, null, null]],
+      ['/blog', '/en/blog', [null, null, 'page', null, null]],
+      ['/en/blog', '/blog', [null, null, 'page', null, null]],
+      [`/blog/${post}`, '/en/blog', [null, null, 'true', null, null]],
+      ['/404', '/en/', [null, null, null, null, null]],
+      ['/en/404', '/', [null, null, null, null, null]],
     ]
     const seen = []
     for (const [path, href, marks] of cases) {

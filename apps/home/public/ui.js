@@ -76,6 +76,16 @@ const zh = /** @type {const} */ ({
       ]},
     ],
   },
+  daily: {
+    name:'AI 日报', all:'全部日报', full:'阅读本期', more:'本期还有', latest:'最新一期',
+    /** @param {number} n */ issue:n=>'第 '+n+' 期',
+    /** @param {number} n */ count:n=>n+' 条要闻',
+    /** @param {number} n */ monthly:n=>'共 '+n+' 期',
+    back:'返回日报列表', home:'返回首页', previous:'上一期', next:'下一期', top:'回到顶部',
+    contents:'本期目录', note:'观察', source:'来源', closing:'接下来关注', corrected:'更正',
+    generated:'AI 根据公开报道整理', description:'浏览 AI 日报，按日期查阅要闻、观察与原始报道。',
+    empty:'首期日报还在准备中。', unavailable:'日报暂时无法读取，请稍后再试。'
+  },
   home: {
     title: 'Aloong Planet · Aloong 的独立作品与技术博客',
     description: 'Aloong 的个人星球：分享独立作品，记录技术、创造和生活。',
@@ -93,6 +103,7 @@ const zh = /** @type {const} */ ({
     status: {resting: '静静陪着你', wagging: '见到你，就忍不住摇尾巴', paused: '好啦，乖乖坐好', unavailable: '小狗先静静陪着你，刷新后再试试'},
   },
   blog: {
+    section: 'Blog.',
     title: '博客 · Aloong Planet',
     heading: 'Blog',
     intro: '关于技术、作品，以及创造的过程。把值得留下的想法，慢慢写下来。',
@@ -121,6 +132,14 @@ const zh = /** @type {const} */ ({
 
 /** @type {Copy} */
 const en = {
+  daily: {
+    name:'AI Daily', all:'All issues in Chinese', full:'Read in Chinese', more:'Also in this issue', latest:'Latest issue',
+    issue:n=>'Issue '+n, count:n=>n===1?'1 story':n+' stories', monthly:n=>n===1?'1 issue':n+' issues',
+    back:'Back to AI Daily', home:'Back to home', previous:'Previous issue', next:'Next issue', top:'Back to top',
+    contents:'In this issue', note:'Analysis', source:'Source', closing:'What to watch', corrected:'Correction',
+    generated:'Compiled by AI from public reporting', description:'Browse the news, analysis and original reporting in AI Daily by date.',
+    empty:'The first issue is in preparation.', unavailable:'AI Daily is temporarily unavailable. Please try again later.'
+  },
   brand: {name: 'aloong planet', tag: 'Build & Share'},
   nav: {label: 'Main', apps: 'Apps', agents: 'Agents', blog: 'Blog', about: 'About', github: 'GitHub', x: 'X', xLabel: 'Follow @aloong666 on X'},
   language: {label: 'Language', zh: '中文', en: 'EN', enName: 'EN English'},
@@ -180,6 +199,7 @@ const en = {
     status: {resting: 'Sitting quietly beside you', wagging: "Can't help wagging my tail when I see you", paused: 'All right, sitting nicely', unavailable: 'The dog is keeping you company quietly for now; refresh to try again'},
   },
   blog: {
+    section: 'Blog.',
     title: 'Blog · Aloong Planet',
     heading: 'Blog',
     intro: 'On technology, my work, and the process of making things. Writing down, slowly, the ideas worth keeping.',
