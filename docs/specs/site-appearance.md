@@ -12,7 +12,7 @@ Every page of the site follows the system's light or dark appearance. Diagrams a
 
 ### site-appearance::REQ-001 The system decides the appearance (direct acceptance)
 
-Every page of the site, the homepage, the Blog page, every post page and the not-found page in each of their languages, shows its light appearance while the system asks for light and its dark appearance while it asks for dark, from its first frame. A change of the system setting while a page is open changes the page at once, without a reload. The site offers no appearance switch and stores no choice.
+Every page of the site, the homepage, the Blog page, every post page, the AI Daily archive and issues and the not-found page in each of their languages, shows its light appearance while the system asks for light and its dark appearance while it asks for dark, from its first frame. A change of the system setting while a page is open changes the page at once, without a reload. The site offers no appearance switch and stores no choice.
 
 ### site-appearance::REQ-002 Diagrams and pictures keep their light colours
 

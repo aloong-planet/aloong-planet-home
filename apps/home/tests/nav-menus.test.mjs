@@ -101,15 +101,16 @@ function sectionEntries(html) {
 const markup = (lang, page = 'home') => navigationMarkup({lang, page});
 // The tabs of nav-menus::REQ-001 in each language, each leading to its page in that language (site-languages::REQ-005).
 const TABS = {
-  zh: [['Apps', '/#apps'], ['Agents', '/#agents'], ['Blog', '/blog'], ['About', '/#about']],
-  en: [['Apps', '/en/#apps'], ['Agents', '/en/#agents'], ['Blog', '/en/blog'], ['About', '/en/#about']],
+  zh: [['Apps', '/#apps'], ['Agents', '/#agents'], ['Blog', '/blog'], ['AI 日报', '/ai-daily'], ['About', '/#about']],
+  en: [['Apps', '/en/#apps'], ['Agents', '/en/#agents'], ['Blog', '/en/blog'], ['AI Daily', '/ai-daily'], ['About', '/en/#about']],
 };
 const NAVIGATION_NAMES = {zh: '主要', en: 'Main'};
 const BRAND_ADDRESSES = {zh: '/', en: '/en/'};
 
 for (const lang of LANGUAGES) {
-  test(`the ${lang} top navigation reads Apps, Agents, Blog, About, each leading to its page or section in this language (nav-menus::REQ-001, site-languages::REQ-005)`, () => {
+  test(`the ${lang} top navigation reads Apps, Agents, Blog, AI Daily, About with the Chinese digest (nav-menus::REQ-001, site-languages::REQ-005)`, () => {
     assert.deepEqual(tabs(markup(lang)), TABS[lang]);
+    assert.match(markup(lang),/<a\b(?=[^>]*href="\/ai-daily")(?=[^>]*hreflang="zh-CN")[^>]*>/);
     assert.equal(markup(lang).match(/<a class="ap-brand" href="([^"]*)"/)[1], BRAND_ADDRESSES[lang]);
   });
 
@@ -152,9 +153,13 @@ for (const lang of LANGUAGES) {
   });
 }
 
-test('the Blog tab is marked as the current page on the Blog page and as the current section on a post page, and nothing is marked on the other pages (blog::US-003/AC-01, not-found::US-001/AC-01)', () => {
+test('Blog and AI Daily distinguish a current page from a current section (blog::US-003/AC-01, not-found::US-001/AC-01)', () => {
   const marked = html => [...html.match(/<nav\b[^>]*>([\s\S]*)<\/nav>/)[1].matchAll(/<a\b(?![^>]*\bap-menu-item\b)([^>]*)>/g)].map(([, attrs]) => attrs.match(/\saria-current="([^"]*)"/)?.[1] ?? null);
-  const expected = {home: [null, null, null, null], blog: [null, null, 'page', null], post: [null, null, 'true', null], 'not-found': [null, null, null, null]};
+  const expected = {
+    home: [null, null, null, null, null], blog: [null, null, 'page', null, null],
+    post: [null, null, 'true', null, null], 'not-found': [null, null, null, null, null],
+    archive: [null, null, null, 'page', null], edition: [null, null, null, 'true', null]
+  };
   for (const [page, tabMarks] of Object.entries(expected)) {
     for (const lang of page === 'post' ? ['zh'] : LANGUAGES) assert.deepEqual(marked(markup(lang, page)), tabMarks, `${lang} ${page}`);
   }

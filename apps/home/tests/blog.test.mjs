@@ -10,6 +10,8 @@
 // Which image each post uses as its cover is content, checked by eye. Test them in the browser suite once it covers them.
 import {JSDOM} from 'jsdom';
 import {test} from 'node:test';
+import {archivePage, issuePage, sitemap} from '../daily/render.ts';
+import {sampleIssue} from './helpers/ai-daily.mjs';
 import {readBuilt, realSite} from './helpers/built-site.mjs';
 import assert from 'node:assert/strict';
 import {execFile} from 'node:child_process';
@@ -65,7 +67,7 @@ test('a manifest entry, a body and a cover produce the post page, the homepage e
   await s.build();
   const home = await s.read('index.html'), list = await s.read('blog.html'), page = await s.read('blog/first.html');
   assert.deepEqual(hrefs(home, 'ap-home-post'), ['/blog/first']);
-  assert.match(home, /<a class="ap-home-post" href="\/blog\/first"><time datetime="2026-11-05">2026-11-05<\/time><h2>标题 first<\/h2><p>摘要 first<\/p><\/a>/);
+  assert.match(home, /<a class="ap-home-post" href="\/blog\/first"><time datetime="2026-11-05">2026-11-05<\/time><h3>标题 first<\/h3><p>摘要 first<\/p><\/a>/);
   assert.match(home, /<a class="ap-link ap-home-blog-all" href="\/blog">全部文章<\/a>/);
   // The homepage list stays text: its covers appear on the Blog page only.
   assert.deepEqual(pageImages(home), []);
@@ -123,8 +125,8 @@ test('the English homepage and Blog page list the posts with their English title
   const home = await s.read('en/index.html'), list = await s.read('en/blog.html');
   // The same newest 4 as the Chinese homepage, with the English words, and the English Blog page as its "All posts".
   assert.deepEqual(hrefs(home, 'ap-home-post'), ['/blog/b', '/blog/d', '/blog/c', '/blog/e']);
-  assert.ok(home.includes('<a class="ap-home-post" href="/blog/b" hreflang="zh-CN"><time datetime="2026-05-01">2026-05-01 · In Chinese</time><h2>B &lt;b&gt; &amp; &quot;q&quot;</h2><p>About b</p></a>'), home);
-  assert.ok(home.includes('<a class="ap-home-post" href="/blog/d" hreflang="zh-CN"><time datetime="2026-04-01">2026-04-01 · In Chinese</time><h2>Title d</h2><p>Summary d</p></a>'), home);
+  assert.ok(home.includes('<a class="ap-home-post" href="/blog/b" hreflang="zh-CN"><time datetime="2026-05-01">2026-05-01 · In Chinese</time><h3>B &lt;b&gt; &amp; &quot;q&quot;</h3><p>About b</p></a>'), home);
+  assert.ok(home.includes('<a class="ap-home-post" href="/blog/d" hreflang="zh-CN"><time datetime="2026-04-01">2026-04-01 · In Chinese</time><h3>Title d</h3><p>Summary d</p></a>'), home);
   assert.ok(home.includes('<section class="ap-home-blog" aria-label="Latest posts">'), home);
   assert.ok(home.includes('<a class="ap-link ap-home-blog-all" href="/en/blog">All posts</a>'), home);
   // The Blog page lists every post, newest leading, with the covers of the Chinese page.
@@ -133,7 +135,7 @@ test('the English homepage and Blog page list the posts with their English title
   for (const page of [home, list]) assert.doesNotMatch(page, /标题|摘要|blog:(home|list)/);
   // The Chinese pages keep the Chinese words and the plain date.
   const chinese = await s.read('index.html');
-  assert.ok(chinese.includes('<a class="ap-home-post" href="/blog/d"><time datetime="2026-04-01">2026-04-01</time><h2>标题 d</h2><p>摘要 d</p></a>'), chinese);
+  assert.ok(chinese.includes('<a class="ap-home-post" href="/blog/d"><time datetime="2026-04-01">2026-04-01</time><h3>标题 d</h3><p>摘要 d</p></a>'), chinese);
   assert.doesNotMatch(await s.read('blog.html') + chinese, /In Chinese|Title|hreflang/);
 });
 
@@ -637,6 +639,11 @@ async function startHost(outDir) {
       response.writeHead(request.method === 'POST' ? 428 : 200, {'cache-control': 'no-store', 'set-cookie': 'visitor=1'});
       return response.end('{"ready":true}');
     }
+    if (!host.missing.has(path)) {
+      if (path === '/ai-daily') return response.end(archivePage([sampleIssue()]));
+      if (path === '/sitemap-ai-daily.xml') return response.end(sitemap([sampleIssue()]));
+      if (path === '/ai-daily/2026-02-08') return response.end(issuePage(sampleIssue()));
+    }
     const moved = host.noRedirect.has(path) ? null : redirectOf(path);
     if (moved) { response.writeHead(308, {location: moved}); return response.end(); }
     const english = path.startsWith('/en/');
@@ -678,6 +685,9 @@ test('the deployment-check script passes on the whole site and fails when a host
       assert.match(run.stderr, new RegExp(host.origin.replaceAll('.', '\\.') + message), run.stderr);
     };
     const missing = path => host => host.missing.add(path);
+    for (const path of ['/ai-daily', '/sitemap-ai-daily.xml', '/ai-daily/2026-02-08']) {
+      await failsOn(hosts[1], missing(path), path.replaceAll('.', '\\.') + ' answered 404');
+    }
     await failsOn(hosts[1], missing('/blog'), '/blog answered 404');
     await failsOn(hosts[0], missing('/blog'), '/blog answered 404');
     await failsOn(hosts[1], missing('/assets/apps/agentshed-main-90days.png'), '/assets/apps/agentshed-main-90days\\.png answered 404');

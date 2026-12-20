@@ -46,9 +46,9 @@ test('the sitemap lists exactly the published content pages at their canonical U
   assert.deepEqual(locations.sort(), paths.map(path => origin + path).sort());
 });
 
-test('robots.txt advertises the production sitemap', async () => {
+test('robots.txt advertises the static and daily sitemaps', async () => {
   const directives = (await readBuilt('robots.txt')).split(/[\r\n]+/).map(line => line.split('#')[0].trim()).filter(Boolean);
-  assert.deepEqual(directives, ['Sitemap: https://aloongplanet.com/sitemap.xml']);
+  assert.deepEqual(directives, ['Sitemap: https://aloongplanet.com/sitemap.xml', 'Sitemap: https://aloongplanet.com/sitemap-ai-daily.xml']);
 });
 
 for (const [file, path, intro] of [
@@ -164,4 +164,40 @@ test('favicon.ico holds the icon at three sizes, each the planet on a clear grou
   assert.deepEqual(pictures.map(({width, height}) => [width, height]), [[16, 16], [32, 32], [48, 48]]);
   // The directory's sizes are claims; each picture's own header and pixels are read too.
   for (const {width, picture} of pictures) assertPlanetOnClearGround(picture, width, `the picture listed at ${width}`);
+});
+
+import {sampleIssue} from './helpers/ai-daily.mjs';
+import {issuePage,archivePage,sitemap} from '../daily/render.ts';
+
+test('daily discovery lists only real issues and a populated archive, with safe Article metadata',()=>{
+  const data=sampleIssue();
+  const issue='https://aloongplanet.com/ai-daily/2026-02-08';
+  const archive='https://aloongplanet.com/ai-daily';
+  for (const [page,url] of [[issuePage(data),issue],[archivePage([data]),archive]]) {
+    const doc=new JSDOM(page).window.document;
+    assert.deepEqual([...doc.querySelectorAll('link[rel=canonical]')].map(i=>i.href),[url]);
+    assert.equal(doc.querySelectorAll('link[rel=alternate]').length,0);
+    assert.equal(doc.querySelectorAll('h1').length,1);
+    assert.equal(doc.querySelectorAll('link[rel=icon],link[rel=apple-touch-icon]').length,2);
+    assert.equal(doc.title,url===issue?'2026-02-08 · 模型更新 </script> & 开发工具 · AI 日报 · Aloong Planet':'AI 日报 · Aloong Planet');
+    const blocks=doc.querySelectorAll('script[type="application/ld+json"]');
+    assert.equal(blocks.length,url===issue?1:0);
+    if(url===issue) {
+      const article=JSON.parse(blocks[0].textContent);
+      assert.equal(article['@type'],'Article');
+      assert.equal(article.headline,'模型更新 </script> & 开发工具');
+      assert.equal(article.url,issue);
+      assert.equal(article.mainEntityOfPage,issue);
+      assert.equal(article.description,'新的工具支持本地测试。');
+      assert.deepEqual(article.publisher,{'@type':'Organization',name:'Aloong Planet',url:'https://aloongplanet.com/'});
+      assert.equal(article.datePublished,'2026-02-08T00:09:03.000Z');
+      assert.equal(article.dateModified,'2026-02-08T04:00:00.000Z');
+      assert.equal(article.inLanguage,'zh-CN');
+      assert.equal(doc.querySelector('meta[name=description]').content,'新的工具支持本地测试。');
+    }
+  }
+  for (const [rows,expected] of [[[],[]],[[data],[archive,issue]]]) {
+    const xml=new JSDOM(sitemap(rows),{contentType:'application/xml'}).window.document;
+    assert.deepEqual([...xml.querySelectorAll('loc')].map(l=>l.textContent),expected);
+  }
 });

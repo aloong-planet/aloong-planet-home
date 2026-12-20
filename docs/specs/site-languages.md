@@ -12,7 +12,7 @@ The homepage, the Blog page and the not-found page each have a Chinese and an En
 
 ### site-languages::REQ-001 Pages in each language
 
-The site's languages are Chinese (`zh-CN`) and English (`en`). The homepage, the Blog page and the not-found page each have a version in each language; post pages have a Chinese version only. Wherever a spec of this site names one of these pages, it means both its versions unless it names a language.
+The site's languages are Chinese (`zh-CN`) and English (`en`). The homepage, the Blog page and the not-found page each have a version in each language; post pages and AI Daily pages have a Chinese version only. Wherever a spec of this site names one of these pages, it means both its versions unless it names a language.
 
 | Page | Chinese version | English version |
 |---|---|---|
@@ -20,6 +20,8 @@ The site's languages are Chinese (`zh-CN`) and English (`en`). The homepage, the
 | Blog page | `/blog` | `/en/blog` |
 | Not-found page | any address the site does not have outside `/en/` | any address the site does not have under `/en/` |
 | Post page | `/blog/<slug>` | none |
+| AI Daily archive | `/ai-daily` | none |
+| AI Daily issue | `/ai-daily/YYYY-MM-DD` | none |
 
 - site-languages::REQ-001/AC-01: Each page declares its language as its document language: `zh-CN` on Chinese pages and post pages, `en` on English pages.
 - site-languages::REQ-001/AC-02: An English version has the same sections, layout, links, images and behaviour as its Chinese version, with its text, text alternatives included, in English, except where a spec of this site sets something else for one language.
@@ -34,17 +36,17 @@ A page shows the language its address names, whatever the browser's language or 
 
 - site-languages::REQ-003/AC-01: Every page that shows the top navigation shows a language switch as the last item at the right end of its header. It reads 中文 and EN, in that order.
 - site-languages::REQ-003/AC-02: The page's own language is plain text, marked as the current language for assistive technology. The other language is a link, which declares its own text's language and the language of the page it opens.
-- site-languages::REQ-003/AC-03: The link opens the other language's version of the same page: `/` and `/en/` lead to each other, and so do `/blog` and `/en/blog`. On a post page, EN opens `/en/blog`. On a not-found page, the link opens the other language's homepage.
+- site-languages::REQ-003/AC-03: On the homepage and Blog page, the switch opens the other language’s version of the same page. On AI Daily pages, EN opens `/en/#ai-daily`. On a post page, EN opens `/en/blog`. On a not-found page, the link opens the other language's homepage.
 - site-languages::REQ-003/AC-04: The switch is named 「语言」 on Chinese pages and post pages, and "Language" on English pages. The EN link is named "EN English".
 - site-languages::REQ-003/AC-05: The switch shows in the header at every window width.
 
 ### site-languages::REQ-004 Other-language versions named in the page (direct acceptance)
 
-Each page that has a version in the other language names that version, and itself, as language alternates in its delivered markup, with their languages, so they are named with scripting unavailable too. A post page names no alternate.
+Each page that has a version in the other language names that version, and itself, as language alternates in its delivered markup, with their languages, so they are named with scripting unavailable too. Post and AI Daily pages name no alternate.
 
 ### site-languages::REQ-005 Links stay in the page's language (direct acceptance)
 
-Every link from an English page to the homepage, a section of it, or the Blog page opens its English version, and every such link from a Chinese page or a post page opens its Chinese version: the site's name in the header, the navigation tabs, the homepage list's link to all posts, and the not-found page's buttons. A link to a post opens its only page. Links to the app sites follow nav-menus::REQ-002.
+Except for the language switch in site-languages::REQ-003, links to the homepage, its sections and the Blog page stay in the current page’s language. Links to posts and AI Daily follow site-languages::REQ-001. Links to AI Daily pages and English pages’ links to posts declare the destination language. Links to app sites follow [nav-menus::REQ-002](nav-menus.md).
 
 ## Failure modes and boundaries
 

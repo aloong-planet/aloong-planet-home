@@ -1,10 +1,13 @@
+import {dailyId,releaseDir} from './daily-config.mjs';
 import {spawnSync} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 
 // The process boundary is injectable so failure handling can be tested without credentials.
 export function deploy({config, execute, dryRun = false}) {
-  if (!config.account_id || !config.name || config.d1_databases?.length !== 1 ||
+  if (!config.account_id || !config.name || config.d1_databases?.length !== 2 ||
+      config.d1_databases[1]?.binding !== 'AI_DAILY' || config.d1_databases[1].database_id !== 'local-ai-daily' ||
+      config.d1_databases[1].preview_database_id !== 'local-ai-daily' ||
       config.d1_databases[0].binding !== 'VISITORS' || !config.d1_databases[0].database_id ||
       config.env?.preview?.d1_databases?.length !== 0) {
     throw new Error('Missing deployment target or isolated preview configuration.');
@@ -17,7 +20,7 @@ export function deploy({config, execute, dryRun = false}) {
   if (!/^[a-f0-9]{40}$/.test(revision)) throw new Error('Cannot identify the source revision.');
   console.log(`Target: ${config.name}; account: ${config.account_id}; production branch: main; revision: ${revision}`);
   if (dryRun) {
-    console.log('Plan: verify, check existing resources, apply pending D1 migrations, upload dist, verify public URLs. No network or writes performed.');
+    console.log('Plan: verify, check existing resources, apply pending D1 migrations, upload dist, verify public URLs, deploy the scheduled publisher. No network or writes performed.');
     return;
   }
   run('pnpm', ['check']);
@@ -26,13 +29,18 @@ export function deploy({config, execute, dryRun = false}) {
     throw new Error('Existing Pages project not found. Check Cloudflare login/account; no project was created.');
   }
   run('pnpm', ['exec', 'wrangler', 'd1', 'info', 'VISITORS']);
+  const databases = JSON.parse(run('pnpm', ['exec', 'wrangler', 'd1', 'list', '--json'], true));
+  const database = dailyId(config, databases);
   if (run('git', ['status', '--porcelain'], true).trim() || run('git', ['rev-parse', 'HEAD'], true).trim() !== revision) {
     throw new Error('Source changed during verification; retry from a clean checkout.');
   }
+  run('pnpm', ['exec', 'node', 'scripts/daily-config.mjs', database]);
   run('pnpm', ['exec', 'wrangler', 'd1', 'migrations', 'apply', 'VISITORS', '--remote']);
-  run('pnpm', ['exec', 'wrangler', 'pages', 'deploy', 'dist', '--project-name', config.name,
+  run('pnpm', ['exec', 'wrangler', 'd1', 'migrations', 'apply', 'AI_DAILY', '--remote', '--config', releaseDir+'/publisher.jsonc']);
+  run('pnpm', ['exec', 'wrangler', 'pages', 'deploy', '../../dist', '--cwd', releaseDir, '--project-name', config.name,
     '--branch', 'main', '--commit-hash', revision, '--commit-dirty=false']);
   run('pnpm', ['smoke']);
+  run('pnpm', ['exec', 'wrangler', 'deploy', '--config', releaseDir+'/publisher.jsonc']);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {

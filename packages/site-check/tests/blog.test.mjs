@@ -50,12 +50,12 @@ async function measureList(browser, server, url, viewport, oneLineSummaryAt = -1
       ({ long, short, oneLineSummaryAt }) => {
         const entries = [...document.querySelectorAll('.ap-home-post')]
         entries.forEach((entry, index) => {
-          entry.querySelector('h2').textContent = long
+          entry.querySelector('h3').textContent = long
           entry.querySelector('p').textContent = index === oneLineSummaryAt ? short : long
         })
         const linesOf = (element) => Math.round(element.getBoundingClientRect().height / parseFloat(getComputedStyle(element).lineHeight))
         return {
-          lines: entries.map((entry) => ({ title: linesOf(entry.querySelector('h2')), summary: linesOf(entry.querySelector('p')) })),
+          lines: entries.map((entry) => ({ title: linesOf(entry.querySelector('h3')), summary: linesOf(entry.querySelector('p')) })),
           bottom: document.querySelector('.ap-home-blog-all').getBoundingClientRect().bottom,
         }
       },

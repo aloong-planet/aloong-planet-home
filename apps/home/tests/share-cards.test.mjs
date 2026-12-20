@@ -28,3 +28,25 @@ for (const [file, address, title, description] of [
 test("the site's share image is a PNG of the size a large card shows (share-cards::REQ-004)", async () => {
   assert.deepEqual(pngHeader(await readFile(new URL('../assets/share-card.png', import.meta.url))), {png: true, width: 1200, height: 630});
 });
+
+import {sampleIssue} from './helpers/ai-daily.mjs';
+import {issuePage,archivePage} from '../daily/render.ts';
+
+test('the daily archive and article identify the pages that a shared link opens',()=>{
+  const item=sampleIssue();
+  for (const [page,type] of [[issuePage(item),'article'],[archivePage([item]),'website']]) {
+    const doc=new JSDOM(page).window.document;
+    const prop=key=>doc.querySelector('meta[property="'+key+'"]').content;
+    assert.equal(prop('og:type'),type);
+    assert.equal(prop('og:site_name'),'Aloong Planet');
+    assert.equal(prop('og:title'),doc.title);
+    assert.equal(prop('og:description'),doc.querySelector('meta[name=description]').content);
+    assert.equal(prop('og:image'),'https://aloongplanet.com/assets/share-card.png');
+    assert.equal(prop('og:url'),doc.querySelector('link[rel=canonical]').href);
+    assert.equal(doc.querySelector('meta[name="twitter:card"]').content,'summary_large_image');
+    if (type==='article') {
+      assert.equal(prop('article:published_time'),'2026-02-08T00:09:03.000Z');
+      assert.equal(prop('article:modified_time'),'2026-02-08T04:00:00.000Z');
+    }
+  }
+});

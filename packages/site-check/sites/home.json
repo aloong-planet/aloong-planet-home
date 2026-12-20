@@ -1,5 +1,8 @@
 {
   "origin": "https://aloongplanet.com",
+  "linkExceptions": [
+    { "path": "/ai-daily", "reason": "Pages renders the archive from D1. The browser suite opens the compiled Worker." }
+  ],
   "fixtures": [
     { "path": "/api/visitor", "json": { "total": 9007199254740991 } }
   ]

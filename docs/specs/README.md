@@ -1,12 +1,15 @@
 # Specs
 
-Each spec is the current requirement picture for one feature, for people changing that part of the site. A spec states the feature's user-visible behavior, describes the implementation as it stands, and is rewritten in place; its history is in Git.
+Each spec describes one feature as it works today. Update it in place and keep this index in sync. Git preserves the history.
+
+Record what readers can observe, including boundaries and failures, along with the external contracts, calculations and stored formats needed to reproduce that behavior. Mark agreed behavior that awaits implementation with a verifiable `Pending:` condition. Define each rule once and link to its identifier elsewhere. Cite architecture decisions by ADR number. Keep implementation details, test plans, measurements and temporary work records out of these descriptions.
 
 | Spec | In one line |
 |---|---|
-| [Homepage](homepage.md) | Where the portrait, the dog and the introduction sit on the first screen, in a wide and a narrow window. |
-| [Link previews](share-cards.md) | The preview metadata and share image the homepage, the Blog page and each post publish for services that display a shared link. |
-| [Search discovery](home-search.md) | The personal site's sitemap and its discovery through robots.txt, the site name, post data, page titles and icon it gives search engines, and the Blog's search metadata. |
+| [Homepage](homepage.md) | How the portrait, introduction, AI Daily and recent posts fit together on wide and narrow screens. |
+| [Link previews](share-cards.md) | The preview metadata and share image the homepage, AI Daily, the Blog page and each post publish for services that display a shared link. |
+| [Search discovery](home-search.md) | The personal site's sitemaps and their discovery through robots.txt, the site name, titles and icons, and search metadata for the Blog, posts and AI Daily. |
+| [AI Daily](ai-daily.md) | Automatic news selection, publication, homepage digest, archive and Chinese issues. |
 | [Blog](blog.md) | Posts, the Blog page, and recent posts on the homepage. |
 | [Site-wide anonymous visitor total](visitor-counter.md) | Deduplicated visitors across pages and a homepage total that updates automatically. |
 | [Not-found page](not-found.md) | What an address the site does not have shows, and its status. |

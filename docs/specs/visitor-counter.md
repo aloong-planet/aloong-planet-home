@@ -9,8 +9,8 @@ Count anonymous browsers across the site and show the shared visitor total on th
 ## Functional Requirements
 
 ### visitor-counter::REQ-001 Registration and display
-- visitor-counter::REQ-001/AC-01: With scripting enabled, opening the homepage, the Blog page or any published post registers a browser that accepts the identity cookie, including on its first visit to the site.
-- visitor-counter::REQ-001/AC-02: The visitor line below the homepage introduction displays “本站累计访客 N 人” on the Chinese homepage, and "N visitors so far" on the English homepage, "1 visitor so far" when N is 1. N is written in the browser's own number format, whatever the page's language. N is the number of visitor records when the API reads the total, including those whose cookies have expired. The Blog page and post pages have no visible counter.
+- visitor-counter::REQ-001/AC-01: With scripting enabled, opening the homepage, the Blog page, the AI Daily archive, an issue or any published post registers a browser that accepts the identity cookie, including on its first visit to the site.
+- visitor-counter::REQ-001/AC-02: The visitor line below the homepage introduction displays “本站累计访客 N 人” on the Chinese homepage, and "N visitors so far" on the English homepage, "1 visitor so far" when N is 1. N is written in the browser's own number format, whatever the page's language. N is the number of visitor records when the API reads the total, including those whose cookies have expired. The Blog page, AI Daily and post pages have no visible counter.
 
 ### visitor-counter::REQ-002 Returning visit (direct acceptance)
 Refreshes, later visits, navigation between counted pages and new tabs with the same cookie do not add another visitor record. On arrival, the homepage displays the total from registration under visitor-counter::REQ-001/AC-02.
@@ -32,7 +32,7 @@ Unavailable storage, blocked cookies, invalid totals or a timeout leave the home
 ### visitor-counter::REQ-007 Automatic refresh
 - visitor-counter::REQ-007/AC-01: While the homepage is visible, it schedules the next update 30 seconds after the preceding attempt finishes. An update reads the total once registration succeeds. Until then, it retries registration.
 - visitor-counter::REQ-007/AC-02: Hiding or leaving the homepage suspends updates. When it becomes visible again or is restored from browser history while visible, it requests an immediate update and resumes the schedule in visitor-counter::REQ-007/AC-01.
-- visitor-counter::REQ-007/AC-03: Update requests run one at a time. An aborted response never supplies a displayed total. The Blog page and post pages do not poll.
+- visitor-counter::REQ-007/AC-03: Update requests run one at a time. An aborted response never supplies a displayed total. The Blog page, AI Daily and post pages do not poll.
 
 ### visitor-counter::REQ-008 Existing data (direct acceptance)
 All existing records remain valid and contribute to the total. The counter preserves their identifiers, ordinals and first-visit timestamps. Historical visits that were never recorded cannot be reconstructed.
@@ -40,7 +40,7 @@ All existing records remain valid and contribute to the total. The counter prese
 ## Constraints
 
 ### visitor-counter::CON-001 Free plan (direct acceptance)
-The counter runs on the free plan of Cloudflare Pages Functions and D1. Only `/api/visitor` invokes the function. Pages and assets are served statically.
+The counter runs on the free plan of Cloudflare Pages Functions and D1. Only `/api/visitor` invokes the counter function. Pages and assets outside [ai-daily::CON-001/AC-01](ai-daily.md) are served statically.
 
 ### visitor-counter::CON-002 Minimal data (direct acceptance)
 Persist only a random identifier, ordinal and first-visit timestamp. Do not persist IP addresses, fingerprints, user agents or per-visit logs.

@@ -32,6 +32,21 @@ do {
         assert.equal(response.status,200,`${origin}${path} answered ${response.status}`);
         assert.ok((await response.text()).includes(contains),`${origin}${path} is missing ${contains}`);
       }
+      const archive=await request(origin+'/ai-daily');
+      assert.equal(archive.status,200,`${origin}/ai-daily answered ${archive.status}`);
+      assert.match(await archive.text(),/class="ap-daily-archive"/);
+      const dailyMap=await request(origin+'/sitemap-ai-daily.xml');
+      assert.equal(dailyMap.status,200,`${origin}/sitemap-ai-daily.xml answered ${dailyMap.status}`);
+      const xml=await dailyMap.text();
+      assert.match(xml,/<urlset /);
+      const latest=xml.match(/<loc>https:\/\/aloongplanet\.com(\/ai-daily\/\d{4}-\d\d-\d\d)<\/loc>/)?.[1];
+      if (latest) {
+        const issue=await request(origin+latest);
+        assert.equal(issue.status,200,`${origin}${latest} answered ${issue.status}`);
+        const html=await issue.text();
+        assert.match(html,/<article id="story-1">/);
+        assert.match(html,/"@type":"Article"/);
+      }
       const blogFile=await request(origin+'/blog.html');
       assert.equal(blogFile.status,200,`${origin}/blog.html answered ${blogFile.status}`);
       await blogFile.body?.cancel();

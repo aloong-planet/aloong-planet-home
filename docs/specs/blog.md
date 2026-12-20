@@ -6,21 +6,21 @@
 Aloong wants to publish long, figure-heavy explainers, starting with an analysis of DeepSeek's Super-agent article, show recent writing on the homepage, list every post on a Blog page that reads differently from the homepage's text list, and have every later post look the same without restyling each one. Within a post, text, tables and figures should read at one width, and a wide figure's detail should be readable without scrolling it sideways in the page.
 
 ## Solution
-Publish posts as HTML bodies listed in one manifest. Each post also brings a cover image. The build turns them into static post pages with a shared layout and table of contents, the full list on the Blog page as covers with the newest post leading, and the newest entries in the homepage's first screen. The build refuses a post that has no cover, or that would bring its own fonts or global styles. Inside a post everything shares one width; every figure fills it and opens in a larger view for its detail; and each post ends with the posts published just before and after it.
+Publish posts as HTML bodies listed in one manifest. Each post also brings a cover image. The build turns them into static post pages with a shared layout and table of contents, the full list on the Blog page as covers with the newest post leading, and the newest entries on the homepage. The build refuses a post that has no cover, or that would bring its own fonts or global styles. Inside a post everything shares one width; every figure fills it and opens in a larger view for its detail; and each post ends with the posts published just before and after it.
 
 ## User Stories
 
 ### blog::US-001 Find recent posts on the homepage
 
-As a visitor landing on the homepage, I see recent writing beside the portrait and can open it, so I find out what Aloong writes about without leaving the first screen.
+As a visitor landing on the homepage, I can open recent writing to learn what Aloong writes about.
 
 - blog::US-001/AC-01: On a window wider than 700px, the area left of the portrait group shows a text list of posts with no visible list title. Each entry shows the date, a title of at most two lines, and a summary of at most two lines; overflow ends in an ellipsis.
 - blog::US-001/AC-02: Activating anywhere on an entry opens that post. Hovering an entry underlines its title.
-- blog::US-001/AC-03: "全部文章" beneath the list, "All posts" on the English homepage, opens the Blog page.
+- blog::US-001/AC-03: "全部文章", or "All posts" in English, opens the Blog page. It sits below the list above 700px and beside the Blog heading at narrower widths.
 - blog::US-001/AC-04: The list shows the newest 4 posts. With fewer than 4 published it shows all of them.
-- blog::US-001/AC-05: The list is at most 440px wide and has equal space to the window's left edge and to the dog; each space is at least 32px, and the list narrows rather than giving up that space.
-- blog::US-001/AC-06: The list is vertically centered between the navigation bar and the bottom of the visible first screen, except that it starts at least 24px below the navigation bar: a list too tall to be centered with 24px above it starts 24px below the bar, and the part of it that does not fit above the fold continues past it.
-- blog::US-001/AC-07: On a window 700px wide or narrower, the list follows the portrait group and comes before Apps, at the full content width.
+- blog::US-001/AC-05: Above 700px the list is at most 440px wide and has equal space to the window's left edge and to the dog; each space is at least 32px, and the list narrows rather than giving up that space.
+- blog::US-001/AC-06: Above 700px the list is vertically centered between the navigation bar and the bottom of the visible first screen, except that it starts at least 24px below the navigation bar: a list too tall to be centered with 24px above it starts 24px below the bar, and the part of it that does not fit above the fold continues past it.
+- blog::US-001/AC-07: On a window 700px wide or narrower, the full-width list has a Blog heading and takes the position specified in [homepage::REQ-001/AC-02](homepage.md).
 
 ### blog::US-002 Browse all posts
 
@@ -129,13 +129,13 @@ Every blog page follows [visitor-counter::CON-001](visitor-counter.md) for deliv
 ## Failure modes and boundaries
 
 Homepage list:
-- One published post: the single entry and "全部文章" are centered, and the first entry moves up as posts are added (blog::US-001/AC-04, AC-06).
+- One published post above 700px: the single entry and "全部文章" are centered, and the first entry moves up as posts are added (blog::US-001/AC-04, AC-06).
 - More than 4 published: the older ones leave the homepage and remain on the Blog page (blog::US-001/AC-04, blog::US-002/AC-01).
 - Over-long title or summary: cut to two lines with an ellipsis on the homepage, shown in full on the Blog page (blog::US-001/AC-01, blog::US-002/AC-01).
 - A short window where the first screen is shorter than the 720px hero: the list centers in what is visible, not in the hero (blog::US-001/AC-06).
 - A window taller than the 950px hero: the list centers in the hero and stays level with the portrait group (blog::US-001/AC-06).
 - The narrowest two-column window: the list never covers the dog's hit area, the portrait, or the introduction (blog::US-001/AC-05).
-- Keyboard: each entry is one focusable link with a visible focus ring, and the visible heading order stays h1 then h2.
+- Keyboard: each entry is one focusable link with a visible focus ring, and post titles are level-three headings under the level-two Blog heading.
 
 Blog page:
 - One published post: the lead shows alone, with no cards below it (blog::US-002/AC-04).
@@ -186,7 +186,7 @@ Homepage footer:
 
 ## Implementation Decisions
 
-- A build step reads the manifest and post files, validates them, writes one static page per post, and fills marked slots in the homepage and Blog templates. Rendering at build time keeps pages static and readable without scripting.
+- For the delivered HTML, see blog::REQ-002/AC-03.
 - Post pages load the site stylesheet, then a shared article stylesheet and a shared article script that only post pages use, then the post's own files if it has them. Site-wide smooth scrolling is overridden in the shared article stylesheet, because the browser gives no control over its duration.
 - The shared article stylesheet holds the one width, the type scale, the article's green tokens, and the quote and code-block styles that posts used to carry themselves. It makes every drawing in a figure fill its width, overriding any minimum width a post sets on one, so no figure is sized or drawn specially for its post.
 - The shared article script also adds the larger view: it copies a figure's drawing area as it looks when opened, sizes the copy to the window within the floor, and adds each figure's button. The button's icon is Lucide's maximize-2, kept in the script as inline SVG, because the site has no icon module.

@@ -126,10 +126,10 @@ for (const [lang, page, destination] of SWITCH) {
   });
 }
 
-const SCRIPTS = ['public/navigation.js', 'public/visitor.js', 'public/article.js', 'assets/golden-interaction.js'];
+const SCRIPTS = ['daily/render.ts', 'public/daily.js', 'public/html.js', 'public/navigation.js', 'public/visitor.js', 'public/article.js', 'assets/golden-interaction.js'];
 const readScript = script => readFile(new URL(`../${script}`, import.meta.url), 'utf8');
 
-test('the scripts the pages load hold no interface copy of their own: no Chinese character in any of them', async () => {
+test('page scripts and the daily renderer hold no interface copy of their own: no Chinese character in any of them', async () => {
   for (const script of SCRIPTS) assert.doesNotMatch(await readScript(script), /\p{Script=Han}/u, script);
 });
 
@@ -140,7 +140,7 @@ test('the scripts the pages load hold no interface copy of their own: no Chinese
 // as copy, and a scan for it would need a long list of the identifiers these scripts hold. So a single English word written into one of
 // them for the visitor to read would show on the Chinese pages as well as the English ones, and pass here. When such a word first has to
 // be shown, it goes into the dictionary (ui.js), or a scan for it is added then.
-test('the scripts the pages load hold no English sentence of their own', async () => {
+test('page scripts and the daily renderer hold no English sentence of their own', async () => {
   let literals = 0;
   for (const script of SCRIPTS) {
     const code = (await readScript(script))

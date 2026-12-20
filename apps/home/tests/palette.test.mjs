@@ -33,7 +33,8 @@ const PAIRS = {
     ['--ink', ['--paper', '--card', '--tag'], AT_LEAST],
     ['--muted', ['--paper', '--card', '--tag'], AT_LEAST],
     // The focus ring is not text; it is held to the text minimum all the same.
-    ['--accent', ['--paper', '--card', '--tag'], AT_LEAST],
+    ['--accent', ['--paper', '--card', '--tag', '--daily-wash'], AT_LEAST],
+    ['--daily-copy', ['--paper', '--daily-wash'], AT_LEAST],
     // The primary button writes in the page's colour on the ink.
     ['--paper', ['--ink'], AT_LEAST],
   ],

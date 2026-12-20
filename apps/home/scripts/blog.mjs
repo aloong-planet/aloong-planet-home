@@ -253,11 +253,11 @@ ${markExternalLinks(body)}
 // A list shows the post's title and summary in the page's language; the post itself is in Chinese only, so an entry on an English page says which language it opens in.
 const postText = (post, lang) => lang === 'zh' ? post : post.en;
 const hrefLanguage = lang => lang === 'zh' ? '' : ` hreflang="${POST_LANGUAGE}"`;
-const homeEntry = (post, lang) => `<li><a class="ap-home-post" href="/blog/${post.slug}"${hrefLanguage(lang)}>${timeTag(post.date, lang)}<h2>${escapeHtml(postText(post, lang).title)}</h2><p>${escapeHtml(postText(post, lang).summary)}</p></a></li>`;
+const homeEntry = (post, lang) => `<li><a class="ap-home-post" href="/blog/${post.slug}"${hrefLanguage(lang)}>${timeTag(post.date, lang)}<h3>${escapeHtml(postText(post, lang).title)}</h3><p>${escapeHtml(postText(post, lang).summary)}</p></a></li>`;
 /** A Blog card. The newest post leads; the covers below it load lazily. A cover carries no text alternative, since the title beside it names the post. */
 const listEntry = (lang) => (post, index) => `<article${index === 0 ? ' class="ap-post-lead"' : ''}><a class="ap-post-card" href="/blog/${post.slug}"${hrefLanguage(lang)}><div class="ap-post-cover"><img src="/blog/${post.slug}.webp" alt=""${index === 0 ? '' : ' loading="lazy"'}></div><div class="ap-post-text">${timeTag(post.date, lang)}<h2>${escapeHtml(postText(post, lang).title)}</h2><p>${escapeHtml(postText(post, lang).summary)}</p></div></a></article>`;
 const renderList = (posts, lang) => `<div class="ap-post-list">${posts.map(listEntry(lang)).join('')}</div>`;
-const renderHome = (posts, lang) => `<section class="ap-home-blog" aria-label="${escapeHtml(ui[lang].blog.latest)}"><div class="ap-home-blog-inner"><ol class="ap-home-posts">${posts.slice(0, HOME_POSTS).map(post => homeEntry(post, lang)).join('')}</ol><a class="ap-link ap-home-blog-all" href="${LANGUAGES[lang].blog}">${escapeHtml(ui[lang].blog.allPosts)}</a></div></section>`;
+const renderHome = (posts, lang) => `<section class="ap-home-blog" aria-label="${escapeHtml(ui[lang].blog.latest)}"><div class="ap-home-blog-inner"><h2 class="ap-daily-blog-label ap-section-title">${escapeHtml(ui[lang].blog.section)}</h2><ol class="ap-home-posts">${posts.slice(0, HOME_POSTS).map(post => homeEntry(post, lang)).join('')}</ol><a class="ap-link ap-home-blog-all" href="${LANGUAGES[lang].blog}">${escapeHtml(ui[lang].blog.allPosts)}</a></div></section>`;
 
 async function fillSlot(path, slot, html) {
   const template = await readFile(path, 'utf8');
@@ -334,5 +334,5 @@ export async function buildBlog({contentDir, outDir}) {
     '</urlset>',
     '',
   ].join('\n'));
-  await writeFile(join(outDir, 'robots.txt'), `Sitemap: ${ORIGIN}/sitemap.xml\n`);
+  await writeFile(join(outDir, 'robots.txt'), `Sitemap: ${ORIGIN}/sitemap.xml\nSitemap: ${ORIGIN}/sitemap-ai-daily.xml\n`);
 }
