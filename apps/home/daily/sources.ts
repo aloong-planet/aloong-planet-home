@@ -31,14 +31,14 @@ function syndication(input:string, emit:(r:Report)=>void) {
     published:'published',updated:'updated',description:'excerpt',summary:'excerpt',content:'excerpt'};
   let record:Report|undefined;
   let depth=0, field:keyof Report|undefined;
-  let root='', level=0, channel=false, entries=0;
+  let root='', level=0, seenChannel=false, inChannel=false, entries=0;
   parser.on('doctype',()=>{throw new Error('Unsupported feed declaration')});
   parser.on('opentag',({name,attributes})=>{
     level++;
     if (level===1) root=name;
-    if (level===2 && root==='rss' && name==='channel') channel=true;
+    if (level===2 && root==='rss' && name==='channel') seenChannel=inChannel=true;
     if (!record) {
-      if ((channel && level===3 && name==='item') || (root==='feed' && level===2 && name==='entry')) {
+      if ((inChannel && level===3 && name==='item') || (root==='feed' && level===2 && name==='entry')) {
         entries++;
         record={title:'', link:'', excerpt:'', published:''};
         depth=1;
@@ -54,18 +54,19 @@ function syndication(input:string, emit:(r:Report)=>void) {
     if (field==='excerpt' && record.excerpt) field=undefined;
   });
   const take=(s:string)=>{
-    if (record && field) record[field]=((record[field]||'')+s).slice(0,6000);
+    if (record && field) record[field]=((record[field]||'')+s).slice(0,6000).replace(/[\uD800-\uDBFF]$/,'');
   };
   parser.on('text',take);
   parser.on('cdata',take);
   parser.on('closetag',()=>{
+    if (level===2) inChannel=false;
     level--;
     if (!record) return;
     if (--depth===1) field=undefined;
     if (depth===0) { emit(record); record=undefined; }
   });
   parser.write(input).close();
-  return (channel || root==='feed') && entries===0;
+  return (seenChannel || root==='feed') && entries===0;
 }
 
 export function parseFeed(source:Source,input:string,window:Window) {

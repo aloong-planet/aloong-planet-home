@@ -53,3 +53,14 @@ test('a failed, oversized or redirected source is isolated from usable reporting
   assert.deepEqual(results.candidates.map(i=>i.url),['https://openai.com/index/usable']);
   assert.deepEqual(results.outcomes,{'OpenAI':1,'Google AI':'failed','Anthropic':0,'TechCrunch AI':'failed','The Verge AI':'failed','Simon Willison':'failed'});
 });
+
+test('an XML field cannot end with half a character at the input limit',()=>{
+  const item=spaces=>rss('<item><title>新模型'+' '.repeat(spaces)+'𠮷</title><link>https://openai.com/index/demo</link><pubDate>2025-12-31</pubDate></item>');
+  assert.equal(parseFeed('OpenAI',item(5996),window)[0].title,'新模型');
+  assert.equal(parseFeed('OpenAI',item(5995),window)[0].title,'新模型 𠮷');
+});
+
+test('items outside a closed or unopened RSS channel cannot become candidates',()=>{
+  const sibling='<other>'+report('2025-12-31','unrelated')+'</other>';
+  assert.deepEqual(parseFeed('OpenAI','<rss>'+sibling+'<channel/>'+sibling+'</rss>',window),[]);
+});

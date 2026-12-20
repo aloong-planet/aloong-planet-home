@@ -156,3 +156,33 @@ test('only explicit public reader paths and the visitor endpoint run Pages code'
   assert.deepEqual(routes.include.sort(),['/','/ai-daily','/ai-daily.html','/ai-daily/*','/api/visitor','/en/','/sitemap-ai-daily.xml']);
   assert.deepEqual(routes.exclude,[]);
 });
+
+test('the sitemap excludes unreadable data even when a JSON boolean compares equal to a number in SQLite',async t=>{
+  const {cloud,db}=await localCloud();
+  t.after(()=>cloud.dispose());
+  await publish(...job(db,'2026-06-02'));
+  for(const change of [
+    "body=json_set(body,'$.version',json('true'))",
+    "body=json_set(body,'$.version',1),modified='2026-06-01T00:00:00.000Z'"
+  ]) {
+    await db.prepare('UPDATE editions SET '+change).run();
+    const result=await get(db,'/sitemap-ai-daily.xml');
+    assert.equal(result.status,503);
+    assert.equal(result.headers.get('x-robots-tag'),'noindex');
+  }
+});
+
+test('the archive pairs the next two headlines in reading order with their own sources',async t=>{
+  const {cloud,db}=await localCloud();
+  t.after(()=>cloud.dispose());
+  await publish(...job(db,'2026-05-02',4));
+  const {body}=await latest(db);
+  const [second,third]=body.groups[1].stories;
+  Object.assign(second,{source:'Google AI',url:'https://blog.google/ai/tools'});
+  Object.assign(third,{source:'Anthropic',url:'https://www.anthropic.com/news/models'});
+  await release(db,'2026-06-03',body,new Date('2026-06-03T00:04:00Z'));
+  const archive=await page(db,'/ai-daily');
+  const row=archive.querySelector('.ap-daily-row');
+  assert.deepEqual([...row.querySelectorAll('.ap-daily-picks > div')].map(e=>e.textContent),
+    ['Google AI模型工具1','Anthropic模型工具2']);
+});

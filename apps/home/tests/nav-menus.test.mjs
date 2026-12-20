@@ -110,6 +110,7 @@ const BRAND_ADDRESSES = {zh: '/', en: '/en/'};
 for (const lang of LANGUAGES) {
   test(`the ${lang} top navigation reads Apps, Agents, Blog, AI Daily, About with the Chinese digest (nav-menus::REQ-001, site-languages::REQ-005)`, () => {
     assert.deepEqual(tabs(markup(lang)), TABS[lang]);
+    assert.match(markup(lang),/<a\b(?=[^>]*href="\/ai-daily")(?=[^>]*hreflang="zh-CN")[^>]*>/);
     assert.equal(markup(lang).match(/<a class="ap-brand" href="([^"]*)"/)[1], BRAND_ADDRESSES[lang]);
   });
 

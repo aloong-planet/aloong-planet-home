@@ -29,12 +29,9 @@ export async function archive(db:D1Database) {
   return results.map(decode);
 }
 export async function inventory(db:D1Database) {
-  const {results}=await db.prepare(`SELECT day,modified,json_extract(body,'$.version') AS version
-    FROM current_editions ORDER BY day DESC`).all<Pick<Row,'day'|'modified'> & {version:unknown}>();
-  return results.map(({day,modified,version})=>{
-    if (version!==1 || !validDay(day) || new Date(modified).toISOString()!==modified) throw Error('Invalid inventory');
-    return {day,modified};
-  });
+  // Validate exactly the data a reader would receive, including JSON types and timestamp order.
+  const items=await archive(db);
+  return items.map(({day,modified})=>({day,modified}));
 }
 export async function recent(db:D1Database,day:string) {
   const {results}=await db.prepare(`SELECT * FROM current_editions WHERE day<?1 ORDER BY day DESC LIMIT 7`)
