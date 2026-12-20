@@ -1,0 +1,116 @@
+<!doctype html>
+<!-- prototype-archive.md -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>AI 日报 · 全部期数</title>
+<script src="../manifest.js"></script>
+<script src="../app-identity.js"></script>
+<script src="../dimensions.js"></script>
+<script src="../demo-dimensions.js" data-follow="mode"></script>
+<link rel="stylesheet" href="../_shared/ai-daily.css">
+<style>
+.aidp-archive {width:min(100% - 64px,1060px);margin:0 auto;padding:18px 0 64px}
+.aidp-archive-head {display:flex;align-items:center;gap:18px;border-bottom:1px solid var(--aidp-ink);padding-bottom:12px}
+.aidp-archive-head h1 {font-size:clamp(34px,3.2vw,42px);font-weight:600;line-height:1.2;letter-spacing:-.045em}
+.aidp-archive-orbit {width:102px;margin-left:auto}
+.aidp-archive-orbit svg {width:100%;display:block}
+.aidp-archive-shelf {display:flex;align-items:center;gap:12px;line-height:1.45;font-size:13px;color:var(--aidp-muted);font-variant-numeric:tabular-nums}
+.aidp-archive-shelf h2 {font-size:14px;font-weight:400;border-left:1px solid var(--aidp-line);padding-left:18px}
+.aidp-issue-row {display:grid;grid-template-columns:86px minmax(0,1fr) auto;gap:18px;padding:20px 0 21px;align-items:start}
+.aidp-history li + li {border-top:1px solid var(--aidp-line)}
+.aidp-date {display:flex;align-items:baseline;gap:8px}
+.aidp-date strong {display:block;font-weight:500;font-size:32px;letter-spacing:-.055em;line-height:1.03;font-variant-numeric:tabular-nums}
+.aidp-date span {font-size:12px;color:var(--aidp-muted)}
+.aidp-issue-row h3 {font-size:21px;font-weight:550;letter-spacing:-.02em;line-height:1.42;margin-bottom:6px;text-wrap:pretty}
+.aidp-issue-row p {font-size:14px;line-height:1.7;color:var(--aidp-muted);text-wrap:pretty}
+.aidp-issue-row .aidp-meta {font-size:12px;gap:11px;margin-top:9px}
+.aidp-issue-row .aidp-link {margin-top:4px;font-size:12px;white-space:nowrap}
+.aidp-issue-row:hover h3 {text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}
+.aidp-issue-row:hover .aidp-link {color:var(--aidp-blue)}
+.aidp-history > li:first-child .aidp-date strong {color:var(--aidp-blue)}
+.aidp-issue-lines {margin-top:10px;display:grid;gap:4px}
+.aidp-issue-lines > div {display:grid;grid-template-columns:96px 1fr;gap:10px;align-items:baseline;font-size:14px;line-height:1.55;color:var(--aidp-soft)}
+.aidp-issue-lines span {font-size:12px;color:var(--aidp-muted)}
+.aidp-archive .aidp-bottom {padding-top:14px}
+@media(max-width:950px) {
+  .aidp-issue-row {grid-template-columns:58px minmax(0,1fr);gap:14px}
+  .aidp-issue-row .aidp-link {display:none}
+  .aidp-issue-row h3 {font-size:20px}
+  .aidp-date {display:grid;justify-items:start;gap:3px}
+}
+@media(max-width:700px) {
+  .aidp-archive {width:calc(100% - 40px);padding:10px 0 96px}
+  .aidp-archive-head {padding-bottom:11px;gap:12px}
+  .aidp-archive-head h1 {font-size:30px;letter-spacing:-.04em}
+  .aidp-archive-orbit {width:68px}
+  .aidp-archive-shelf {gap:8px;font-size:11.5px}
+  .aidp-archive-shelf h2 {font-size:12px;padding-left:12px}
+  .aidp-issue-row {grid-template-columns:36px minmax(0,1fr);gap:10px;padding:16px 0}
+  .aidp-date {gap:3px}
+  .aidp-date strong {font-size:27px}
+  .aidp-issue-row h3 {font-size:18px;margin-bottom:5px}
+  .aidp-issue-row p {font-size:13.5px;line-height:1.65}
+  .aidp-issue-row .aidp-meta {gap:9px;margin-top:8px}
+  .aidp-issue-lines {margin-top:8px;gap:5px}
+  .aidp-issue-lines > div {display:block;font-size:13px;line-height:1.55;padding-left:10px;border-left:2px solid var(--aidp-rule);text-wrap:balance}
+  .aidp-issue-lines span {display:none}
+}
+@media(max-width:375px) {
+  .aidp-archive-orbit {width:46px}
+  .aidp-archive-head {gap:8px}
+  .aidp-archive-head h1 {font-size:27px}
+  .aidp-archive-shelf h2 {padding-left:8px}
+  .aidp-issue-row {grid-template-columns:31px minmax(0,1fr);gap:8px}
+  .aidp-issue-row h3 {font-size:17px}
+}
+</style>
+</head>
+<body>
+<div class="aidp-site" data-page="archive" data-shared-block="ai-daily"></div>
+<script src="../_shared/ai-daily-copy.js"></script>
+<script src="../_shared/ai-daily-issues.js"></script>
+<script src="../_shared/ai-daily-art.js"></script>
+<script src="../_shared/ai-daily.js"></script>
+<script>
+const {route,flat,esc}=AIDaily;
+const archiveCopy={
+  zh:{month:'2026 年 12 月',date:['周日','周六'],monthly:n=>'共 '+n+' 期'},
+  en:{month:'December 2026',date:['Sunday','Saturday'],monthly:n=>n+' issues'}
+};
+AIDaily.start(({lang,copy:{daily:d}})=>{
+  const t=archiveCopy[lang];
+  const issueRows=AIDailyIssues.map((issue,i)=>{
+    const day=issue.day.slice(-2),link=route('edition',{day});
+    const meta=`<div class="aidp-meta"><b>${d.issue(issue.n)}</b><span>${d.count(flat(issue).length)}</span>${i===0?`<b>${d.latest}</b>`:''}</div>`;
+    const body=`<h3>${AIDaily.headline(issue.title)}</h3><p>${esc(issue.summary)}</p>`;
+    const news=flat(issue);
+    const picks=(issue.n===2?[news[1],news[4]]:[news[1],news[3]]);
+    const lines=`<div class="aidp-issue-lines">${picks.map(story=>`<div><span>${esc(story.source)}</span>${esc(story.headline)}</div>`).join('')}</div>`;
+    const action=`<span class="aidp-link">${d.full}</span>`;
+    return `<li><a class="aidp-issue-row" ${link}>
+      <time class="aidp-date" datetime="${issue.day}"><strong>${day}</strong><span>${t.date[i]}</span></time>
+      <div>${body}${lines}${meta}</div>${action}</a></li>`;
+  }).join('');
+  return `<main class="aidp-archive">
+    <header class="aidp-archive-head"><h1>${d.name}.</h1>
+      <div class="aidp-archive-shelf"><h2>${t.month}</h2><span>${t.monthly(AIDailyIssues.length)}</span></div>
+      <div data-shared-block="ai-daily-art" class="aidp-archive-orbit">${AIDailyArt.orbit()}</div></header>
+    <ol class="aidp-history">${issueRows}</ol>
+    <footer class="aidp-bottom"><a class="aidp-link" ${route('home')}>${d.home}</a><span>${d.generated}</span></footer>
+  </main>`;
+});
+</script>
+<script>
+  // Cross-prototype navigation: inside the gallery ask the parent page to switch; when opened alone, go to the file directly
+  document.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-goto]');
+    if (!el) return;
+    if (window.parent !== window) parent.postMessage({ type: 'proto-nav', target: el.dataset.goto }, '*');
+    else if (el.dataset.gotoHref) location.href = el.dataset.gotoHref;
+  });
+</script>
+</body>
+</html>

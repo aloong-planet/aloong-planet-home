@@ -1,0 +1,147 @@
+<!doctype html>
+<!-- prototype-edition.md -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>AI 日报 · 本期全文</title>
+<script src="../manifest.js"></script>
+<script src="../app-identity.js"></script>
+<script src="../dimensions.js"></script>
+<script src="../demo-dimensions.js" data-follow="mode"></script>
+<link rel="stylesheet" href="../_shared/ai-daily.css">
+<style>
+.aidp-edition {max-width:1144px;margin:0 auto;padding:26px 40px 88px;display:grid;grid-template-columns:186px minmax(0,760px);gap:20px 46px}
+.aidp-leadin {grid-row:1;grid-column:2}
+.aidp-edition .aidp-meta {font-size:13px;gap:4px 15px}
+.aidp-edition .aidp-meta a {color:var(--aidp-blue);font-weight:600}
+.aidp-edition .aidp-meta a:hover {text-decoration:underline;text-underline-offset:4px}
+.aidp-leadin h1 {font-size:clamp(28px,2.6vw,38px);line-height:1.34;letter-spacing:-.035em;font-weight:600;text-wrap:balance;margin:11px 0}
+.aidp-deck {font-size:17px;line-height:1.87;color:var(--aidp-soft);text-wrap:pretty}
+.aidp-byline {display:flex;flex-wrap:wrap;gap:4px 16px;font-size:12px;color:var(--aidp-muted);margin-top:11px}
+.aidp-contents {grid-column:1;grid-row:1/3;position:sticky;top:calc(var(--aidp-bar) + 26px);align-self:start;max-height:calc(100svh - var(--aidp-bar) - 72px);overflow-y:auto}
+.aidp-contents > p {font-size:12px;letter-spacing:.07em;color:var(--aidp-muted);margin-bottom:14px}
+.aidp-contents > ol {display:grid;gap:4px}
+.aidp-contents li {display:grid}
+.aidp-contents a {display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;color:var(--aidp-muted);border-left:2px solid var(--aidp-line);padding:7px 11px;line-height:1.55}
+.aidp-contents a span {font:11px var(--aidp-mono)}
+.aidp-contents a:focus-visible {outline-offset:-2px}
+.aidp-contents a:hover {color:var(--aidp-ink)}
+.aidp-contents a[aria-current] {color:var(--aidp-blue);font-weight:600;border-left-color:currentColor}
+.aidp-article {grid-column:2;grid-row:2;min-width:0;line-height:1.9}
+.aidp-topic {border-top:1px solid var(--aidp-line);padding:18px 0 26px}
+.aidp-topic > h2,.aidp-watch > h2 {font-size:14px;letter-spacing:.025em;line-height:1.5;color:var(--aidp-blue);font-weight:600;margin-bottom:10px}
+.aidp-story + .aidp-story {margin-top:24px}
+.aidp-story > h3 {font-size:21px;font-weight:600;letter-spacing:-.02em;line-height:1.5;margin-bottom:9px;text-wrap:pretty}
+.aidp-ordinal {font:400 15px var(--aidp-mono);display:inline-block;color:var(--aidp-muted);margin-right:14px;vertical-align:.1em}
+.aidp-story > p,.aidp-watch > p {color:var(--aidp-soft);font-size:16px;line-height:1.95;text-wrap:pretty}
+.aidp-story > .aidp-viewpoint {margin-top:10px;background:var(--aidp-wash);font-size:14.5px;line-height:1.85;padding:12px 17px;border-radius:0 4px 4px 0;border-left:2px solid var(--aidp-rule)}
+.aidp-viewpoint b {font-size:13px;line-height:1.5;color:var(--aidp-blue);font-weight:600;margin-right:11px}
+.aidp-source {display:flex;gap:9px;align-items:center;font-size:13px;margin-top:9px;color:var(--aidp-muted)}
+.aidp-source a {color:var(--aidp-blue);text-decoration:underline;text-decoration-color:var(--aidp-rule);text-underline-offset:4px}
+.aidp-source a:hover {text-decoration-color:currentColor}
+.aidp-watch {border-top:1px solid var(--aidp-line);padding-top:28px}
+.aidp-watch h2 {margin-bottom:10px}
+.aidp-pager {display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:48px;border-top:1px solid var(--aidp-line);padding:25px 0}
+.aidp-pager a {font-size:14px}
+.aidp-pager time {margin-left:10px;font-variant-numeric:tabular-nums;color:var(--aidp-muted)}
+.aidp-pager a:hover {text-decoration:underline;text-underline-offset:4px}
+@media(max-width:1060px) {
+  .aidp-site .aidp-edition {max-width:820px;display:block;padding-inline:32px}
+  .aidp-contents {position:static;margin:18px 0;max-height:none;overflow:visible}
+  .aidp-contents > p {margin-bottom:10px}
+  .aidp-contents > ol {grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 18px}
+  .aidp-contents a {padding-block:5px}
+}
+@media(max-width:700px) {
+  .aidp-site .aidp-edition {padding:14px 20px 100px}
+  .aidp-leadin h1 {font-size:26px;line-height:1.4;margin:8px 0 9px;letter-spacing:-.025em;text-wrap:pretty}
+  .aidp-edition .aidp-meta {gap:4px 11px;font-size:12px}
+  .aidp-deck {font-size:15px;line-height:1.83}
+  .aidp-byline {margin-top:12px;gap:5px 12px}
+  .aidp-contents {margin:14px 0}
+  .aidp-contents > ol {gap:5px 8px}
+  .aidp-contents a {padding:6px 8px;gap:5px;font-size:13px}
+  .aidp-topic {padding:15px 0 22px}
+  .aidp-topic > h2 {font-size:13px;margin-bottom:12px}
+  .aidp-story > h3 {font-size:19px;margin-bottom:10px}
+  .aidp-ordinal {font-size:13px;margin-right:10px}
+  .aidp-story > p,.aidp-watch > p {font-size:15.5px;line-height:1.9}
+  .aidp-story > .aidp-viewpoint {padding:10px 13px;font-size:14px}
+  .aidp-source {margin-top:9px}
+  .aidp-pager {margin-top:33px;padding:20px 0}
+  .aidp-pager a {font-size:13px}
+  .aidp-pager time {font-size:12px}
+}
+@media(max-width:360px) {.aidp-contents a {padding-inline:5px;font-size:12px}.aidp-byline {gap:4px 9px}}
+</style>
+</head>
+<body>
+<div class="aidp-site" data-page="edition" data-shared-block="ai-daily"></div>
+<script src="../_shared/ai-daily-copy.js"></script>
+<script src="../_shared/ai-daily-issues.js"></script>
+<script src="../_shared/ai-daily.js"></script>
+<script>
+const {route,flat,pad,esc,hash}=AIDaily;
+function original(story,text){
+  return `<a href="${esc(story.href)}" target="_blank" rel="noreferrer">${text}</a>`;
+}
+function mark(){
+  const items=[...document.querySelectorAll('[data-target]')];
+  if(!items.length)return;
+  const baseline=document.querySelector('.aidp-header').offsetHeight+55;
+  const reached=items.filter(link=>document.getElementById(link.dataset.target).getBoundingClientRect().top<=baseline);
+  const last=scrollY+innerHeight>=document.documentElement.scrollHeight-2;
+  const current=last?items.at(-1):reached.at(-1)||items[0];
+  for(const a of items){
+    if(a===current)a.setAttribute('aria-current','location');
+    else a.removeAttribute('aria-current');
+  }
+}
+document.addEventListener('daily-read',mark);
+window.addEventListener('scroll',mark,{passive:true});
+window.addEventListener('resize',mark);
+AIDaily.start(({issue,day,layout,copy:{daily:d}})=>{
+  const stories=flat(issue);
+  const id=s=>hash('edition',layout,day,s);
+  const head=`<div class="aidp-meta"><a ${route('archive')}>${d.name}</a><span>${d.issue(issue.n)}</span><time datetime="${issue.day}">${issue.day}</time></div>
+    <h1>${AIDaily.headline(issue.title)}</h1>`;
+  const byline=`<div class="aidp-byline"><span>${d.generated}</span><span>${d.count(stories.length)}</span></div>`;
+  const intro=`<p class="aidp-deck">${esc(issue.intro)}</p>`;
+  const toc=`<nav class="aidp-contents" aria-label="${d.contents}"><p>${d.contents}</p>
+    <ol>${issue.groups.map((g,i)=>`<li><a data-target="${id('g'+i)}" href="#${id('g'+i)}">${esc(g.label)}<span>${pad(g.stories.length)}</span></a></li>`).join('')}</ol></nav>`;
+  const topics=issue.groups.map((g,i)=>`<section class="aidp-topic" id="${id('g'+i)}"><h2>${esc(g.label)}</h2>
+    ${g.stories.map(story=>{
+      const n=stories.indexOf(story)+1;
+      return `<article class="aidp-story" id="${id('s'+n)}" data-story="s${n}">
+        <h3><span class="aidp-ordinal">${pad(n)}</span>${esc(story.headline)}</h3><p>${esc(story.text)}</p>
+        <p class="aidp-viewpoint"><b>${d.note}</b>${esc(story.note)}</p>
+        <div class="aidp-source">${d.source} ${original(story,esc(story.source))}</div></article>`;
+    }).join('')}</section>`).join('');
+  const watch=`<section class="aidp-watch"><h2>${d.closing}</h2><p>${esc(issue.closing)}</p></section>`;
+  const other=AIDailyIssues.find(it=>it!==issue);
+  return `<main class="aidp-edition" id="${id('top')}">
+    <header class="aidp-leadin">${head}${intro+byline}</header>
+    ${toc}
+    <div class="aidp-article">
+      ${topics}${watch}
+      <nav class="aidp-pager"><a ${route('edition',{day:other.day.slice(-2)})}>${other.day<issue.day?d.prev:d.next}<time datetime="${other.day}">${other.day}</time></a>
+        <a href="#${id('top')}">${d.top}</a>
+      </nav>
+      <footer class="aidp-bottom"><a class="aidp-link" ${route('archive')}>${d.back}</a><a class="aidp-link" ${route('home',{section:'daily'})}>${d.home}</a></footer>
+    </div>
+  </main>`;
+});
+</script>
+<script>
+  // Cross-prototype navigation: inside the gallery ask the parent page to switch; when opened alone, go to the file directly
+  document.addEventListener('click', (e) => {
+    const el = e.target.closest('[data-goto]');
+    if (!el) return;
+    if (window.parent !== window) parent.postMessage({ type: 'proto-nav', target: el.dataset.goto }, '*');
+    else if (el.dataset.gotoHref) location.href = el.dataset.gotoHref;
+  });
+</script>
+</body>
+</html>

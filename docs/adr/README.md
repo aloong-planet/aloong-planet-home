@@ -18,8 +18,8 @@ ADR conventions for this repository:
   of another ADR, a spec or a skill (point to it instead); options about how to record the decision.
 - **Length**: at most 5,000 characters, the title and the status line excluded. An entry over it first moves out what
   is never in an entry, and one still over is split by decision.
-- **Status**: Proposed (the direction is set, the evidence is not yet in) or Accepted (with the date the decision in
-  force was confirmed by the owner).
+- **Status**: Accepted with the date the owner confirmed the decision in force. Unverified assumptions appear as
+  negative consequences. Decisions awaiting confirmation have no entry.
 - **Edited in place**: an entry states only the decision in force, and a decision that changes edits its entry rather
   than opening a new one. A change to what an entry chose, rejected or accepts as a consequence is confirmed by the
   owner before it is written: the abandoned approach becomes a rejected option with its reason, and the date moves to
@@ -34,3 +34,4 @@ ADR conventions for this repository:
 |---|---|---|
 | [0001](0001-app-websites-in-this-repository.md) | The app websites live in this repository as workspace packages, each keeping its own domain | Accepted |
 | [0002](0002-justsnap-count-includes-updates.md) | JustSnap's download count includes the downloads installed copies make to update themselves | Accepted |
+| [0003](0003-ai-daily-on-cloudflare.md) | AI Daily runs on Cloudflare independently of the local newsroom | Accepted |

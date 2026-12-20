@@ -6,14 +6,14 @@ Search engines need the public addresses of Aloong’s work and writing, includi
 
 ## Solution
 
-The site publishes a sitemap, names itself and describes each post in structured data, titles each homepage with what the site holds and each Blog page in its own language, gives every page the site’s icon, and describes the Blog in each language’s page metadata.
+The site publishes sitemaps, names itself and describes each post in structured data, titles each homepage with what the site holds and each Blog page in its own language, gives every page the site’s icon, and describes the Blog in each language’s page metadata.
 
 ## Functional Requirements
 
 ### home-search::REQ-001 Discover the site's pages
 
 - home-search::REQ-001/AC-01: `/sitemap.xml` is an XML sitemap containing exactly one absolute `https://aloongplanet.com` URL for each Chinese and English homepage and Blog page and each published post. Each entry contains only its canonical location. Publishing or removing a post updates this inventory with the site.
-- home-search::REQ-001/AC-02: The only directive in the site's `/robots.txt` file is `Sitemap: https://aloongplanet.com/sitemap.xml`.
+- home-search::REQ-001/AC-02: The site's `/robots.txt` lists `Sitemap: https://aloongplanet.com/sitemap.xml` and `Sitemap: https://aloongplanet.com/sitemap-ai-daily.xml` with no other directives.
 
 ### home-search::REQ-002 Identify the Blog in search
 
@@ -42,6 +42,13 @@ The Chinese homepage's title is `Aloong Planet · Aloong 的独立作品与技�
 ### home-search::REQ-007 Blog page titles (direct acceptance)
 
 The Chinese Blog page's title is `博客 · Aloong Planet`. The English Blog page's title is `Blog · Aloong Planet`.
+
+### home-search::REQ-008 AI Daily discovery
+
+- home-search::REQ-008/AC-01: The delivered HTML contains the latest homepage digest when available, the archive entries and the issue text on their respective pages. All reading, source and navigation links within the digest use ordinary anchors without requiring scripting.
+- home-search::REQ-008/AC-02: Each public AI Daily page has one heading at level one and one absolute canonical address at https://aloongplanet.com. Its title and description identify the archive or the specific issue by its date, headline and summary.
+- home-search::REQ-008/AC-03: Each issue supplies a single JSON-LD Article describing the displayed headline, summary, canonical URL, Chinese language, publisher Aloong Planet, original publication and modification times. External text cannot break the data block.
+- home-search::REQ-008/AC-04: `/sitemap-ai-daily.xml` lists each published issue once with its canonical URL and actual last modification and includes the archive when populated. No other addresses appear.
 
 ## Failure modes and boundaries
 

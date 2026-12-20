@@ -2,7 +2,7 @@
 
 ## Problem Statement
 
-Readers sharing a homepage, a Blog page or a post need a preview that identifies the page their link opens.
+Readers sharing a homepage, a Blog page, an AI Daily page or a post need a preview that identifies the page their link opens.
 
 ## Solution
 
@@ -25,3 +25,8 @@ Each Blog page publishes `website` as `og:type` and `Aloong Planet` as `og:site_
 ### share-cards::REQ-004 The site's share image (direct acceptance)
 
 The site's share image is one PNG, 1200 by 630 pixels, served at `https://aloongplanet.com/assets/share-card.png` and the same for both languages. It shows the portrait and the sitting dog on the page's light ground, with the homepage's greeting and the site's name.
+
+### share-cards::REQ-005 AI Daily previews
+
+- share-cards::REQ-005/AC-01: AI Daily pages publish Open Graph site name Aloong Planet, canonical URL, page title, description, the image of share-cards::REQ-004 and an X summary_large_image card.
+- share-cards::REQ-005/AC-02: The archive has type website. Each issue has type article with its original publication and latest modification timestamps.

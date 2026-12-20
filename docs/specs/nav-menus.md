@@ -21,7 +21,7 @@ As a visitor on any page of the site, I rest the pointer on Apps or Agents and c
 - nav-menus::US-001/AC-07: Escape hides an open menu, whether the pointer or keyboard focus opened it. When focus was on one of its items, focus returns to the tab. The menu stays hidden until the pointer and focus have both left the tab and the menu; coming back opens it again.
 - nav-menus::US-001/AC-08: Following the tab's own link hides its menu under the same rule as Escape.
 - nav-menus::US-001/AC-09: On a device whose pointer cannot hover, or in a window 700px wide or narrower, no menu opens; the tab is the link to its homepage section (nav-menus::REQ-001).
-- nav-menus::US-001/AC-10: The homepage, the Blog page, every post page and the not-found page show the same menus.
+- nav-menus::US-001/AC-10: The homepage, the Blog page, every post page, AI Daily and the not-found page show the same menus.
 
 ### nav-menus::US-002 Browse the skills and plugins on the homepage
 
@@ -59,7 +59,7 @@ As a visitor far down a long page, I find the top navigation still at the top of
 
 ### nav-menus::REQ-001 Navigation tabs (direct acceptance)
 
-The top navigation reads Apps · Agents · Blog · About. Apps leads to the homepage's Apps section (`#apps`), Agents to its Agents section (`#agents`), Blog to the Blog page and About to the homepage's footer (`#about`), each in the page's language (site-languages::REQ-005).
+The top navigation reads Apps · Agents · Blog · AI 日报 (AI Daily in English) · About. Apps leads to the homepage's Apps section (`#apps`), Agents to its Agents section (`#agents`), Blog to the Blog page, AI Daily to the archive and About to the homepage's footer (`#about`). AI Daily marks the current section on the archive and issue pages. See [site-languages::REQ-005](site-languages.md).
 
 ### nav-menus::REQ-002 The works and their descriptions (direct acceptance)
 
