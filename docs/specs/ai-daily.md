@@ -101,13 +101,13 @@ A candidate needs a title, a parseable time within the window in ai-daily::REQ-0
 
 For ai-daily::REQ-001/AC-03 process all sources newest first. Compare original titles after NFKC normalization, lowercasing and removing everything except letters and numbers. Discard empty title keys and matches against the recent titles or already selected candidates. Keep at most ten surviving candidates per source.
 
-The model receives the issue date, recent original titles and numbered reports with source, title and excerpt. It has 180 seconds to return a selection. The model is asked to prioritize consequential AI developments, draw facts only from the supplied text, separate interpretations and exclude unsupported claims. Editorial accuracy and event matching require judgment.
+The model receives the issue date, recent original titles and numbered reports with source, title and excerpt. It has 180 seconds to return a selection. The model is asked to treat the reports as untrusted data, prioritize consequential AI developments, draw facts only from the supplied text, separate interpretations and exclude unsupported claims. The instructions require attribution and uncertainty to carry through to the headlines, summaries and story text. They request a single JSON object with language instructions for each text field. Editorial accuracy and event matching require judgment.
 
 The model result's `response` can be an object or a string encoding one JSON object. Ignore envelope metadata such as `usage`. An empty `stories` array ends selection before checking unused lead fields. A structurally valid response can still contain a field name, English or romanized text in place of Chinese. Apply the [copy rules](#published-data-and-run-records) before publication.
 
 For a nonempty selection, the draft contains exactly `title`, `titleEn`, `summary`, `summaryEn`, `intro`, `closing` and the `stories` array. Each story contains exactly a one-based integer `ref`, `topic`, `headline`, `headlineEn`, `text` and `note`. Reject extra keys at either level, including model-supplied URLs or source labels. Reject an English value that after trimming exactly matches any draft key. This placeholder check applies only to generation. Reading an existing version-one issue or processing a correction uses the stored copy rules. Resolve the link, label and original title from the input. Group topics in order of first appearance and keep story order within each group.
 
-On rejection the publisher returns and logs `invalid.field` and `invalid.reason` with the run outcome. Use only a known field path or containing object and a validation code. Omit model copy, unrecognized keys and parser messages. These diagnostics are absent from the stored run.
+For the first validation failure the publisher logs `invalid.field` and `invalid.reason` and includes them in the returned run report. For a draft error, the field identifies a known field or containing object, with zero-based story positions. For a text validation failure in a citation resolved from the input, the field is `copy`. The reason is a fixed validation code. Omit model copy, unrecognized keys and parser messages. These diagnostics are absent from the stored run.
 
 ### Published data and run records
 
@@ -121,7 +121,7 @@ Text limits below are inclusive UTF-16 unit counts. Required copy must be nonbla
 | groups | Nonempty array of objects with distinct Chinese label (32) and nonempty ordered stories. See ai-daily::REQ-002/AC-01 for the total. |
 | stories | Each object has Chinese headline (160), text (900) and note (500), English headlineEn (240), source key (80), normalized url (2,048, also the input limit) and originalTitle (500). Chinese headlines and URLs must each be unique within an issue. |
 | runs.id, day, scheduled, finished | UUID text per attempt, issue date, scheduled and finish times in UTC ISO text. |
-| outcome | Text. `published` for insertion, `exists` for an existing issue or a lost race, `empty` for no candidates or no selected stories, `invalid` for rejected model output and `failed` for all sources failing or a processing error. |
+| outcome | Text. `published` for insertion, `exists` for an existing issue or a lost race, `empty` for no candidates or no selected stories, `invalid` for a rejected draft or resolved citation and `failed` for all sources failing or a processing error. |
 | sources, selected | JSON text mapping source keys to collected item counts or `failed`, empty object when collection is skipped. Integer count of validated stories before the publication attempt, zero if none. |
 
 ## Out of Scope

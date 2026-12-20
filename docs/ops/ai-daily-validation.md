@@ -1,6 +1,6 @@
 # When a bilingual issue fails validation
 
-The first scheduled run found reports and completed inference. The publisher rejected the result before writing an edition. The original log recorded only the outcome, so the precise field from that run is unknown.
+The first scheduled run found reports and completed inference. The publisher rejected the result before writing an edition. The log recorded the date, outcome, source results and selection count. It omitted the rejected field and reason, so the exact cause of that rejection remains unknown.
 
 ## What the replay established
 
