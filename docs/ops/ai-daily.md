@@ -1,6 +1,6 @@
 # AI Daily operations
 
-[Release procedure](deployment.md) · [Reader and publication requirements](../specs/ai-daily.md) · [Architecture](../adr/0003-ai-daily-on-cloudflare.md)
+[Release procedure](deployment.md) · [Reader and publication requirements](../specs/ai-daily.md) · [Architecture](../adr/0003-ai-daily-on-cloudflare.md) · [Validation postmortem](ai-daily-validation.md)
 
 ## Prepare the first release
 
@@ -26,7 +26,9 @@ FROM runs ORDER BY finished DESC LIMIT 10;
 
 - `published` records the first successful release. Inspect `/`, `/en/`, `/ai-daily`, `/ai-daily/YYYY-MM-DD` and `/sitemap-ai-daily.xml`. Check the citations and compare the English digest with the Chinese issue.
 - `exists` leaves that day's publication unchanged. `empty` means there was no eligible selection. Neither consumes a new number.
-- For `invalid` inspect the model contract and language, size and citation checks. For `failed` inspect source availability, runtime limits, inference and D1. A failed read or write of the run log itself may leave only Worker logs. Verify `current_editions` before acting. An individual source marked `failed` may coexist with a valid issue from other sources.
+- For `invalid`, match the date to the Worker log. The publisher returns and logs `invalid.field` and `invalid.reason` for the first rejection. These diagnostics stay out of the D1 `runs` table. The log omits the model text, unknown keys and parser messages. A path such as `stories[0].topic` uses a zero-based position within the draft. It differs from a one-based report reference.
+- `zh` and `en` identify a language mismatch. `placeholder` identifies a field name in English copy. `copy` covers missing, blank, oversized or otherwise invalid text. `extra` identifies the object with unexpected keys. `reference`, `count` and `duplicate` concern the selection. Inspect the response shape for `json`, `record` or `format`. See the [draft contract](../specs/ai-daily.md#collection-and-selection).
+- For `failed` inspect source availability, runtime limits, inference and D1. A failed read or write of the run log itself may leave only Worker logs. Verify `current_editions` before acting. An individual source marked `failed` may coexist with a valid issue from other sources.
 - If the homepage loses its latest issue and the archive returns 503, inspect D1 bindings, migrations and stored format. A missing issue returns 404. An empty healthy archive returns 200 with indexing disabled.
 
 ## Correct an issue

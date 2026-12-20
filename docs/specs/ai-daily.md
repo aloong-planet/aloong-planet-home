@@ -101,7 +101,13 @@ A candidate needs a title, a parseable time within the window in ai-daily::REQ-0
 
 For ai-daily::REQ-001/AC-03 process all sources newest first. Compare original titles after NFKC normalization, lowercasing and removing everything except letters and numbers. Discard empty title keys and matches against the recent titles or already selected candidates. Keep at most ten surviving candidates per source.
 
-The model receives the issue date, recent original titles and numbered reports with source, title and excerpt. It has 180 seconds to return a selection. The model is asked to prioritize consequential AI developments, draw facts only from the supplied text, separate interpretations and exclude unsupported claims. Editorial accuracy and event matching require judgment. Validation checks structure and references. Each story uses a one-based integer `ref` and a `topic`. Reject model-supplied URLs and source labels. Resolve the link, label and original title from the input. Group topics in order of first appearance and keep story order within each group.
+The model receives the issue date, recent original titles and numbered reports with source, title and excerpt. It has 180 seconds to return a selection. The model is asked to prioritize consequential AI developments, draw facts only from the supplied text, separate interpretations and exclude unsupported claims. Editorial accuracy and event matching require judgment.
+
+The model result's `response` can be an object or a string encoding one JSON object. Ignore envelope metadata such as `usage`. An empty `stories` array ends selection before checking unused lead fields. A structurally valid response can still contain a field name, English or romanized text in place of Chinese. Apply the [copy rules](#published-data-and-run-records) before publication.
+
+For a nonempty selection, the draft contains exactly `title`, `titleEn`, `summary`, `summaryEn`, `intro`, `closing` and the `stories` array. Each story contains exactly a one-based integer `ref`, `topic`, `headline`, `headlineEn`, `text` and `note`. Reject extra keys at either level, including model-supplied URLs or source labels. Reject an English value that after trimming exactly matches any draft key. This placeholder check applies only to generation. Reading an existing version-one issue or processing a correction uses the stored copy rules. Resolve the link, label and original title from the input. Group topics in order of first appearance and keep story order within each group.
+
+On rejection the publisher returns and logs `invalid.field` and `invalid.reason` with the run outcome. Use only a known field path or containing object and a validation code. Omit model copy, unrecognized keys and parser messages. These diagnostics are absent from the stored run.
 
 ### Published data and run records
 
