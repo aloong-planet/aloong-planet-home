@@ -83,7 +83,7 @@ function row(item:Edition,latest:boolean) {
   const {body,day,number}=item;
   const stories=storiesOf(body);
   const picks=stories.slice(1,3).map(s=>`<div><small>${html(s.source)}</small>${html(s.headline)}</div>`);
-  return `<li><a href="${issuePath(day)}" class="ap-daily-row">
+  return `<li><a href="${issuePath(day)}" hreflang="zh-CN" class="ap-daily-row">
     <time datetime="${day}"><strong>${day.slice(-2)}</strong>${weekday.format(new Date(day))}</time>
     <div><h3>${html(body.title)}</h3><p>${html(body.summary)}</p>
       ${picks.length?`<div class="ap-daily-picks">${picks.join('')}</div>`:''}
@@ -121,9 +121,9 @@ export function issuePage(item:Detail) {
     </article>`);
     return `<section id="topic-${i+1}"><h2>${html(label)}</h2>${articles.join('')}</section>`;
   });
-  const adjacent=(target:string|null,text:string)=>target?`<a href="${issuePath(target)}">${text} ${dayTag(target)}</a>`:'';
+  const adjacent=(target:string|null,text:string)=>target?`<a href="${issuePath(target)}" hreflang="zh-CN">${text} ${dayTag(target)}</a>`:'';
   return page({issue:item,content:`<main class="ap-daily-issue" id="top">
-    <header><div class="ap-daily-meta"><a href="${archivePath}">${zh.name}</a><span>${zh.issue(number)}</span>${dayTag(day)}</div>
+    <header><div class="ap-daily-meta"><a href="${archivePath}" hreflang="zh-CN">${zh.name}</a><span>${zh.issue(number)}</span>${dayTag(day)}</div>
       <h1>${html(body.title)}</h1><p>${html(body.intro)}</p>
       <div class="ap-daily-meta"><span>${zh.generated}</span><span>${zh.count(count)}</span></div>
       ${item.correction?`<p class="ap-daily-note"><b>${zh.corrected}</b>${html(item.correction)}</p>`:''}
@@ -132,7 +132,7 @@ export function issuePage(item:Detail) {
     <div class="ap-daily-text">${topics.join('')}
       <section><h2>${zh.closing}</h2><p>${html(body.closing)}</p></section>
       <nav class="ap-daily-pager">${adjacent(older,zh.previous)}<a href="#top">${zh.top}</a>${adjacent(newer,zh.next)}</nav>
-      <footer class="ap-daily-bottom"><a class="ap-link" href="${archivePath}">${zh.back}</a>${homeLink}</footer>
+      <footer class="ap-daily-bottom"><a class="ap-link" href="${archivePath}" hreflang="zh-CN">${zh.back}</a>${homeLink}</footer>
     </div>
   </main>`});
 }

@@ -1,11 +1,10 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {JSDOM} from 'jsdom';
-import {job,localCloud,draft} from './helpers/ai-daily.mjs';
+import {job,localCloud,draft,correct} from './helpers/ai-daily.mjs';
 import {readBuilt} from './helpers/built-site.mjs';
 import {onRequest} from '../functions/[[path]].ts';
 import {publish} from '../daily/publisher.ts';
-import {correct} from './helpers/ai-daily.mjs';
 import {latest,release} from '../daily/store.ts';
 
 const assets={fetch:async url=>{
@@ -21,6 +20,8 @@ test('an empty archive has no placeholder. Invalid dates and missing editions re
   const empty=await page(db,'/ai-daily');
   assert.equal(empty.querySelector('meta[name=robots]').content,'noindex');
   assert.equal(empty.querySelectorAll('li').length,0);
+  assert.equal(empty.querySelector('main p').textContent,'首期日报还在准备中。');
+  assert.equal(empty.querySelector('footer a').href,'/');
   for (const suffix of ['2026-02-29','2026-2-1','2026-11-04','nested/unknown']) {
     const missing=await get(db,'/ai-daily/'+suffix);
     assert.equal(missing.status,404);
@@ -93,5 +94,65 @@ test('a newer stored format does not become a fabricated missing date or an unsa
   await db.prepare("UPDATE editions SET body=json_set(body,'$.version',2)").run();
   assert.equal((await get(db,'/ai-daily/2026-12-04')).status,503);
   assert.equal((await get(db,'/ai-daily')).status,503);
+  const map=await get(db,'/sitemap-ai-daily.xml');
+  assert.equal(map.status,503);
+  assert.equal(map.headers.get('x-robots-tag'),'noindex');
+  assert.doesNotMatch(await map.text(),/2026-12-04/);
   assert.equal((await page(db,'/')).querySelectorAll('.ap-home-post').length,4);
+});
+
+test('an unreadable date cannot create a neighbor link or enter the sitemap',async t=>{
+  const {db,cloud}=await localCloud();
+  t.after(()=>cloud.dispose());
+  for (const day of ['2026-05-01','2026-05-03','2026-05-05']) await publish(...job(db,day));
+  await db.exec("UPDATE editions SET modified='invalid' WHERE day='2026-05-03'");
+  assert.equal((await get(db,'/sitemap-ai-daily.xml')).status,503);
+  await db.exec("UPDATE editions SET modified=published WHERE day='2026-05-03'");
+  await db.prepare('UPDATE editions SET day=? WHERE day=?').bind('2026-05-03" onclick="x','2026-05-03').run();
+  for(const path of ['/ai-daily/2026-05-01','/ai-daily/2026-05-05','/sitemap-ai-daily.xml']) {
+    const result=await get(db,path);
+    assert.equal(result.status,503);
+    assert.doesNotMatch(await result.text(),/onclick/);
+  }
+});
+
+test('the compact reading pages carry the issue facts and the single-story lead needs no sidebar',async t=>{
+  const {db,cloud}=await localCloud();
+  t.after(()=>cloud.dispose());
+  const day='2026-06-01';
+  await publish(...job(db,day));
+  for(const [path,summary,expected] of [
+    ['/','新的工具支持本地测试。',['第 1 期','2026-06-01','1 条要闻']],
+    ['/en/','The tools support local testing.',['Issue 1','2026-06-01','1 story']]
+  ]) {
+    const home=await page(db,path);
+    assert.equal(home.querySelector('.ap-daily-lead p').textContent,summary);
+    assert.equal(home.querySelector('.ap-daily-lead a').href,'/ai-daily/2026-06-01');
+    assert.deepEqual([...home.querySelectorAll('#ai-daily .ap-daily-meta > *')].map(e=>e.textContent),expected);
+    assert.equal(home.querySelector('.ap-daily-more'),null);
+  }
+  const archive=await page(db,'/ai-daily');
+  assert.equal(archive.querySelector('.ap-daily-archive header span').textContent,'共 1 期');
+  assert.equal(archive.querySelector('.ap-daily-row h3').textContent,'开发者获得新的模型工具');
+  assert.equal(archive.querySelector('.ap-daily-row p').textContent,'新的工具支持本地测试。');
+  assert.match(archive.querySelector('time').textContent,/01周一/);
+  assert.equal(archive.querySelector('.ap-daily-row').hreflang,'zh-CN');
+  assert.match(archive.querySelector('footer').textContent,/AI 根据公开报道整理/);
+  const issue=await page(db,'/ai-daily/'+day);
+  assert.equal(issue.querySelector('header > p').textContent,'这一期关注开发工具的变化。');
+  assert.match(issue.querySelector('header').textContent,/第 1 期[\s\S]*AI 根据公开报道整理[\s\S]*1 条要闻/);
+  assert.equal(issue.querySelector('.ap-daily-toc a').textContent,'模型动态01');
+  assert.equal(issue.querySelector('article p').textContent,'工具支持本地测试。');
+  assert.equal(issue.querySelector('article .ap-daily-note').textContent,'观察开发者可以提前发现问题。');
+  assert.match(issue.querySelector('.ap-daily-text section:last-of-type').textContent,/接下来关注下一步关注兼容性测试。/);
+  assert.equal(issue.querySelector('a[href="#top"]').textContent,'回到顶部');
+  assert.equal(issue.querySelector('footer a[href="/"]').textContent,'返回首页');
+  assert.equal(issue.querySelectorAll('a[href="/ai-daily"][hreflang="zh-CN"]').length,2);
+  assert.equal(issue.querySelectorAll('.ap-daily-pager a').length,1);
+});
+
+test('only explicit public reader paths and the visitor endpoint run Pages code',async()=>{
+  const routes=JSON.parse(await readBuilt('_routes.json'));
+  assert.deepEqual(routes.include.sort(),['/','/ai-daily','/ai-daily.html','/ai-daily/*','/api/visitor','/en/','/sitemap-ai-daily.xml']);
+  assert.deepEqual(routes.exclude,[]);
 });

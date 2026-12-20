@@ -7,10 +7,10 @@ type Inputs={readers:Readers;now:()=>Date};
 type History=Awaited<ReturnType<typeof recent>>;
 
 const eventKey=(s:string)=>s.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'');
-const since=(day:string,days=5)=>new Date(Date.parse(day)-days*86400000).toISOString().slice(0,10);
+const since=(day:string)=>new Date(Date.parse(day)-5*86400000).toISOString().slice(0,10);
 
 export function selectCandidates(items:Candidate[],history:History,day:string) {
-  const urls=new Set(history.filter(h=>h.day>=since(day,7)).map(h=>h.url));
+  const urls=new Set(history.map(h=>h.url));
   const titles=new Set(history.filter(h=>h.day>=since(day)).map(h=>eventKey(h.originalTitle)));
   const counts=new Map<string,number>();
   return items.filter(item=>{

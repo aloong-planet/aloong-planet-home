@@ -38,6 +38,7 @@ test('the daily archive and article identify the pages that a shared link opens'
     const doc=new JSDOM(page).window.document;
     const prop=key=>doc.querySelector('meta[property="'+key+'"]').content;
     assert.equal(prop('og:type'),type);
+    assert.equal(prop('og:site_name'),'Aloong Planet');
     assert.equal(prop('og:title'),doc.title);
     assert.equal(prop('og:description'),doc.querySelector('meta[name=description]').content);
     assert.equal(prop('og:image'),'https://aloongplanet.com/assets/share-card.png');

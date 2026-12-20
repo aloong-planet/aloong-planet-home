@@ -13,7 +13,7 @@ test('a delayed New Year run uses the scheduled window and canonical links', () 
     report('Wed, 31 Dec 2025 00:00:00 GMT','new?utm_source=feed#one'),
     report('Thu, 01 Jan 2026 00:00:00 GMT','tomorrow'),
     report('Tue, 30 Dec 2025 23:59:59 GMT','yesterday'),
-    report('Wed, 31 Dec 2025 05:00:00 GMT','new'),
+    report('Wed, 31 Dec 2025 05:00:00 GMT','new').replace('An AI model','An updated model'),
     report('invalid','invalid')
   ].join(''));
   assert.equal(window.day,'2026-01-01');
@@ -30,6 +30,15 @@ for (const [name, xml, expected] of [
   ['Simon Willison','<feed><entry><title>AI</title><link href="https://simonwillison.net/news/" rel="alternate"/><updated>2025-12-31T10:40:00Z</updated><summary type="html">&lt;p&gt;Text&lt;/p&gt;</summary></entry></feed>', 'https://simonwillison.net/news/']
 ]) test(name+' supplies a dated story',()=>{
   assert.deepEqual(parseFeed(name,xml,window).map(i=>[i.url,i.excerpt]),[[expected,'Text']]);
+});
+
+test('metadata without articles is quiet while unrelated or broken XML fails',()=>{
+  const channel=rss('<title>News</title><link>https://openai.com/</link><description>Latest</description>');
+  const atom='<feed xmlns="http://www.w3.org/2005/Atom"><title>AI</title><id>https://www.theverge.com/</id><updated>2025-12-31T01:00Z</updated></feed>';
+  assert.deepEqual(parseFeed('OpenAI',channel,window),[]);
+  assert.deepEqual(parseFeed('The Verge AI',atom,window),[]);
+  for(const value of ['<rss/>','<html><feed/></html>','<feed><entry/></feed>',rss('<item><title>missing link</title></item>')])
+    assert.throws(()=>parseFeed('OpenAI',value,window));
 });
 
 test('a failed, oversized or redirected source is isolated from usable reporting and a quiet source',async()=>{

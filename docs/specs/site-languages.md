@@ -46,7 +46,7 @@ Each page that has a version in the other language names that version, and itsel
 
 ### site-languages::REQ-005 Links stay in the page's language (direct acceptance)
 
-Every link from an English page to the homepage, a section of it, or the Blog page opens its English version, and every such link from a Chinese page or a post page opens its Chinese version: the site's name in the header, the navigation tabs, the homepage list's link to all posts, and the not-found page's buttons. Links to posts and AI Daily open their Chinese pages and declare the destination language. Links to the app sites follow nav-menus::REQ-002.
+Every link from an English page to the homepage, a section of it, or the Blog page opens its English version, and every such link from a Chinese page or a post page opens its Chinese version: the site's name in the header, the navigation tabs, the homepage list's link to all posts, and the not-found page's buttons. Links to posts and AI Daily open their Chinese pages. Links to AI Daily and English pages’ links to posts declare the destination language. Links to the app sites follow nav-menus::REQ-002.
 
 ## Failure modes and boundaries
 

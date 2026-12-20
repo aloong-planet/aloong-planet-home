@@ -5,10 +5,10 @@ import {correction} from '../daily/store.ts';
 
 export function correctionStatement(day,expected,body,reason,now) {
   const {sql,values}=correction(day,expected,body,reason,now);
-  // D1's SQL console has no bind arguments. Only integers and hex-encoded UTF-8 are interpolated.
+  // SQLite literals use doubled apostrophes. Emit the validated body once to stay within D1's SQL size limit.
   return sql.replace(/\?(\d+)/g,(_,i)=>{
     const value=values[Number(i)-1];
-    return typeof value==='number'?String(value):`CAST(X'${Buffer.from(value,'utf8').toString('hex')}' AS TEXT)`;
+    return typeof value==='number'?String(value):"'" + value.replaceAll("'","''") + "'";
   })+' RETURNING day,revision,modified;';
 }
 

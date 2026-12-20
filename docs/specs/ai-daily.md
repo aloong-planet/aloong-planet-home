@@ -26,7 +26,7 @@ As a visitor I can judge whether to read the latest issue from the homepage.
 As a reader I can find an earlier issue without searching the Blog.
 
 - ai-daily::US-002/AC-01: The archive groups issues newest first by year and month with a count for each month, a small orbital illustration at the top and a latest label on the first issue only.
-- ai-daily::US-002/AC-02: Each compact row opens the issue and shows its day, weekday, headline, summary, up to two additional headlines with sources, number and story count. The footer links home and discloses AI compilation from public reporting.
+- ai-daily::US-002/AC-02: Each compact row opens the issue and shows its day, weekday, headline, summary, up to two additional headlines, number and story count. Above 700px the secondary headlines include source labels. The footer links home and discloses AI compilation from public reporting.
 - ai-daily::US-002/AC-03: Before the first issue, the archive shows an empty state with a link home and is excluded from indexing.
 
 ### ai-daily::US-003 Check the evidence
@@ -34,7 +34,7 @@ As a reader I can find an earlier issue without searching the Blog.
 As a reader I can follow a story from the digest to its source.
 
 - ai-daily::US-003/AC-01: The issue opens with a link to the archive, issue number, date, headline, introduction, story count and the disclosure “AI 根据公开报道整理”.
-- ai-daily::US-003/AC-02: The topic directory lists nonempty groups with counts and links that clear the fixed header. With scripting it marks the current group on scroll. Above 1060px it stays beside the text. Otherwise it follows the introduction in two columns.
+- ai-daily::US-003/AC-02: The topic directory lists nonempty groups with counts and links that clear the fixed header. With scripting it marks the current group on scroll. When several topics share the final scroll position, a visible fragment target identifies the selected group. Above 1060px it stays beside the text. Otherwise it follows the introduction in two columns.
 - ai-daily::US-003/AC-03: Each numbered story shows a headline, a factual account, a separate 观察 paragraph and a link naming its original publication. The issue ends with 接下来关注.
 - ai-daily::US-003/AC-04: Readers can return to the top, archive or homepage and open adjacent published issues by date. Only existing neighbors appear.
 

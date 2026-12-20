@@ -4,7 +4,7 @@ import type {Candidate} from './sources.ts';
 type Language='zh'|'en'|'any';
 export function line(value:unknown,limit:number,lang:Language='zh') {
   if (typeof value!=='string' || !value.trim() || value.length>limit ||
-      /[\p{Cc}\p{Cf}]/u.test(value) || (lang==='zh' && !/\p{Script=Han}/u.test(value)) ||
+      /[\p{Cc}\p{Cf}\p{Cs}]/u.test(value) || (lang==='zh' && !/\p{Script=Han}/u.test(value)) ||
       (lang==='en' && (!/[a-z]/i.test(value) || /\p{Script=Han}/u.test(value)))) throw Error('Invalid copy');
   return value.trim();
 }

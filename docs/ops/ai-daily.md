@@ -33,7 +33,7 @@ FROM runs ORDER BY finished DESC LIMIT 10;
 
 Retrieve `day`, `revision` and `body` from `current_editions` for the affected date. In a private file outside the repository save a JSON object with `day`, `expected` (the integer revision), `reason` (a public Chinese correction note) and `body` (the complete corrected JSON object, decoded from the stored text). Preserve the version and check every source and both languages.
 
-From `apps/home/` generate the statement offline with `pnpm --silent run daily:correction /path/to/fix.json`. This prints SQL containing hex-encoded UTF-8 values. Review the input, date and expected revision before applying that statement in the authenticated AI Daily D1 console. A successful insertion returns one row with the date, next revision and modification time. Zero rows means nothing changed. Re-read the current record before retrying. Check the updated homepage, archive, issue, note and sitemap. Earlier revisions remain available in `editions`.
+From `apps/home/` generate the statement offline with `pnpm --silent run daily:correction /path/to/fix.json`. This prints one SQL statement with quoted text. Review the input, date and expected revision before applying that statement in the authenticated AI Daily D1 console. A successful insertion returns one row with the date, next revision and modification time. Zero rows means nothing changed. Re-read the current record before retrying. Check the updated homepage, archive, issue, note and sitemap. Earlier revisions remain available in `editions`.
 
 ## Pause or recover
 

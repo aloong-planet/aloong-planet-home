@@ -179,6 +179,7 @@ test('daily discovery lists only real issues and a populated archive, with safe 
     assert.equal(doc.querySelectorAll('link[rel=alternate]').length,0);
     assert.equal(doc.querySelectorAll('h1').length,1);
     assert.equal(doc.querySelectorAll('link[rel=icon],link[rel=apple-touch-icon]').length,2);
+    assert.equal(doc.title,url===issue?'2026-02-08 · 模型更新 </script> & 开发工具 · AI 日报 · Aloong Planet':'AI 日报 · Aloong Planet');
     const blocks=doc.querySelectorAll('script[type="application/ld+json"]');
     assert.equal(blocks.length,url===issue?1:0);
     if(url===issue) {
@@ -186,6 +187,9 @@ test('daily discovery lists only real issues and a populated archive, with safe 
       assert.equal(article['@type'],'Article');
       assert.equal(article.headline,'模型更新 </script> & 开发工具');
       assert.equal(article.url,issue);
+      assert.equal(article.mainEntityOfPage,issue);
+      assert.equal(article.description,'新的工具支持本地测试。');
+      assert.deepEqual(article.publisher,{'@type':'Organization',name:'Aloong Planet',url:'https://aloongplanet.com/'});
       assert.equal(article.datePublished,'2026-02-08T00:09:03.000Z');
       assert.equal(article.dateModified,'2026-02-08T04:00:00.000Z');
       assert.equal(article.inLanguage,'zh-CN');

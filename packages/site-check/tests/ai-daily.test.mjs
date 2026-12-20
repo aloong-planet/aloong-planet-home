@@ -3,12 +3,16 @@ import assert from 'node:assert/strict'
 import {chromium} from 'playwright'
 import {startDaily} from './helpers/daily-site.mjs'
 import {openPage} from './helpers/built-home.mjs'
+import {draft} from '../../../apps/home/tests/helpers/ai-daily.mjs'
 
 test('published issues reach both homepages, monthly archive, topics and neighboring days through the deployed routes',async t=>{
   const server=await startDaily()
   t.after(()=>server.cloud.dispose())
   const browser=await chromium.launch()
   t.after(()=>browser.close())
+  const brief=draft(3)
+  brief.stories[2].topic='新产品'
+  await server.add('2026-11-29',3,brief)
   await server.add('2026-11-30',1)
   await server.add('2026-12-02',8)
   const context=await browser.newContext({viewport:{width:390,height:800},reducedMotion:'reduce'})
@@ -16,8 +20,20 @@ test('published issues reach both homepages, monthly archive, topics and neighbo
   page.setDefaultTimeout(4500)
   assert.match(await page.locator('#ai-daily').innerText(),/New model tools for developers/)
   assert.equal(await page.locator('#ai-daily a[hreflang="zh-CN"]').count(),4)
+  assert.deepEqual(await page.locator('.ap-daily-more strong').allTextContents(),['Model tooling 1','Model tooling 2'])
+  assert.deepEqual(await page.locator('.ap-daily-more small').allTextContents(),['OpenAI','OpenAI'])
+  const register=()=>page.waitForResponse(r=>new URL(r.url()).pathname==='/api/visitor' &&
+    r.request().method()==='POST' && r.status()===200)
+  await page.clock.install()
+  const polls=[]
+  page.on('request',r=>{if (new URL(r.url()).pathname==='/api/visitor' && new URL(r.url()).searchParams.has('total')) polls.push(r.url())})
+  const registration=register()
   await page.getByText('Model tooling 2',{exact:true}).click()
   await page.waitForURL('**/ai-daily/2026-12-02#story-3')
+  await registration
+  await page.clock.fastForward(31_000)
+  assert.equal(await page.locator('[data-visitor-counter]').count(),0)
+  assert.equal(await page.locator('.ap-nav [aria-current=true]').getAttribute('href'),'/ai-daily')
   assert.equal(await page.locator('article:target').count(),1)
   assert.equal(await page.locator('article a').count(),8)
   await page.locator('a[href="#topic-2"]').click()
@@ -28,22 +44,43 @@ test('published issues reach both homepages, monthly archive, topics and neighbo
   await page.waitForSelector('article')
   assert.equal(await page.locator('article').count(),1)
   assert.equal(await page.locator('a[href="/ai-daily/2026-12-02"]').count(),1)
+  assert.equal(await page.locator('.ap-daily-pager [hreflang=zh-CN]').count(),2)
+  const archiveRegistration=register()
   await page.locator('.ap-nav a[href="/ai-daily"]').click()
+  await archiveRegistration
+  await page.clock.fastForward(31_000)
+  assert.equal(await page.locator('[data-visitor-counter]').count(),0)
+  assert.equal(await page.locator('.ap-nav [aria-current=page]').getAttribute('href'),'/ai-daily')
   await page.waitForSelector('.ap-daily-archive')
   assert.equal(await page.locator('.ap-daily-archive h2').count(),2)
   assert.equal(await page.locator('.ap-daily-archive li > a').first().getAttribute('href'),'/ai-daily/2026-12-02')
+  assert.deepEqual(await page.locator('.ap-daily-archive header span').allTextContents(),['共 1 期','共 2 期'])
+  assert.equal(await page.getByText('最新一期',{exact:true}).count(),1)
+  assert.match(await page.locator('.ap-daily-row').first().innerText(),/第 3 期[\s\S]*8 条要闻[\s\S]*最新一期/)
+  assert.equal(await page.locator('.ap-daily-row').first().locator('.ap-daily-picks > div').count(),2)
   await page.locator('.ap-lang a').click()
   await page.waitForURL('**/en/#ai-daily')
+  assert.deepEqual(polls,[])
   for(const name of ['light','dark']){
     await page.emulateMedia({colorScheme:name})
     for(const path of ['/','/en/','/ai-daily','/ai-daily/2026-12-02']){
       await page.goto(server.origin+path)
-      for(const width of [320,390,700,701,1280]){
+      for(const width of [320,390,700,701,1060,1061,1280]){
         await page.setViewportSize({width,height:810})
         const actual=await page.evaluate(()=>{
           const box=s=>document.querySelector(s)?.getBoundingClientRect()
           const style=getComputedStyle(document.body)
-          return {width:document.documentElement.scrollWidth,post:box('.ap-home-blog')?.top,daily:box('#ai-daily')?.top,
+          const lead=box('.ap-daily-lead > a')
+          const more=box('.ap-daily-more')
+          const directory=box('.ap-daily-toc')
+          const text=box('.ap-daily-text')
+          const posts=box('.ap-home-blog')
+          return {leadBeside:lead && more && more.left>=lead.right, leadBelow:lead && more && more.top>=lead.bottom,
+            beforeApps:posts && box('#apps').top>=Math.max(box('#ai-daily').bottom,posts.bottom)-1,
+            label:box('.ap-daily-blog-label')?.height,
+            tocBeside:directory && text && directory.right<=text.left,
+            tocColumns:directory && getComputedStyle(document.querySelector('.ap-daily-toc ol')).gridTemplateColumns.split(' ').length,
+            width:document.documentElement.scrollWidth,post:box('.ap-home-blog')?.top,daily:box('#ai-daily')?.top,
             paper:style.backgroundColor, tokens:['copy','sun','rule','wash'].map(k=>style.getPropertyValue('--daily-'+k).trim()),
             fits:box('.ap-header-end').left>=box('.ap-brand').right &&
               (innerWidth<=700 || (box('.ap-brand').right<=box('.ap-nav').left && box('.ap-nav').right<=box('.ap-header-end').left))}
@@ -55,10 +92,29 @@ test('published issues reach both homepages, monthly archive, topics and neighbo
         if(path==='/'||path==='/en/'){
           assert.equal(await page.locator('.ap-home-post').count(),4)
           assert(width<=700?actual.daily<actual.post:actual.daily>actual.post)
+          assert(width<=700?actual.leadBelow:actual.leadBeside)
+          assert(width<=700?actual.label>20:actual.label<=1)
+          assert(actual.beforeApps)
+        } else if(path==='/ai-daily'){
+          assert.equal(await page.locator('.ap-daily-row').first().locator('.ap-daily-picks small:visible').count(),width>700?2:0)
+        } else {
+          assert.equal(actual.tocBeside,width>1060)
+          assert.equal(actual.tocColumns,width>1060?1:2)
         }
       }
     }
   }
+  await page.setViewportSize({width:1280,height:1080})
+  await page.goto(server.origin+'/ai-daily/2026-11-29')
+  await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight))
+  await page.waitForSelector('a[href="#topic-3"][aria-current=location]')
+  await page.locator('a[href="#topic-2"]').click()
+  await page.waitForURL('**/2026-11-29#topic-2')
+  await page.waitForSelector('a[href="#topic-2"][aria-current=location]')
+  await page.locator('a[href="#topic-3"]').click()
+  await page.waitForSelector('a[href="#topic-3"][aria-current=location]')
+  await page.goBack()
+  await page.waitForSelector('a[href="#topic-2"][aria-current=location]')
   const noScript=await browser.newContext({javaScriptEnabled:false})
   const plain=await openPage(server,noScript,'/')
   await plain.locator('#ai-daily header a').click()

@@ -21,6 +21,8 @@ function newsListing(input:string, emit:(r:Report)=>void) {
     if (when && article) emit({title:article[2].split('</h')[0], link:article[1],
       published:when.trim()+' 00:00:00 GMT',excerpt:block.match(/<p\b[^>]*>([\s\S]*?)<\/p>/i)?.[1] || ''});
   }
+  // The news page has no feed envelope that would identify a healthy but empty list.
+  return false;
 }
 
 function syndication(input:string, emit:(r:Report)=>void) {
@@ -29,10 +31,15 @@ function syndication(input:string, emit:(r:Report)=>void) {
     published:'published',updated:'updated',description:'excerpt',summary:'excerpt',content:'excerpt'};
   let record:Report|undefined;
   let depth=0, field:keyof Report|undefined;
+  let root='', level=0, channel=false, entries=0;
   parser.on('doctype',()=>{throw new Error('Unsupported feed declaration')});
   parser.on('opentag',({name,attributes})=>{
+    level++;
+    if (level===1) root=name;
+    if (level===2 && root==='rss' && name==='channel') channel=true;
     if (!record) {
-      if (name==='item' || name==='entry') {
+      if ((channel && level===3 && name==='item') || (root==='feed' && level===2 && name==='entry')) {
+        entries++;
         record={title:'', link:'', excerpt:'', published:''};
         depth=1;
       }
@@ -52,18 +59,20 @@ function syndication(input:string, emit:(r:Report)=>void) {
   parser.on('text',take);
   parser.on('cdata',take);
   parser.on('closetag',()=>{
+    level--;
     if (!record) return;
     if (--depth===1) field=undefined;
     if (depth===0) { emit(record); record=undefined; }
   });
   parser.write(input).close();
+  return (channel || root==='feed') && entries===0;
 }
 
 export function parseFeed(source:Source,input:string,window:Window) {
   const found=new Map<string,Candidate>();
   let parsed=false;
   const read=source==='Anthropic'?newsListing:syndication;
-  read(input,r=>{
+  const emptyChannel=read(input,r=>{
     const time=Date.parse(r.published || r.updated || '');
     const url=articleUrl(source,r.link.trim());
     if (!url || !Number.isFinite(time) || !r.title.trim()) return;
@@ -72,14 +81,14 @@ export function parseFeed(source:Source,input:string,window:Window) {
     const title=clean(r.title,240);
     if (title) found.set(url,{title,url,time,source,excerpt:clean(r.excerpt,600)});
   });
-  if (!parsed && !/(?:<channel\b[^>]*>|<feed\b[^>]*>)\s*<\/(?:channel|feed)>/.test(input)) throw new Error('Unrecognized feed');
+  if (!parsed && !emptyChannel) throw new Error('Unrecognized feed');
   return [...found.values()].sort((a,b)=>b.time-a.time);
 }
 
 const sources=Object.keys(feeds) as Source[];
 export type Readers=Record<Source,()=>Promise<Response>>;
 export const publicFeeds:Readers=Object.fromEntries(sources.map(source=>[source,()=>
-  fetch(feeds[source],{redirect:'error',signal:AbortSignal.timeout(12_000)})])) as Readers;
+  fetch(feeds[source],{redirect:'manual',signal:AbortSignal.timeout(12_000)})])) as Readers;
 
 async function bounded(response:Response) {
   const limit=2_000_000;
