@@ -2,32 +2,59 @@ import {articleUrl} from './catalog.ts';
 import type {Candidate} from './sources.ts';
 
 type Language='zh'|'en'|'any';
-export function line(value:unknown,limit:number,lang:Language='zh') {
+type Reason='zh'|'en'|'copy'|'record'|'count'|'extra'|'reference'|'duplicate'|'json'|'format';
+
+// Only application-defined paths and codes can enter a run report. In particular,
+// a JSON parse error may include the input, and unexpected keys are untrusted.
+class InvalidIssue extends Error {
+  readonly field:string;
+  readonly reason:Reason;
+  constructor(field:string,reason:Reason) {
+    super('Invalid edition field');
+    this.field=field;
+    this.reason=reason;
+  }
+}
+export function validationFailure(error:unknown) {
+  if (error instanceof InvalidIssue) return {field:error.field,reason:error.reason};
+  return {field:'response',reason:error instanceof SyntaxError?'json':'format'};
+}
+
+export function line(value:unknown,limit:number,lang:Language='zh',field='copy') {
   if (typeof value!=='string' || !value.trim() || value.length>limit ||
-      /[\p{Cc}\p{Cf}\p{Cs}]/u.test(value) || (lang==='zh' && !/\p{Script=Han}/u.test(value)) ||
-      (lang==='en' && (!/[a-z]/i.test(value) || /\p{Script=Han}/u.test(value)))) throw Error('Invalid copy');
+      /[\p{Cc}\p{Cf}\p{Cs}]/u.test(value)) throw new InvalidIssue(field,'copy');
+  if (lang==='zh' && !/\p{Script=Han}/u.test(value)) throw new InvalidIssue(field,'zh');
+  if (lang==='en' && (!/[a-z]/i.test(value) || /\p{Script=Han}/u.test(value))) throw new InvalidIssue(field,'en');
   return value.trim();
 }
-function object(value:unknown):Record<string,unknown> {
-  if (!value || typeof value!=='object' || Array.isArray(value)) throw Error('Invalid record');
+function object(value:unknown,field='response'):Record<string,unknown> {
+  if (!value || typeof value!=='object' || Array.isArray(value)) throw new InvalidIssue(field,'record');
   return value as Record<string,unknown>;
 }
 function list(value:unknown):unknown[] {
-  if (!Array.isArray(value) || !value.length || value.length>8) throw Error('Invalid story count');
+  if (!Array.isArray(value) || !value.length || value.length>8) throw new InvalidIssue('stories','count');
   return value;
+}
+function onlyKeys(record:Record<string,unknown>,field:string,allowed:string[]) {
+  if (Object.keys(record).some(key=>!allowed.includes(key))) throw new InvalidIssue(field,'extra');
 }
 
 function introduction(d:Record<string,unknown>) {
-  return {title:line(d.title,120),titleEn:line(d.titleEn,200,'en'),summary:line(d.summary,320),
-    summaryEn:line(d.summaryEn,560,'en'),intro:line(d.intro,700),closing:line(d.closing,600)};
+  return {
+    title:line(d.title,120,'zh','title'),titleEn:line(d.titleEn,200,'en','titleEn'),
+    summary:line(d.summary,320,'zh','summary'),summaryEn:line(d.summaryEn,560,'en','summaryEn'),
+    intro:line(d.intro,700,'zh','intro'),closing:line(d.closing,600,'zh','closing')
+  };
 }
-function story(value:unknown) {
-  const s=object(value);
+function story(value:unknown,path='story') {
+  const s=object(value,path);
   const source=line(s.source,80,'any');
   const url=articleUrl(source,line(s.url,2048,'any'));
   if (!url || url!==s.url) throw Error('Invalid source');
-  return {source,url,originalTitle:line(s.originalTitle,500,'any'),headline:line(s.headline,160),
-    headlineEn:line(s.headlineEn,240,'en'),text:line(s.text,900),note:line(s.note,500)};
+  return {source,url,originalTitle:line(s.originalTitle,500,'any'),
+    headline:line(s.headline,160,'zh',path+'.headline'),
+    headlineEn:line(s.headlineEn,240,'en',path+'.headlineEn'),
+    text:line(s.text,900,'zh',path+'.text'),note:line(s.note,500,'zh',path+'.note')};
 }
 
 type Group={label:string;stories:ReturnType<typeof story>[]};
@@ -36,12 +63,13 @@ export function validateBody(input:unknown) {
   if (d.version!==1) throw Error('Unsupported edition');
   const groups=list(d.groups).map(g=>{
     const group=object(g);
-    return {label:line(group.label,32),stories:list(group.stories).map(story)};
+    return {label:line(group.label,32),stories:list(group.stories).map(s=>story(s))};
   });
   const stories=groups.flatMap(g=>g.stories);
-  if (stories.length>8 || new Set(stories.map(s=>s.url)).size!==stories.length ||
+  if (stories.length>8) throw new InvalidIssue('stories','count');
+  if (new Set(stories.map(s=>s.url)).size!==stories.length ||
       new Set(stories.map(s=>s.headline)).size!==stories.length ||
-      new Set(groups.map(g=>g.label)).size!==groups.length) throw Error('Inconsistent edition');
+      new Set(groups.map(g=>g.label)).size!==groups.length) throw new InvalidIssue('stories','duplicate');
   return {version:1,...introduction(d),groups};
 }
 export type Body=ReturnType<typeof validateBody>;
@@ -51,17 +79,20 @@ export const storiesOf=(body:Body)=>body.groups.flatMap(g=>g.stories);
 export function compose(result:unknown,inputs:Candidate[]) {
   const response=object(result).response;
   const d=object(typeof response==='string'?JSON.parse(response):response);
+  onlyKeys(d,'response',['title','titleEn','summary','summaryEn','intro','closing','stories']);
   if (Array.isArray(d.stories) && d.stories.length===0) return null;
   const groups:Group[]=[];
-  for (const value of list(d.stories)) {
-    const s=object(value);
-    if (typeof s.ref!=='number' || !Number.isInteger(s.ref) || 'url' in s || 'source' in s) throw Error('Invalid reference');
+  for (const [index,value] of list(d.stories).entries()) {
+    const path='stories['+index+']';
+    const s=object(value,path);
+    onlyKeys(s,path,['ref','topic','headline','headlineEn','text','note']);
+    if (typeof s.ref!=='number' || !Number.isInteger(s.ref)) throw new InvalidIssue(path+'.ref','reference');
     const input=inputs[s.ref-1];
-    if (!input) throw Error('Unknown reference');
-    const label=line(s.topic,32);
+    if (!input) throw new InvalidIssue(path+'.ref','reference');
+    const label=line(s.topic,32,'zh',path+'.topic');
     let group=groups.find(g=>g.label===label);
     if (!group) {group={label,stories:[]};groups.push(group);}
-    group.stories.push(story({...s,source:input.source,url:input.url,originalTitle:input.title}));
+    group.stories.push(story({...s,source:input.source,url:input.url,originalTitle:input.title},path));
   }
   return validateBody({version:1,...introduction(d),groups});
 }

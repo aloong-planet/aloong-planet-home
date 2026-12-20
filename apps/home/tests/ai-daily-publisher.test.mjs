@@ -5,6 +5,27 @@ import {localCloud,draft,job,correct} from './helpers/ai-daily.mjs';
 import {publish, selectCandidates} from '../daily/publisher.ts';
 import {archive, edition, latest} from '../daily/store.ts';
 
+test('bilingual headlines survive generation and are readable with the supplied citation',async t=>{
+  const {db,cloud}=await localCloud();
+  t.after(()=>cloud.dispose());
+  const [time,env,inputs]=job(db,'2026-04-01');
+  // Two observed Workers AI response shapes for the same reports. A constrained
+  // completion can fill the Chinese lead with a field name and English copy.
+  env.AI.run=async(_model,request)=>{
+    const response=draft();
+    if (request.response_format?.type==='json_schema') {
+      response.title='titleEn';
+      response.summary=':summaryEn New model tools for developers';
+    }
+    return {response,usage:{prompt_tokens:638,completion_tokens:401}};
+  };
+  assert.equal((await publish(time,env,inputs)).outcome,'published');
+  const {body}=await latest(db);
+  assert.equal(body.title,'开发者获得新的模型工具');
+  assert.equal(body.summaryEn,'The tools support local testing.');
+  assert.equal(body.groups[0].stories[0].url,'https://openai.com/index/tool-2026-03-31-0');
+});
+
 test('only a complete, attributed edition can advance publication',async t=>{
   const {db,cloud}=await localCloud();
   t.after(()=>cloud.dispose());
@@ -12,19 +33,36 @@ test('only a complete, attributed edition can advance publication',async t=>{
   assert.equal((await publish(...first)).outcome,'published');
   for (const [name,edit] of [
     ['missing citation',d=>d.stories[0].ref=4],
+    ['field name as title',d=>d.title='titleEn'],
+    ['romanization',d=>d.stories[0].topic='shu4xue2 PrivateMarker'],
+    ['empty body',d=>d.stories[0].text='  '],
     ['no English',d=>d.summaryEn=''],
     ['invalid surrogate',d=>d.summary='摘要\ud800'],
     ['wrong language',d=>d.summaryEn='中文摘要'],
     ['invented link',d=>d.stories[0].url='https://other.example'],
+    ['fabricated source',d=>d.stories[0].source='OpenAI'],
+    ['unknown field',d=>d.PrivateMarker='value'],
     ['duplicated story',d=>d.stories.push(d.stories[0])],
     ['no story',d=>d.stories=[]],
     ['malformed item',d=>d.stories[0]=null]
   ]) {
     const d=draft();edit(d);
-    assert.notEqual((await publish(...job(db,'2026-04-02',1,d))).outcome,'published',name);
+    const report=await publish(...job(db,'2026-04-02',1,d));
+    assert.equal(report.outcome,name==='no story'?'empty':'invalid',name);
+    assert.doesNotMatch(JSON.stringify(report),/PrivateMarker/);
+    if (name==='romanization') assert.deepEqual(report.invalid,{field:'stories[0].topic',reason:'zh'});
+    if (name==='field name as title') assert.deepEqual(report.invalid,{field:'title',reason:'zh'});
+    if (name==='wrong language') assert.deepEqual(report.invalid,{field:'summaryEn',reason:'en'});
+    if (name==='missing citation') assert.deepEqual(report.invalid,{field:'stories[0].ref',reason:'reference'});
   }
   assert.equal((await publish(...job(db,'2026-04-02',0))).outcome,'empty');
   assert.equal((await publish(...job(db,'2026-04-02',9))).outcome,'invalid');
+  const malformed=job(db,'2026-04-02');
+  malformed[1].AI.run=async()=>({response:'{"PrivateMarker":'});
+  const report=await publish(...malformed);
+  assert.equal(report.outcome,'invalid');
+  assert.deepEqual(report.invalid,{field:'response',reason:'json'});
+  assert.doesNotMatch(JSON.stringify(report),/PrivateMarker/);
   const outage=job(db,'2026-04-02');
   outage[1].AI.run=async()=>{throw Error('unavailable')};
   assert.equal((await publish(...outage)).outcome,'failed');
