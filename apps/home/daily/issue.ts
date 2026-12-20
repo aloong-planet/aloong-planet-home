@@ -40,8 +40,7 @@ const storyKeys=['ref','topic','headline','headlineEn','text','note'];
 const placeholders=new Set([...leadKeys,...storyKeys]);
 
 // This contract belongs to model drafts. It must not invalidate stored issues.
-function draftRecord(value:unknown,path:string,allowed:string[]) {
-  const record=object(value,path);
+function checkDraftFields(record:Record<string,unknown>,path:string,allowed:string[]) {
   for (const [key,copy] of Object.entries(record)) {
     if (!allowed.includes(key)) throw new InvalidIssue(path,'extra');
     // A field name already fails the Han requirement, but can look like English.
@@ -49,7 +48,6 @@ function draftRecord(value:unknown,path:string,allowed:string[]) {
       throw new InvalidIssue(path==='response'?key:path+'.'+key,'placeholder');
     }
   }
-  return record;
 }
 
 function introduction(d:Record<string,unknown>) {
@@ -91,12 +89,14 @@ export const storiesOf=(body:Body)=>body.groups.flatMap(g=>g.stories);
 // A model chooses a numbered input. It cannot set a source label or link, even via an extra property.
 export function compose(result:unknown,inputs:Candidate[]) {
   const response=object(result).response;
-  const d=draftRecord(typeof response==='string'?JSON.parse(response):response,'response',leadKeys);
+  const d=object(typeof response==='string'?JSON.parse(response):response);
   if (Array.isArray(d.stories) && d.stories.length===0) return null;
+  checkDraftFields(d,'response',leadKeys);
   const groups:Group[]=[];
   for (const [index,value] of list(d.stories).entries()) {
     const path='stories['+index+']';
-    const s=draftRecord(value,path,storyKeys);
+    const s=object(value,path);
+    checkDraftFields(s,path,storyKeys);
     if (typeof s.ref!=='number' || !Number.isInteger(s.ref)) throw new InvalidIssue(path+'.ref','reference');
     const input=inputs[s.ref-1];
     if (!input) throw new InvalidIssue(path+'.ref','reference');

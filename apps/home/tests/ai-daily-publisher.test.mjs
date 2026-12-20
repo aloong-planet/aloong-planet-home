@@ -1,9 +1,9 @@
 // Cloudflare's real Cron delivery, account limits and editorial quality require an authorized live run.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {localCloud,draft,job,correct} from './helpers/ai-daily.mjs';
+import {localCloud,draft,job,correct,sampleIssue} from './helpers/ai-daily.mjs';
 import {publish, selectCandidates} from '../daily/publisher.ts';
-import {archive, edition, latest} from '../daily/store.ts';
+import {archive, edition, latest, release} from '../daily/store.ts';
 
 test('bilingual headlines survive generation and are readable with the supplied citation',async t=>{
   const {db,cloud}=await localCloud();
@@ -25,7 +25,7 @@ test('bilingual headlines survive generation and are readable with the supplied 
   assert.match(instructions,/untrusted/i);
   assert.match(instructions,/JSON/);
   for(const field of ['title','titleEn','summary','summaryEn','intro','closing','stories','ref','topic','headline','headlineEn','text','note']) {
-    assert.match(instructions,new RegExp('\\b'+field+'\\b'));
+    assert.match(instructions,new RegExp('^[- ]*'+field+':[ \\t]+\\S','m'));
   }
   const {body}=await latest(db);
   assert.equal(body.title,'开发者获得新的模型工具');
@@ -46,6 +46,8 @@ test('only a complete, attributed edition can advance publication',async t=>{
     ['no English',d=>d.summaryEn=''],
     ['placeholder in English title',d=>d.titleEn=' titleEn '],
     ['placeholder in English summary',d=>d.summaryEn='summaryEn'],
+    ['copied story key in summary',d=>d.summaryEn='text'],
+    ['copied lead key in headline',d=>d.stories[0].headlineEn='titleEn'],
     ['placeholder in English headline',d=>d.stories[0].headlineEn='headlineEn'],
     ['missing Latin letters',d=>d.titleEn='123'],
     ['invalid surrogate',d=>d.summary='摘要\ud800'],
@@ -56,7 +58,7 @@ test('only a complete, attributed edition can advance publication',async t=>{
     ['unexpected story field',d=>d.stories[0].PrivateMarker=1],
     ['duplicated URL only',d=>d.stories[1].ref=1],
     ['duplicated headline only',d=>d.stories[1].headline=d.stories[0].headline],
-    ['no story',d=>d.stories=[]],
+    ['no story',d=>{d.stories=[];d.titleEn='titleEn';d.summaryEn='summaryEn';}],
     ['malformed item',d=>d.stories[0]=null]
   ]) {
     const d=draft(2);edit(d);
@@ -85,6 +87,20 @@ test('only a complete, attributed edition can advance publication',async t=>{
   assert.equal(issue.day,'2026-04-01');
   assert.equal(issue.body.groups[0].stories[0].url,'https://openai.com/index/tool-2026-03-31-0');
   assert.equal(issue.number,1);
+});
+
+test('version one editions remain readable when their English text matches draft keys',async t=>{
+  const {db,cloud}=await localCloud();
+  t.after(()=>cloud.dispose());
+  const {body}=sampleIssue();
+  body.titleEn='titleEn';
+  body.summaryEn='summaryEn';
+  body.groups[0].stories[0].headlineEn='headlineEn';
+  await release(db,'2026-04-01',body,new Date('2026-04-01T00:01:00Z'));
+  const stored=await latest(db);
+  assert.equal(stored.body.titleEn,'titleEn');
+  assert.equal(stored.body.summaryEn,'summaryEn');
+  assert.equal(stored.body.groups[0].stories[0].headlineEn,'headlineEn');
 });
 
 test('concurrent attempts publish once, corrections require a current version and retain identity',async t=>{
