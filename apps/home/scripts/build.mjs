@@ -22,10 +22,6 @@ await cp('.wrangler/pages-worker/index.js','dist/_worker.js');
 const syntax = spawnSync(process.execPath,['--check','dist/_worker.js'],{stdio:'inherit'});
 if (syntax.status !== 0) process.exit(syntax.status || 1);
 
-// The scheduled publisher is deployed separately. Bundle it without starting an AI session.
-const publisher = spawnSync('pnpm',['run','daily:check'],{stdio:'inherit', env:{...process.env,WRANGLER_LOG_PATH:'.wrangler/logs'}});
-if (publisher.status !== 0) process.exit(publisher.status || 1);
-
 const revision = spawnSync('git',['rev-parse','HEAD'],{encoding:'utf8'});
 if (revision.status !== 0) throw new Error('Build must run inside the source repository.');
 await writeFile('dist/deployment.json', JSON.stringify({revision:revision.stdout.trim()})+'\n');

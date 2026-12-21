@@ -12,7 +12,7 @@ pnpm --filter @aloong-planet/home run cf:deploy
 
 For a full release, first complete [AI Daily setup](ai-daily.md) and supply the scoped deployment token. For Pages and D1 operations alone, `pnpm --filter @aloong-planet/home run cf:login` opens Cloudflare OAuth, requests account/user read plus Pages/D1 write, and stores the credential in the OS keychain. Login is a one-time setup until authorization expires. Never paste credentials into source files or chat. CI uses an API token instead of interactive OAuth.
 
-`cf:deploy` requires a clean Git checkout. It checks the build, confirms the Pages project and the two separate databases in the configured account, resolves the AI Daily database ID, applies migrations, uploads `apps/home/dist` to production branch `main`, verifies all three hosts, then deploys the scheduled publisher. It never creates a project or database. An error stops subsequent steps. The dry run only checks local settings and Git state.
+`cf:deploy` requires a clean Git checkout. It checks the build, confirms the Pages project and the two separate databases in the configured account, resolves the AI Daily database ID, applies migrations, uploads `apps/home/dist` to production branch `main` and verifies all three hosts. It never creates a project or database. An error stops subsequent steps. The dry run only checks local settings and Git state.
 
 Public smoke checks verify the AI Daily archive, its sitemap and the newest listed issue when present. They do not register synthetic visitors. They check cookie bootstrap and reject a POST without a cookie. Blog pages and the English homepage and Blog page must answer with status 200 and their own expected text, so neither the not-found page nor another page, nor the page's version in the other language, passes for them. `/en` must redirect to `/en/`, and `/en/blog/` and `/en/blog.html` must redirect to `/en/blog`. An address the site does not have must get the not-found page with status 404, and an address under `/en/`, an English post address `/en/blog/<slug>` included, must get the English one. Every image the deployed homepage, the Blog page and the not-found page show, in both languages, the dog's motion frames and the post covers included, must come back with status 200 and an image content type, and the dog script that lists those frames must come back as a script. The icons and the share image named in the heads of the homepage and the Blog page, in both languages, must come back the same way. Content types are checked as well as status codes, because a host without the not-found page answers a missing file with the homepage and status 200. Database registration/concurrency is tested against disposable local SQLite/D1; smoke checks alone do not prove production database writes. A public verification error can occur after an upload has already changed production; inspect the deployment in Cloudflare before retrying. No automatic rollback or database reset is performed.
 
@@ -56,11 +56,11 @@ One repository Actions secret is required:
 
 | Name | Value |
 |---|---|
-| `CLOUDFLARE_API_TOKEN` | Cloudflare token scoped to account `7f1ceca4bab4b98d5d778e1231d7abaa`, with Cloudflare Pages Edit, D1 Edit and a separate **Specified Workers** policy granting **Individual Workers Editor** to the existing `aloong-planet-ai-daily` Worker. Verify these before enabling releases. The Pages permission covers every Pages project of the account, `agentshed`, `justsnap` and `transfer-org` included |
+| `CLOUDFLARE_API_TOKEN` | Cloudflare token scoped to account `7f1ceca4bab4b98d5d778e1231d7abaa`, with Cloudflare Pages Edit and D1 Edit. Verify these before enabling releases. The Pages permission covers every Pages project of the account, `agentshed`, `justsnap` and `transfer-org` included |
 
 Create the token through the Cloudflare dashboard, selecting only the existing account. Set it through GitHub Settings → Secrets and variables → Actions → New repository secret, or `gh secret set CLOUDFLARE_API_TOKEN --repo aloong-planet/aloong-planet-home` (interactive hidden input). Do not pass the token as a command-line argument or commit it. The account, project and visitor database IDs are configured. The release resolves the AI Daily database ID at runtime. No DNS edit is involved.
 
-If the homepage job fails on the publisher's `/secrets` request after verifying Pages, check that the Worker policy names the existing script. Retry the failed deployment job for the current main revision. Verify both the upload and the trigger in the job log, then check the production AI and D1 bindings using the [AI Daily runbook](ai-daily.md).
+The homepage release manages Pages and D1 only. The [AI Daily runbook](ai-daily.md) covers production secret setup, retiring the scheduled publisher and verifying a delivery. Keep the publishing key outside GitHub Actions.
 
 Without the secret, checks still run but the Deploy workflow fails with a setup message. Automatic deployment also requires GitHub Actions to be available under the account's current allowance. There is no paid-plan upgrade or spending-limit change in this setup.
 
@@ -72,13 +72,13 @@ The Pages configuration schema does not accept `account_id`. The deployment comm
 
 - `apps/home/public`, the selected `apps/home/assets`, the homepage, Blog page and not-found page of each language rendered from the dictionary `apps/home/public/ui.js`, the blog generated from `apps/home/content`, and the compiled function become `apps/home/dist`. A post the build refuses stops the build, and so the deployment.
 - Build emits a plain JavaScript `_worker.js`, checks its syntax and records the Git revision in `deployment.json`. Never upload Wrangler's multipart `--outfile` output as JavaScript.
-- `_routes.json` selects `/api/visitor`, `/`, `/en/`, `/ai-daily`, `/ai-daily.html`, `/ai-daily/*` and `/sitemap-ai-daily.xml`. Other routes stay static.
+- `_routes.json` selects `/api/visitor`, `/api/ai-daily/publish`, `/`, `/en/`, `/ai-daily`, `/ai-daily.html`, `/ai-daily/*` and `/sitemap-ai-daily.xml`. Other routes stay static.
 - Only production binds the two production databases. `env.preview.d1_databases` is explicitly empty. No preview deployment is automated. Use separate preview databases to test the counter and AI Daily.
 - Local development uses isolated `apps/home/.wrangler` storage, not production data.
 - `docs`, `apps/home/tools`, raw photos, secrets, test logs, node_modules and local databases are excluded from the deployment.
 
 ## Recovery
 
-Cloudflare Pages retains prior deployments. To recover the site, select a previously successful production deployment in the dashboard and use its rollback action after reviewing the target. A Pages rollback leaves both D1 databases and the scheduled Worker unchanged. See [AI Daily recovery](ai-daily.md). Do not delete the existing project or change custom domains to fix an upload failure.
+Cloudflare Pages retains prior deployments. To recover the site, select a previously successful production deployment in the dashboard and use its rollback action after reviewing the target. A Pages rollback leaves both D1 databases unchanged. A version without the delivery endpoint cannot accept new issues. See [AI Daily recovery](ai-daily.md). Do not delete the existing project or change custom domains to fix an upload failure.
 
 References: [Cloudflare Direct Upload CI](https://developers.cloudflare.com/pages/how-to/use-direct-upload-with-continuous-integration/), [Pages configuration](https://developers.cloudflare.com/pages/functions/wrangler-configuration/), [D1 local development](https://developers.cloudflare.com/d1/best-practices/local-development/).

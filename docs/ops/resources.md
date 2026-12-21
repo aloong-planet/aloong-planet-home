@@ -17,13 +17,13 @@
 | D1 database ID | f588c63e-74d6-4ede-abb3-efd5548d44a3 | Bound as VISITORS in production |
 | Visitor endpoint | /api/visitor | Cookie bootstrap, idempotent registration and read-only totals |
 
-These IDs are resource identifiers, not credentials. The project and binding settings are in apps/home/wrangler.jsonc; the account and public verification hosts are in apps/home/deployment.config.json. Check the current account allowances for the scheduled Worker and model before activation. Production visitor data is not part of this repository.
+These IDs are resource identifiers, not credentials. The project and binding settings are in apps/home/wrangler.jsonc; the account and public verification hosts are in apps/home/deployment.config.json. Production visitor data is not part of this repository.
 
 The initial production table was created through the dashboard using apps/home/migrations/0001_visitors.sql. Its CREATE TABLE IF NOT EXISTS statement is safe to apply through migration tracking without resetting existing rows. Future schema changes must be additive/backward-compatible during deployment.
 
 ## AI Daily release requirements
 
-The [activation guide](ai-daily.md) covers two resources named `aloong-planet-ai-daily`. Provision the dedicated D1 database before the first release. The release looks up its ID by name and binds it as `AI_DAILY` on Pages and the scheduled Worker. Only the Worker needs Workers AI. Verify the deployed resources in the target account.
+The [activation guide](ai-daily.md) covers the dedicated D1 database `aloong-planet-ai-daily` and the production Pages secret `AI_DAILY_PUSH_KEY`. The release looks up the existing database ID by name and binds it as `AI_DAILY` on Pages.
 
 ## Source layout
 
@@ -34,9 +34,9 @@ The repository is a pnpm workspace (`pnpm-workspace.yaml`): `apps/home/` is the 
 - assets/: one copy of each image the site ships, and the sources some of them are reduced from, which are not deployed. [The assets' own description](../assets/README.md) says what each is.
 - functions/: Pages Functions request handler.
 - migrations/: versioned visitor D1 schema migrations.
-- daily/, daily-migrations/: publisher, edition views and dedicated D1 schema.
+- daily/, daily-migrations/: signed delivery, edition views and dedicated D1 schema.
 - scripts/: build, verification and release automation.
-- tests/: AI Daily collection, publication and reading, visitor contracts using SQLite and Fetch boundaries, deployment orchestration, and the blog build and its scripts run in temporary folders.
+- tests/: AI Daily delivery, revisions and reading, visitor contracts using SQLite and Fetch boundaries, deployment orchestration, and the blog build and its scripts run in temporary folders.
 - docs/prototypes/: retained design references, including illustrative counts. Never deploy this directory.
 - docs/assets/: where each shipped image came from and how to make it again ([its README](../assets/README.md)), with the files that needs.
 - tools/screenshots/: isolated synthetic Transfer fixture, retained for reproducibility; renderer bundles come from the Transfer app and are not duplicated here.

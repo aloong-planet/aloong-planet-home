@@ -34,4 +34,4 @@ ADR conventions for this repository:
 |---|---|---|
 | [0001](0001-app-websites-in-this-repository.md) | The app websites live in this repository as workspace packages, each keeping its own domain | Accepted |
 | [0002](0002-justsnap-count-includes-updates.md) | JustSnap's download count includes the downloads installed copies make to update themselves | Accepted |
-| [0003](0003-ai-daily-on-cloudflare.md) | AI Daily runs on Cloudflare independently of the local newsroom | Accepted |
+| [0003](0003-ai-daily-on-cloudflare.md) | Nebula delivers completed AI Daily issues to Cloudflare Pages and D1 | Accepted |

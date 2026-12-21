@@ -9,7 +9,7 @@ Record what readers can observe, including boundaries and failures, along with t
 | [Homepage](homepage.md) | How the portrait, introduction, AI Daily and recent posts fit together on wide and narrow screens. |
 | [Link previews](share-cards.md) | The preview metadata and share image the homepage, AI Daily, the Blog page and each post publish for services that display a shared link. |
 | [Search discovery](home-search.md) | The personal site's sitemaps and their discovery through robots.txt, the site name, titles and icons, and search metadata for the Blog, posts and AI Daily. |
-| [AI Daily](ai-daily.md) | Automatic news selection, publication, homepage digest, archive and Chinese issues. |
+| [AI Daily](ai-daily.md) | Signed publication from Nebula, same-day revisions, homepage digest, archive and Chinese issues. |
 | [Blog](blog.md) | Posts, the Blog page, and recent posts on the homepage. |
 | [Site-wide anonymous visitor total](visitor-counter.md) | Deduplicated visitors across pages and a homepage total that updates automatically. |
 | [Not-found page](not-found.md) | What an address the site does not have shows, and its status. |

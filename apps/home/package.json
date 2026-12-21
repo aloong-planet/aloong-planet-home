@@ -12,8 +12,7 @@
     "cf:login": "wrangler login --scopes account:read user:read pages:write d1:write --use-keyring",
     "cf:deploy": "node scripts/deploy.mjs",
     "smoke": "node scripts/smoke.mjs",
-    "daily:correction": "node scripts/daily-correction.mjs",
-    "daily:check": "node scripts/daily-config.mjs --local && wrangler deploy --config .wrangler/daily-local/publisher.jsonc --dry-run --outdir .wrangler/daily-bundle"
+    "daily:correction": "node scripts/daily-correction.mjs"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261102.1",
@@ -24,10 +23,5 @@
   },
   "engines": {
     "node": ">=26.7.0"
-  },
-  "dependencies": {
-    "entities": "8.1.0",
-    "parse5": "8.1.1",
-    "saxes": "6.0.0"
   }
 }

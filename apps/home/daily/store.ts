@@ -33,23 +33,6 @@ export async function inventory(db:D1Database) {
   const items=await archive(db);
   return items.map(({day,modified})=>({day,modified}));
 }
-export async function recent(db:D1Database,day:string) {
-  const {results}=await db.prepare(`SELECT * FROM current_editions WHERE day<?1 ORDER BY day DESC LIMIT 7`)
-    .bind(day).all<Row>();
-  return results.map(decode).flatMap(e=>e.body.groups.flatMap(g=>g.stories.flatMap(story=>
-    [story,...(story.also??[])].map(s=>({day:e.day,url:s.url,originalTitle:s.originalTitle,headline:story.headline,text:story.text})))));
-}
-
-// A single statement acquires the SQLite writer lock before assigning a number. Failed races cannot spend a number.
-export async function release(db:D1Database,day:string,body:Body,now:Date) {
-  if (!validDay(day)) throw Error('Invalid date');
-  const result=await db.prepare(`INSERT INTO editions(day, revision, number, published, modified, correction, body)
-    SELECT ?1, 1, (SELECT coalesce(max(number),0)+1 FROM editions), ?2, ?2, '', ?3
-    WHERE NOT EXISTS (SELECT 1 FROM editions WHERE day=?1)`)
-    .bind(day,now.toISOString(),JSON.stringify(validateBody(body))).run();
-  return result.meta.changes===1;
-}
-
 export function correction(day:string,expected:number,body:unknown,reason:string,now:Date) {
   if (!validDay(day) || !Number.isSafeInteger(expected) || expected<1) throw Error('Invalid correction');
   const sql=`WITH draft(content) AS (VALUES (?5))

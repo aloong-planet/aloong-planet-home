@@ -20,7 +20,7 @@ export function deploy({config, execute, dryRun = false}) {
   if (!/^[a-f0-9]{40}$/.test(revision)) throw new Error('Cannot identify the source revision.');
   console.log(`Target: ${config.name}; account: ${config.account_id}; production branch: main; revision: ${revision}`);
   if (dryRun) {
-    console.log('Plan: verify, check existing resources, apply pending D1 migrations, upload dist, verify public URLs, deploy the scheduled publisher. No network or writes performed.');
+    console.log('Plan: verify, check existing resources, apply pending D1 migrations, upload dist and verify public URLs. No network or writes performed.');
     return;
   }
   run('pnpm', ['check']);
@@ -36,11 +36,10 @@ export function deploy({config, execute, dryRun = false}) {
   }
   run('pnpm', ['exec', 'node', 'scripts/daily-config.mjs', database]);
   run('pnpm', ['exec', 'wrangler', 'd1', 'migrations', 'apply', 'VISITORS', '--remote']);
-  run('pnpm', ['exec', 'wrangler', 'd1', 'migrations', 'apply', 'AI_DAILY', '--remote', '--config', releaseDir+'/publisher.jsonc']);
+  run('pnpm', ['exec', 'wrangler', 'd1', 'migrations', 'apply', 'AI_DAILY', '--remote', '--config', releaseDir+'/wrangler.jsonc']);
   run('pnpm', ['exec', 'wrangler', 'pages', 'deploy', '../../dist', '--cwd', releaseDir, '--project-name', config.name,
     '--branch', 'main', '--commit-hash', revision, '--commit-dirty=false']);
   run('pnpm', ['smoke']);
-  run('pnpm', ['exec', 'wrangler', 'deploy', '--config', releaseDir+'/publisher.jsonc']);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
