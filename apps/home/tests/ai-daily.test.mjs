@@ -54,7 +54,15 @@ test('a stored correction is visible on a fresh read and hostile content is iner
   data.title='新模型 </script><script src="/injected"></script> & "$&"';
   data.stories[0].text='工具 <form><img src="//x"><iframe src="file:///"></iframe></form>';
   data.stories[1].note='观察 <style>body{display:none}</style>';
-  await publish(...job(db,'2026-03-01',2,data));
+  // Historical content and corrections remain plain text even where new drafts would fail the style check.
+  const sample=job(db,'2026-02-28',2);
+  await publish(...sample);
+  const {body}=await latest(db);
+  body.title=data.title;
+  body.groups[0].stories[0].text=data.stories[0].text;
+  body.groups[0].stories[0].url='https://openai.com/index/tool-2026-02-28-0';
+  body.groups[1].stories[0].note=data.stories[1].note;
+  await release(db,'2026-03-01',body,new Date('2026-03-01T00:00:00Z'));
   const item=await latest(db);
   const path='/ai-daily/2026-03-01';
   for (const url of ['/', '/ai-daily',path]) {
@@ -122,7 +130,7 @@ test('the compact reading pages carry the issue facts and the single-story lead 
   const day='2026-06-01';
   await publish(...job(db,day));
   for(const [path,summary,expected] of [
-    ['/','新的工具支持本地测试。',['第 1 期','2026-06-01','1 条要闻']],
+    ['/',draft().summary,['第 1 期','2026-06-01','1 条要闻']],
     ['/en/','The tools support local testing.',['Issue 1','2026-06-01','1 story']]
   ]) {
     const home=await page(db,path);
@@ -133,18 +141,18 @@ test('the compact reading pages carry the issue facts and the single-story lead 
   }
   const archive=await page(db,'/ai-daily');
   assert.equal(archive.querySelector('.ap-daily-archive header span').textContent,'共 1 期');
-  assert.equal(archive.querySelector('.ap-daily-row h3').textContent,'开发者获得新的模型工具');
-  assert.equal(archive.querySelector('.ap-daily-row p').textContent,'新的工具支持本地测试。');
+  assert.equal(archive.querySelector('.ap-daily-row h3').textContent,draft().title);
+  assert.equal(archive.querySelector('.ap-daily-row p').textContent,draft().summary);
   assert.match(archive.querySelector('time').textContent,/01周一/);
   assert.equal(archive.querySelector('.ap-daily-row').hreflang,'zh-CN');
   assert.match(archive.querySelector('footer').textContent,/AI 根据公开报道整理/);
   const issue=await page(db,'/ai-daily/'+day);
-  assert.equal(issue.querySelector('header > p').textContent,'这一期关注开发工具的变化。');
+  assert.equal(issue.querySelector('header > p').textContent,draft().intro);
   assert.match(issue.querySelector('header').textContent,/第 1 期[\s\S]*AI 根据公开报道整理[\s\S]*1 条要闻/);
   assert.equal(issue.querySelector('.ap-daily-toc a').textContent,'模型动态01');
-  assert.equal(issue.querySelector('article p').textContent,'工具支持本地测试。');
-  assert.equal(issue.querySelector('article .ap-daily-note').textContent,'观察开发者可以提前发现问题。');
-  assert.match(issue.querySelector('.ap-daily-text section:last-of-type').textContent,/接下来关注下一步关注兼容性测试。/);
+  assert.equal(issue.querySelector('article p').textContent,draft().stories[0].text);
+  assert.equal(issue.querySelector('article .ap-daily-note').textContent,'观察'+draft().stories[0].note);
+  assert.match(issue.querySelector('.ap-daily-text section:last-of-type').textContent,/接下来关注下一步要核对各个平台的兼容性测试清单/);
   assert.equal(issue.querySelector('a[href="#top"]').textContent,'回到顶部');
   assert.equal(issue.querySelector('footer a[href="/"]').textContent,'返回首页');
   assert.equal(issue.querySelectorAll('a[href="/ai-daily"][hreflang="zh-CN"]').length,2);
@@ -184,5 +192,5 @@ test('the archive pairs the next two headlines in reading order with their own s
   const archive=await page(db,'/ai-daily');
   const row=archive.querySelector('.ap-daily-row');
   assert.deepEqual([...row.querySelectorAll('.ap-daily-picks > div')].map(e=>e.textContent),
-    ['Google AI模型工具1','Anthropic模型工具2']);
+    ['Google AI'+draft(3).stories[1].headline,'Anthropic'+draft(3).stories[2].headline]);
 });

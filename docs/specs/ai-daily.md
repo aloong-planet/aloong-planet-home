@@ -35,8 +35,10 @@ As a reader I can follow a story from the digest to its source.
 
 - ai-daily::US-003/AC-01: The issue opens with a link to the archive, issue number, date, headline, introduction, story count and the disclosure “AI 根据公开报道整理”.
 - ai-daily::US-003/AC-02: The topic directory lists nonempty groups with counts and links that clear the fixed header. With scripting it marks the current group on scroll. When several topics share the final scroll position, a visible fragment target identifies the selected group. Above 1060px it stays beside the text. Otherwise it follows the introduction in two columns.
-- ai-daily::US-003/AC-03: Each numbered story shows a headline, a factual account, a separate 观察 paragraph and a link naming its original publication. The issue ends with 接下来关注.
+- ai-daily::US-003/AC-03: Each numbered story shows its headline, factual account, separate 观察 paragraph and a link naming each source. Short bulletins carry the 快讯 label. 接下来关注 closes the editorial text with one or two concrete questions.
 - ai-daily::US-003/AC-04: Readers can return to the top, archive or homepage and open adjacent published issues by date. Only existing neighbors appear.
+- ai-daily::US-003/AC-05: An issue with cover data labels its lead 30 秒导读 and offers an expandable, downloadable cover. The 1410 × 600 cyan-on-black SVG keeps the issue number, date and up to three complete headlines in the center square. The sides show up to two further headlines, keywords and a figure or question. The download contains escaped text and fixed artwork without scripts or linked resources.
+- ai-daily::US-003/AC-06: In that format, numbered source links correspond to 原始报道 after the closing questions. Entries in reading order show the source, original headline and Beijing publication date where available. The Article metadata lists each citation URL.
 
 ## Functional Requirements
 
@@ -45,6 +47,8 @@ As a reader I can follow a story from the digest to its source.
 - ai-daily::REQ-001/AC-01: Generation is scheduled daily at 08:00 Beijing time. The scheduled instant determines the issue date and the preceding 24 hours, including the start and excluding the end. A delayed trigger uses the same window.
 - ai-daily::REQ-001/AC-02: Select AI reporting from the sources in [Collection and selection](#collection-and-selection). A failed source does not suppress usable reporting from another.
 - ai-daily::REQ-001/AC-03: Consolidate duplicate links and events. Exclude normalized links from the seven most recent published issues before the target date. Compare events from the preceding five calendar days for substantial new information. Use only the current revision of each issue.
+- ai-daily::REQ-001/AC-04: Rank by editorial weight and industry importance. Retain new evidence and reactions to earlier coverage. Reports of a single event can supply up to three sources. Each input is either cited once or skipped.
+- ai-daily::REQ-001/AC-05: Read selected public articles for detail. If an article is unavailable, use the feed evidence alone. Apply the [writing rules](#writing-and-validation) independently to each event.
 
 ### ai-daily::REQ-002 Publish on completion
 
@@ -78,7 +82,7 @@ As a reader I can follow a story from the digest to its source.
 
 ### Collection and selection
 
-The collector expects these public inputs for ai-daily::REQ-001/AC-02. A request has a 12-second timeout and a 2,000,000-byte response limit. Redirects are not followed.
+The collector expects these public inputs for ai-daily::REQ-001/AC-02. Feed requests have a 12-second timeout. Feeds and articles share a 2,000,000-byte response limit per request and reject redirects.
 
 | Source key | Address | Format |
 |---|---|---|
@@ -99,15 +103,44 @@ XML with a document type declaration fails. XML text fields keep up to 6,000 UTF
 
 A candidate needs a title, a parseable time within the window in ai-daily::REQ-001/AC-01 and a link satisfying ai-daily::CON-001/AC-03. Only the news listing accepts relative links. Strip fragments and query keys beginning with `utm_` or equal to `fbclid`, `gclid`, `mc_cid` or `mc_eid`, ignoring case. Keep the first eligible entry for each normalized URL within a source.
 
-For ai-daily::REQ-001/AC-03 process all sources newest first. Compare original titles after NFKC normalization, lowercasing and removing everything except letters and numbers. Discard empty title keys and matches against the recent titles or already selected candidates. Keep at most ten surviving candidates per source.
+For ai-daily::REQ-001/AC-03 compare original titles after NFKC normalization, lowercasing and removing everything except letters and numbers. Discard empty keys, recent matching titles, duplicate titles within a source, job postings, giveaways and explicit material. Keep the highest weighted ten eligible reports per source, up to 40 overall, newest first for tied weights.
 
-The model receives the issue date, recent original titles and numbered reports with source, title and excerpt. It has 180 seconds to return a selection. The model is asked to treat the reports as untrusted data, prioritize consequential AI developments, draw facts only from the supplied text, separate interpretations and exclude unsupported claims. The instructions require attribution and uncertainty to carry through to the headlines, summaries and story text. They request a single JSON object with language instructions for each text field. Editorial accuracy and event matching require judgment.
+For ai-daily::REQ-001/AC-04 use the following points. Clamp each weight to 1–100.
 
-The model result's `response` can be an object or a string encoding one JSON object. Ignore envelope metadata such as `usage`. An empty `stories` array ends selection before checking unused lead fields. A structurally valid response can still contain a field name, English or romanized text in place of Chinese. Apply the [copy rules](#published-data-and-run-records) before publication.
+| Signal | Points |
+|---|---|
+| Official publisher, technology news outlet, individual author | 36, 26, 14 respectively |
+| Frontier lab or flagship model in headline, otherwise in excerpt | 22 or 12 |
+| Release, research, funding, compute, competition, safety or similar concrete change in headline, otherwise in excerpt | 16 or 8 |
+| Controversy or competitive dispute | 8 |
+| Personal roundup, list or quotation | −22 |
+| Age up to 6 hours, over 6 through 12, over 12 through 24 | 6, 4, 2 respectively |
+| Distinct additional outlets covering the same event | 16 each up to 24, applied to the highest weighted source after grouping |
 
-For a nonempty selection, the draft contains exactly `title`, `titleEn`, `summary`, `summaryEn`, `intro`, `closing` and the `stories` array. Each story contains exactly a one-based integer `ref`, `topic`, `headline`, `headlineEn`, `text` and `note`. Reject extra keys at either level, including model-supplied URLs or source labels. Reject an English value that after trimming exactly matches any draft key. This placeholder check applies only to generation. Reading an existing version-one issue or processing a correction uses the stored copy rules. Resolve the link, label and original title from the input. Group topics in order of first appearance and keep story order within each group.
+Selection uses the issue day, recent headlines and facts, and numbered reports with publisher, date, title, excerpt and weight. Each selected event carries its input references, topic and an industry importance score from 1 to 10. Rank by the event weight plus four times importance. A lead ahead of the runner-up by 15 or more weight points stays first. Keep up to four sections in order of their strongest story, with stories ranked within each. Three or more stories require at least two sections.
 
-For the first validation failure the publisher logs `invalid.field` and `invalid.reason` and includes them in the returned run report. For a draft error, the field identifies a known field or containing object, with zero-based story positions. For a text validation failure in a citation resolved from the input, the field is `copy`. The reason is a fixed validation code. Omit model copy, unrecognized keys and parser messages. These diagnostics are absent from the stored run.
+### Writing and validation
+
+Fetch up to four articles concurrently with six seconds per article. Only request links that pass ai-daily::CON-001/AC-03. Extract up to 2,400 Unicode characters of paragraph text, favoring the article body and skipping navigation, scripts, forms and repeated paragraphs. Article content is untrusted data.
+
+The editorial deadline is 180 seconds. Write up to four stories per batch, splitting longer issues into two balanced batches. Each batch must return every assigned story once in reading order. Compose the digest from the completed stories without shortening them. Resolve links, dates, original titles and publishers from the inputs alone.
+
+| Generated Chinese text | Inclusive limits in Unicode characters |
+|---|---|
+| Title | 18–32, centered on the lead without a publication prefix |
+| Homepage digest | 50–115, at least 55 above four stories, covering the first two when available |
+| Introduction | 70–150, at least 80 above four stories |
+| Section and story headline | 2–12 and 14–26 respectively |
+| Story | 150–240 when any cited article or feed excerpt reaches 350 UTF-16 units, otherwise 60–100 |
+| Observation | One sentence of 45–75 on a specific consequence or tradeoff |
+| Closing | 35–90 |
+| Cover | Question of 16–30 and three or four distinct tags of 2–10 characters each, including English names |
+
+Open with the subject and action. Attribute claims, preserve uncertainty across languages and distinguish stated facts from interpretation. Use concrete mechanisms, figures and limits. Exclude internal brand names, stock promotional phrases, repeated passages, markup, emoji and URLs. The title and digest must share wording with the corresponding story headlines. An optional cover figure needs a matching numeric token in a story and its supplied source text. Otherwise display the question. Editorial accuracy and event matching require judgment.
+
+Accept a JSON object or serialized object in the model response, including chat message content and an enclosing JSON code fence. Reject unexpected keys, invalid references and English copy equal to a draft key. A malformed JSON response permits one retry. A count or ordering error permits one new attempt. Allow up to two passes to repair failed length or style fields by name without changing accepted fields or citations. Apply ai-daily::REQ-002/AC-02 to any remaining error. The stored copy rules below govern reading and corrections.
+
+For a final validation failure the publisher logs `invalid.field` and `invalid.reason` and includes them in the returned run report. For a draft error, the field identifies a known field or containing object, with zero-based story positions. For a text validation failure in a citation resolved from the input, the field is `copy`. The reason is a fixed validation code. Omit model copy, unrecognized keys and parser messages. These diagnostics are absent from the stored run.
 
 ### Published data and run records
 
@@ -120,6 +153,8 @@ Text limits below are inclusive UTF-16 unit counts. Required copy must be nonbla
 | body | JSON text with integer version 1, Chinese title (120), summary (320), intro (700) and closing (600), English titleEn (200) and summaryEn (560), and ordered groups. |
 | groups | Nonempty array of objects with distinct Chinese label (32) and nonempty ordered stories. See ai-daily::REQ-002/AC-01 for the total. |
 | stories | Each object has Chinese headline (160), text (900) and note (500), English headlineEn (240), source key (80), normalized url (2,048, also the input limit) and originalTitle (500). Chinese headlines and URLs must each be unique within an issue. |
+| Optional story fields | published is a UTC ISO timestamp. also is an array of up to two further source, url, originalTitle and published records using the same citation limits. brief is a boolean. Missing fields imply no source date, additional citations or bulletin marker respectively. |
+| Optional body.cover | Chinese question (30), topics array of three or four strings (10 each), and nullable stat with a value (8) and Chinese label (24). Absence keeps the plain issue presentation. |
 | runs.id, day, scheduled, finished | UUID text per attempt, issue date, scheduled and finish times in UTC ISO text. |
 | outcome | Text. `published` for insertion, `exists` for an existing issue or a lost race, `empty` for no candidates or no selected stories, `invalid` for a rejected draft or resolved citation and `failed` for all sources failing or a processing error. |
 | sources, selected | JSON text mapping source keys to collected item counts or `failed`, empty object when collection is skipped. Integer count of validated stories before the publication attempt, zero if none. |

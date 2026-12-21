@@ -1,6 +1,7 @@
 import {ui,ORIGIN,type Language} from '../public/ui.js';
 import {escapeHtml as html} from '../public/html.js';
 import {ICONS, SITE_NAME, SHARE_IMAGE, shareTags, structuredData} from './metadata.js';
+import {issueCover} from './cover.ts';
 import {storiesOf} from './issue.ts';
 import type {Edition,edition,inventory} from './store.ts';
 
@@ -47,6 +48,7 @@ function page({content,issue,noindex}:PageOptions) {
       `<meta property="article:modified_time" content="${issue.modified}">`,
       structuredData({'@type':'Article',headline:issue.body.title,description,mainEntityOfPage:url,url,
         datePublished:issue.published,dateModified:issue.modified,inLanguage:'zh-CN',
+        citation:storiesOf(issue.body).flatMap(s=>[s,...(s.also??[])].map(c=>c.url)),
         publisher:{'@type':'Organization',name:SITE_NAME,url:ORIGIN+'/'}}));
   }
   return `<!doctype html>
@@ -113,24 +115,43 @@ type Detail=NonNullable<Awaited<ReturnType<typeof edition>>>;
 export function issuePage(item:Detail) {
   const {day,number,body,older,newer}=item;
   const directory=body.groups.map(({label,stories},i)=>`<li><a href="#topic-${i+1}">${html(label)}<span>${pad(stories.length)}</span></a></li>`);
+  const references:string[]=[];
+  const cover=issueCover(item);
+  const coverSource=cover?'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(cover):'';
+  const graphic=cover?`<details class="ap-daily-cover"><summary>${zh.cover}</summary>
+    <a href="${coverSource}" download="ai-daily-${day}.svg">
+      <img width="1410" height="600" alt="${html(zh.cover+' · '+body.title)}" src="${coverSource}">
+      ${zh.saveCover}
+    </a></details>`:'';
   let count=0;
+  function sources(s:ReturnType<typeof storiesOf>[number]) {
+    return [s,...(s.also??[])].map(c=>{
+      const link=(label:string)=>`<a href="${html(c.url)}" target="_blank" rel="noopener noreferrer">${html(label)}</a>`;
+      const index=references.length+1;
+      const date=c.published?new Date(Date.parse(c.published)+8*3_600_000).toISOString().slice(0,10):'';
+      references.push(`<li><span>${pad(index)}</span><div>${link(c.originalTitle)}
+        <small>${html(c.source)}${date?' · '+dayTag(date):''}</small></div></li>`);
+      return link(c.source+(body.cover?' ['+index+']':''));
+    }).join(' ');
+  }
   const topics=body.groups.map(({label,stories},i)=>{
-    const articles=stories.map(s=>`<article id="story-${++count}"><h3><span>${pad(count)}</span>${html(s.headline)}</h3>
+    const articles=stories.map(s=>`<article id="story-${++count}"><h3><span>${pad(count)}</span>${s.brief?`<small>${zh.brief}</small>`:''}${html(s.headline)}</h3>
       <p>${html(s.text)}</p><p class="ap-daily-note"><b>${zh.note}</b>${html(s.note)}</p>
-      <div>${zh.source} <a href="${html(s.url)}" target="_blank" rel="noopener noreferrer">${html(s.source)}</a></div>
+      <div>${zh.source} ${sources(s)}</div>
     </article>`);
     return `<section id="topic-${i+1}"><h2>${html(label)}</h2>${articles.join('')}</section>`;
   });
   const adjacent=(target:string|null,text:string)=>target?`<a href="${issuePath(target)}" hreflang="zh-CN">${text} ${dayTag(target)}</a>`:'';
   return page({issue:item,content:`<main class="ap-daily-issue" id="top">
     <header><div class="ap-daily-meta"><a href="${archivePath}" hreflang="zh-CN">${zh.name}</a><span>${zh.issue(number)}</span>${dayTag(day)}</div>
-      <h1>${html(body.title)}</h1><p>${html(body.intro)}</p>
-      <div class="ap-daily-meta"><span>${zh.generated}</span><span>${zh.count(count)}</span></div>
+      <h1>${html(body.title)}</h1>${cover?`<b class="ap-daily-intro">${zh.lead}</b>`:''}<p>${html(body.intro)}</p>
+      <div class="ap-daily-meta"><span>${zh.generated}</span><span>${zh.count(count)}</span>${graphic}</div>
       ${item.correction?`<p class="ap-daily-note"><b>${zh.corrected}</b>${html(item.correction)}</p>`:''}
     </header>
     <nav class="ap-daily-toc" aria-label="${zh.contents}"><p>${zh.contents}</p><ol>${directory.join('')}</ol></nav>
     <div class="ap-daily-text">${topics.join('')}
       <section><h2>${zh.closing}</h2><p>${html(body.closing)}</p></section>
+      ${cover?`<aside class="ap-daily-references"><h2>${zh.originals}</h2><ol>${references.join('')}</ol></aside>`:''}
       <nav class="ap-daily-pager">${adjacent(older,zh.previous)}<a href="#top">${zh.top}</a>${adjacent(newer,zh.next)}</nav>
       <footer class="ap-daily-bottom"><a class="ap-link" href="${archivePath}" hreflang="zh-CN">${zh.back}</a>${homeLink}</footer>
     </div>
