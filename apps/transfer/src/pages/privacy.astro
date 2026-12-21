@@ -2,7 +2,7 @@
 import Base from '../layouts/Base.astro'
 
 const locale = 'zh' as const
-const updated = '2026 年 7 月 28 日'
+const updated = '2026 年 12 月 22 日'
 ---
 
 <Base
@@ -15,12 +15,13 @@ const updated = '2026 年 7 月 28 日'
     <p class="text-muted">最后更新:{updated}</p>
 
     <p class="lead">
-      Transfer 不收集、不存储、不传输你的任何个人数据。这不是一句承诺,而是设计使然——
+      Transfer 不收集、不存储你的任何个人数据,也不会把它们发送给我们。这不是一句承诺,而是设计使然——
       这个应用没有服务器,也没有账号系统,数据没有可以去的地方。
     </p>
 
     <h2>应用收集的数据</h2>
-    <p><strong>没有。</strong>Transfer 不含分析、埋点或崩溃上报组件,不会向我们或任何第三方发送数据。</p>
+    <p><strong>没有。</strong>Transfer 不含分析、埋点或崩溃上报组件,不会向我们发送任何数据。
+      它在互联网上只会联系 GitHub,只为检查和下载自己的新版本,见下文「检查更新」。</p>
 
     <h2>你的数据存在哪里</h2>
     <ul>
@@ -44,6 +45,27 @@ const updated = '2026 年 7 月 28 日'
       设备名称、本机 IP 与端口、以及本机证书指纹。这些信息仅用于发现与建立连接,
       <strong>不会离开局域网</strong>,也不会被发送给我们。
     </p>
+
+    <h2>检查更新</h2>
+    <p>
+      Transfer 的安装包发布在 GitHub 上。能自动更新的版本会在启动时、以及打开期间每 24 小时向 GitHub
+      查询一次有没有新版本,有就在后台下载。除此之外,应用不会为任何事情联系 GitHub。
+    </p>
+    <ul>
+      <li>
+        <strong>GitHub 会看到什么</strong>:任何网络请求都会带上的信息,例如你的 IP 地址,以及请求的是哪个文件。
+        请求里没有能区分你或你这台电脑的编号,也不含你的设备名、消息或文件。GitHub 如何处理这些信息,见
+        <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">GitHub 的隐私声明</a>。
+      </li>
+      <li>
+        <strong>怎么关掉</strong>:在「设置 → 更新」里取消勾选「自动检查更新」。
+        关掉以后,只有你自己点「立即检查」或菜单里的「检查更新…」时才会联系 GitHub。
+      </li>
+      <li>
+        <strong>哪些版本不会检查</strong>:Mac App Store 版由 App Store 更新,从源码运行时不检查;
+        1.2.3 及更早的版本没有这项功能。它们都不会联系 GitHub。
+      </li>
+    </ul>
 
     <h2>系统权限</h2>
     <ul>

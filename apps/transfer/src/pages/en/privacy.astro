@@ -2,7 +2,7 @@
 import Base from '../../layouts/Base.astro'
 
 const locale = 'en' as const
-const updated = 'July 28, 2026'
+const updated = 'December 22, 2026'
 ---
 
 <Base
@@ -15,7 +15,7 @@ const updated = 'July 28, 2026'
     <p class="text-muted">Last updated: {updated}</p>
 
     <p class="lead">
-      Transfer does not collect, store, or transmit any of your personal data. That is not a
+      Transfer does not collect or store any of your personal data, and sends none to us. That is not a
       promise — it is a consequence of how the app is built. There is no server and no account
       system, so there is nowhere for your data to go.
     </p>
@@ -23,7 +23,8 @@ const updated = 'July 28, 2026'
     <h2>What the app collects</h2>
     <p>
       <strong>Nothing.</strong> Transfer contains no analytics, no tracking, and no crash
-      reporting. It sends no data to us or to any third party.
+      reporting. It sends no data to us. The only place on the internet it contacts is GitHub, and
+      only to look for and download new versions of itself: see “Checking for updates” below.
     </p>
 
     <h2>Where your data lives</h2>
@@ -52,6 +53,31 @@ const updated = 'July 28, 2026'
       port, and its certificate fingerprint. This is used solely for discovery and connection
       setup. It <strong>never leaves the local network</strong> and is never sent to us.
     </p>
+
+    <h2>Checking for updates</h2>
+    <p>
+      Transfer's installers are published on GitHub. A version that can update itself asks GitHub
+      whether there is a newer one when it starts and every 24 hours while it is open, and downloads
+      it in the background if there is. The app contacts GitHub for nothing else.
+    </p>
+    <ul>
+      <li>
+        <strong>What GitHub sees</strong> — what any web request carries, such as your IP address, and
+        which file was asked for. The requests hold no identifier that tells you or your computer from
+        anyone else's, and nothing of your device name, messages or files. How GitHub handles this is in
+        <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">GitHub's privacy statement</a>.
+      </li>
+      <li>
+        <strong>How to turn it off</strong> — clear “Check for updates automatically” under Settings →
+        Updates. The app then contacts GitHub only when you choose Check Now, or Check for Updates… in
+        the menu.
+      </li>
+      <li>
+        <strong>What never checks</strong> — the Mac App Store version, which the App Store updates; a
+        copy run from source; and versions 1.2.3 and earlier, which do not have this feature. None of
+        them contacts GitHub.
+      </li>
+    </ul>
 
     <h2>System permissions</h2>
     <ul>
