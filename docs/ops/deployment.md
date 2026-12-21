@@ -56,9 +56,11 @@ One repository Actions secret is required:
 
 | Name | Value |
 |---|---|
-| `CLOUDFLARE_API_TOKEN` | Cloudflare token scoped to account `7f1ceca4bab4b98d5d778e1231d7abaa`, with Cloudflare Pages Edit, D1 Edit and the permissions to deploy the scheduled Worker with its AI binding. Verify these before enabling releases. The Pages permission covers every Pages project of the account, `agentshed`, `justsnap` and `transfer-org` included |
+| `CLOUDFLARE_API_TOKEN` | Cloudflare token scoped to account `7f1ceca4bab4b98d5d778e1231d7abaa`, with Cloudflare Pages Edit, D1 Edit and a separate **Specified Workers** policy granting **Individual Workers Editor** to the existing `aloong-planet-ai-daily` Worker. Verify these before enabling releases. The Pages permission covers every Pages project of the account, `agentshed`, `justsnap` and `transfer-org` included |
 
 Create the token through the Cloudflare dashboard, selecting only the existing account. Set it through GitHub Settings → Secrets and variables → Actions → New repository secret, or `gh secret set CLOUDFLARE_API_TOKEN --repo aloong-planet/aloong-planet-home` (interactive hidden input). Do not pass the token as a command-line argument or commit it. The account, project and visitor database IDs are configured. The release resolves the AI Daily database ID at runtime. No DNS edit is involved.
+
+If the homepage job fails on the publisher's `/secrets` request after verifying Pages, check that the Worker policy names the existing script. Retry the failed deployment job for the current main revision. Verify both the upload and the trigger in the job log, then check the production AI and D1 bindings using the [AI Daily runbook](ai-daily.md).
 
 Without the secret, checks still run but the Deploy workflow fails with a setup message. Automatic deployment also requires GitHub Actions to be available under the account's current allowance. There is no paid-plan upgrade or spending-limit change in this setup.
 

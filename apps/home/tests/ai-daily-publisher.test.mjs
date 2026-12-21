@@ -1,9 +1,37 @@
 // Cloudflare's real Cron delivery, account limits and editorial quality require an authorized live run.
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {localCloud,draft,job,correct} from './helpers/ai-daily.mjs';
+import {localCloud,draft,job,correct,sampleIssue} from './helpers/ai-daily.mjs';
 import {publish, selectCandidates} from '../daily/publisher.ts';
-import {archive, edition, latest} from '../daily/store.ts';
+import {archive, edition, latest, release} from '../daily/store.ts';
+
+test('bilingual headlines survive generation and are readable with the supplied citation',async t=>{
+  const {db,cloud}=await localCloud();
+  t.after(()=>cloud.dispose());
+  const [time,env,inputs]=job(db,'2026-04-01');
+  // Two observed Workers AI response shapes for the same reports. A constrained
+  // completion can fill the Chinese lead with a field name and English copy.
+  let instructions;
+  env.AI.run=async(_model,request)=>{
+    instructions=request.messages.find(message=>message.role==='system')?.content;
+    const response=draft();
+    if (request.response_format?.type==='json_schema') {
+      response.title='titleEn';
+      response.summary=':summaryEn New model tools for developers';
+    }
+    return {response,usage:{prompt_tokens:638,completion_tokens:401}};
+  };
+  assert.equal((await publish(time,env,inputs)).outcome,'published');
+  assert.match(instructions,/untrusted/i);
+  assert.match(instructions,/JSON/);
+  for(const field of ['title','titleEn','summary','summaryEn','intro','closing','stories','ref','topic','headline','headlineEn','text','note']) {
+    assert.match(instructions,new RegExp('^[- ]*'+field+':[ \\t]+\\S','m'));
+  }
+  const {body}=await latest(db);
+  assert.equal(body.title,'开发者获得新的模型工具');
+  assert.equal(body.summaryEn,'The tools support local testing.');
+  assert.equal(body.groups[0].stories[0].url,'https://openai.com/index/tool-2026-03-31-0');
+});
 
 test('only a complete, attributed edition can advance publication',async t=>{
   const {db,cloud}=await localCloud();
@@ -12,19 +40,46 @@ test('only a complete, attributed edition can advance publication',async t=>{
   assert.equal((await publish(...first)).outcome,'published');
   for (const [name,edit] of [
     ['missing citation',d=>d.stories[0].ref=4],
+    ['field name as title',d=>d.title='titleEn'],
+    ['romanization',d=>d.stories[0].topic='shu4xue2 PrivateMarker'],
+    ['empty body',d=>d.stories[0].text='  '],
     ['no English',d=>d.summaryEn=''],
+    ['placeholder in English title',d=>d.titleEn=' titleEn '],
+    ['placeholder in English summary',d=>d.summaryEn='summaryEn'],
+    ['copied story key in summary',d=>d.summaryEn='text'],
+    ['copied lead key in headline',d=>d.stories[0].headlineEn='titleEn'],
+    ['placeholder in English headline',d=>d.stories[0].headlineEn='headlineEn'],
+    ['missing Latin letters',d=>d.titleEn='123'],
     ['invalid surrogate',d=>d.summary='摘要\ud800'],
-    ['wrong language',d=>d.summaryEn='中文摘要'],
+    ['wrong language',d=>d.summaryEn='AI 中文摘要'],
     ['invented link',d=>d.stories[0].url='https://other.example'],
-    ['duplicated story',d=>d.stories.push(d.stories[0])],
-    ['no story',d=>d.stories=[]],
+    ['fabricated source',d=>d.stories[0].source='OpenAI'],
+    ['unknown field',d=>d.PrivateMarker='value'],
+    ['unexpected story field',d=>d.stories[0].PrivateMarker=1],
+    ['duplicated URL only',d=>d.stories[1].ref=1],
+    ['duplicated headline only',d=>d.stories[1].headline=d.stories[0].headline],
+    ['no story',d=>{d.stories=[];d.titleEn='titleEn';d.summaryEn='summaryEn';}],
     ['malformed item',d=>d.stories[0]=null]
   ]) {
-    const d=draft();edit(d);
-    assert.notEqual((await publish(...job(db,'2026-04-02',1,d))).outcome,'published',name);
+    const d=draft(2);edit(d);
+    const report=await publish(...job(db,'2026-04-02',2,d));
+    assert.equal(report.outcome,name==='no story'?'empty':'invalid',name);
+    assert.doesNotMatch(JSON.stringify(report),/PrivateMarker/);
+    if (name==='romanization') assert.deepEqual(report.invalid,{field:'stories[0].topic',reason:'zh'});
+    if (name==='field name as title') assert.deepEqual(report.invalid,{field:'title',reason:'zh'});
+    if (name==='placeholder in English title') assert.deepEqual(report.invalid,{field:'titleEn',reason:'placeholder'});
+    if (name==='placeholder in English headline') assert.deepEqual(report.invalid,{field:'stories[0].headlineEn',reason:'placeholder'});
+    if (name==='wrong language') assert.deepEqual(report.invalid,{field:'summaryEn',reason:'en'});
+    if (name==='missing citation') assert.deepEqual(report.invalid,{field:'stories[0].ref',reason:'reference'});
   }
   assert.equal((await publish(...job(db,'2026-04-02',0))).outcome,'empty');
   assert.equal((await publish(...job(db,'2026-04-02',9))).outcome,'invalid');
+  const malformed=job(db,'2026-04-02');
+  malformed[1].AI.run=async()=>({response:'{"PrivateMarker":'});
+  const report=await publish(...malformed);
+  assert.equal(report.outcome,'invalid');
+  assert.deepEqual(report.invalid,{field:'response',reason:'json'});
+  assert.doesNotMatch(JSON.stringify(report),/PrivateMarker/);
   const outage=job(db,'2026-04-02');
   outage[1].AI.run=async()=>{throw Error('unavailable')};
   assert.equal((await publish(...outage)).outcome,'failed');
@@ -32,6 +87,20 @@ test('only a complete, attributed edition can advance publication',async t=>{
   assert.equal(issue.day,'2026-04-01');
   assert.equal(issue.body.groups[0].stories[0].url,'https://openai.com/index/tool-2026-03-31-0');
   assert.equal(issue.number,1);
+});
+
+test('version one editions remain readable when their English text matches draft keys',async t=>{
+  const {db,cloud}=await localCloud();
+  t.after(()=>cloud.dispose());
+  const {body}=sampleIssue();
+  body.titleEn='titleEn';
+  body.summaryEn='summaryEn';
+  body.groups[0].stories[0].headlineEn='headlineEn';
+  await release(db,'2026-04-01',body,new Date('2026-04-01T00:01:00Z'));
+  const stored=await latest(db);
+  assert.equal(stored.body.titleEn,'titleEn');
+  assert.equal(stored.body.summaryEn,'summaryEn');
+  assert.equal(stored.body.groups[0].stories[0].headlineEn,'headlineEn');
 });
 
 test('concurrent attempts publish once, corrections require a current version and retain identity',async t=>{

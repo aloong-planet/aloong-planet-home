@@ -29,7 +29,8 @@ The local newsroom, Nebula, supplies an editorial reference and has no runtime c
 - Negative: Pages that read editions depend on Cloudflare's runtime and database availability. A failed edition read must leave the rest of the homepage usable.
 - Negative: Automated publication can expose an inaccurate summary before the owner sees it. Links allow readers to inspect the evidence, but a valid link alone cannot establish the claim.
 - Negative: Model requests count toward the account's allowance, including calls made from a development environment. Additional usage can cost money on a paid plan.
-- Negative: Not yet verified: the production account's CPU budget for a complete run, source availability from the deployed publisher, and the quality of real model output in both languages.
+- Negative: Source outages can narrow coverage, and the model can produce structurally valid output in the wrong language. A rejected draft leaves the previous issue in place.
+- Negative: Not yet verified: the production CPU cost of a complete successful scheduled publication and consistent bilingual quality across different news windows.
 - Neutral: The publisher has a separate deployment lifecycle from the website.
 
 ## Sources
