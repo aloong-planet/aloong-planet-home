@@ -27,6 +27,7 @@
   },
   "dependencies": {
     "entities": "8.1.0",
+    "parse5": "8.1.1",
     "saxes": "6.0.0"
   }
 }

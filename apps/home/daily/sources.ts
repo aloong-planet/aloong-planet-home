@@ -91,7 +91,7 @@ export type Readers=Record<Source,()=>Promise<Response>>;
 export const publicFeeds:Readers=Object.fromEntries(sources.map(source=>[source,()=>
   fetch(feeds[source],{redirect:'manual',signal:AbortSignal.timeout(12_000)})])) as Readers;
 
-async function bounded(response:Response) {
+export async function bounded(response:Response) {
   const limit=2_000_000;
   if (!response.ok || !response.body || Number(response.headers.get('content-length'))>limit)
     throw new Error('Feed unavailable');

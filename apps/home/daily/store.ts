@@ -36,9 +36,8 @@ export async function inventory(db:D1Database) {
 export async function recent(db:D1Database,day:string) {
   const {results}=await db.prepare(`SELECT * FROM current_editions WHERE day<?1 ORDER BY day DESC LIMIT 7`)
     .bind(day).all<Row>();
-  return results.map(decode).flatMap(e=>e.body.groups.flatMap(g=>g.stories.map(s=>({
-    day:e.day,url:s.url,originalTitle:s.originalTitle
-  }))));
+  return results.map(decode).flatMap(e=>e.body.groups.flatMap(g=>g.stories.flatMap(story=>
+    [story,...(story.also??[])].map(s=>({day:e.day,url:s.url,originalTitle:s.originalTitle,headline:story.headline,text:story.text})))));
 }
 
 // A single statement acquires the SQLite writer lock before assigning a number. Failed races cannot spend a number.

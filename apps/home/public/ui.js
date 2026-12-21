@@ -82,6 +82,8 @@ const zh = /** @type {const} */ ({
     /** @param {number} n */ count:n=>n+' 条要闻',
     /** @param {number} n */ monthly:n=>'共 '+n+' 期',
     back:'返回日报列表', home:'返回首页', previous:'上一期', next:'下一期', top:'回到顶部',
+    lead:'30 秒导读', originals:'原始报道', cover:'本期封面', saveCover:'下载封面', brief:'快讯',
+    masthead:'AI BRIEF', topics:'TOPICS', question:'今日追问', figure:'关键数字', brand:'ALOONG PLANET',
     contents:'本期目录', note:'观察', source:'来源', closing:'接下来关注', corrected:'更正',
     generated:'AI 根据公开报道整理', description:'浏览 AI 日报，按日期查阅要闻、观察与原始报道。',
     empty:'首期日报还在准备中。', unavailable:'日报暂时无法读取，请稍后再试。'
@@ -136,6 +138,8 @@ const en = {
     name:'AI Daily', all:'All issues in Chinese', full:'Read in Chinese', more:'Also in this issue', latest:'Latest issue',
     issue:n=>'Issue '+n, count:n=>n===1?'1 story':n+' stories', monthly:n=>n===1?'1 issue':n+' issues',
     back:'Back to AI Daily', home:'Back to home', previous:'Previous issue', next:'Next issue', top:'Back to top',
+    lead:'30-second briefing', originals:'Original reporting', cover:'Issue cover', saveCover:'Download cover', brief:'Brief',
+    masthead:'AI BRIEF', topics:'TOPICS', question:'Open question', figure:'Key figure', brand:'ALOONG PLANET',
     contents:'In this issue', note:'Analysis', source:'Source', closing:'What to watch', corrected:'Correction',
     generated:'Compiled by AI from public reporting', description:'Browse the news, analysis and original reporting in AI Daily by date.',
     empty:'The first issue is in preparation.', unavailable:'AI Daily is temporarily unavailable. Please try again later.'

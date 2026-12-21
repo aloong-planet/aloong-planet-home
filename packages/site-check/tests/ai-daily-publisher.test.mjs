@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {buildHome, home} from './helpers/built-home.mjs'
-import {localCloud, draft, sources} from '../../../apps/home/tests/helpers/ai-daily.mjs'
+import {localCloud, draft, sources, answer} from '../../../apps/home/tests/helpers/ai-daily.mjs'
 import {latest} from '../../../apps/home/daily/store.ts'
 
 test('the scheduled bundle publishes through runtime fetch and refuses a redirect', async t => {
@@ -17,9 +17,10 @@ test('the scheduled bundle publishes through runtime fetch and refuses a redirec
       {type:'ESModule',path:'adapter.mjs',contents:`import worker from './publisher.mjs'
         export default {scheduled(event,env,ctx) {
           return worker.scheduled(event,{...env,AI:{async run(model,input) {
-            const {reports}=JSON.parse(input.messages[1].content)
-            if (reports.length!==1 || reports[0].title!=='Model tooling 2026-04-05 part 0') throw Error('Unexpected reports')
-            return {response:${JSON.stringify(draft())}}
+            const {reports,recent}=JSON.parse(input.messages[1].content)
+            if (recent && (reports.length!==1 || reports[0].title!=='Model tooling 2026-04-05 part 0')) throw Error('Unexpected reports')
+            const result=(${answer.toString()})(${JSON.stringify(draft())},input)
+            return {choices:[{message:{content:JSON.stringify(result)}}]}
           }}},ctx)
         }}`},
       {type:'ESModule',path:'publisher.mjs',contents:bundle}
