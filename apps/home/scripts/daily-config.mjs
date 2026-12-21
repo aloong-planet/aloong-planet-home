@@ -19,24 +19,16 @@ export function configurations(config,id) {
   const [visitors,local]=config.d1_databases;
   if (local.binding!=='AI_DAILY' || local.database_name!=='aloong-planet-ai-daily' ||
       local.migrations_dir!=='daily-migrations' || visitors.database_id===id ||
-      (id!=='local-ai-daily' && !uuid.test(id))) throw Error('Invalid AI Daily binding');
+      !uuid.test(id)) throw Error('Invalid AI Daily binding');
   const daily={...local,database_id:id,migrations_dir:'../../daily-migrations'};
-  return {
-    pages:{...config,$schema:undefined,pages_build_output_dir:'../../dist',
-      d1_databases:[{...visitors,migrations_dir:'../../migrations'},daily]},
-    publisher:{name:'aloong-planet-ai-daily',main:'../../daily/publisher.ts',compatibility_date:config.compatibility_date,
-      workers_dev:false,preview_urls:false,triggers:{crons:['0 0 * * *']},ai:{binding:'AI'},
-      d1_databases:[daily],observability:{enabled:true}}
-  };
+  return {...config,$schema:undefined,pages_build_output_dir:'../../dist',
+    d1_databases:[{...visitors,migrations_dir:'../../migrations'},daily]};
 }
 
 if (import.meta.url===pathToFileURL(process.argv[1]||'').href) {
-  const local=process.argv[2]==='--local';
-  const dir=local?'.wrangler/daily-local':releaseDir;
-  const id=local?'local-ai-daily':process.argv[2];
-  if (!local && !uuid.test(id)) throw Error('A verified database ID is required.');
-  const {pages,publisher}=configurations(JSON.parse(readFileSync('wrangler.jsonc','utf8')),id);
-  mkdirSync(dir,{recursive:true});
-  writeFileSync(dir+'/wrangler.jsonc',JSON.stringify(pages,null,2));
-  writeFileSync(dir+'/publisher.jsonc',JSON.stringify(publisher,null,2));
+  const id=process.argv[2];
+  if (!uuid.test(id)) throw Error('A verified database ID is required.');
+  const pages=configurations(JSON.parse(readFileSync('wrangler.jsonc','utf8')),id);
+  mkdirSync(releaseDir,{recursive:true});
+  writeFileSync(releaseDir+'/wrangler.jsonc',JSON.stringify(pages,null,2));
 }

@@ -1,11 +1,10 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {JSDOM} from 'jsdom';
-import {job,localCloud,draft,correct} from './helpers/ai-daily.mjs';
+import {seed,release,localCloud,draft,correct} from './helpers/ai-daily.mjs';
 import {readBuilt} from './helpers/built-site.mjs';
 import {onRequest} from '../functions/[[path]].ts';
-import {publish} from '../daily/publisher.ts';
-import {latest,release} from '../daily/store.ts';
+import {latest} from '../daily/store.ts';
 
 const assets={fetch:async url=>{
   const path=new URL(url).pathname;
@@ -55,8 +54,7 @@ test('a stored correction is visible on a fresh read and hostile content is iner
   data.stories[0].text='工具 <form><img src="//x"><iframe src="file:///"></iframe></form>';
   data.stories[1].note='观察 <style>body{display:none}</style>';
   // Historical content and corrections remain plain text even where new drafts would fail the style check.
-  const sample=job(db,'2026-02-28',2);
-  await publish(...sample);
+  await seed(db,'2026-02-28',2);
   const {body}=await latest(db);
   body.title=data.title;
   body.groups[0].stories[0].text=data.stories[0].text;
@@ -98,7 +96,7 @@ test('a stored correction is visible on a fresh read and hostile content is iner
 test('a newer stored format does not become a fabricated missing date or an unsafe page',async t=>{
   const {db,cloud}=await localCloud();
   t.after(()=>cloud.dispose());
-  await publish(...job(db,'2026-12-04'));
+  await seed(db,'2026-12-04');
   await db.prepare("UPDATE editions SET body=json_set(body,'$.version',2)").run();
   assert.equal((await get(db,'/ai-daily/2026-12-04')).status,503);
   assert.equal((await get(db,'/ai-daily')).status,503);
@@ -112,7 +110,7 @@ test('a newer stored format does not become a fabricated missing date or an unsa
 test('an unreadable date cannot create a neighbor link or enter the sitemap',async t=>{
   const {db,cloud}=await localCloud();
   t.after(()=>cloud.dispose());
-  for (const day of ['2026-05-01','2026-05-03','2026-05-05']) await publish(...job(db,day));
+  for (const day of ['2026-05-01','2026-05-03','2026-05-05']) await seed(db,day);
   await db.exec("UPDATE editions SET modified='invalid' WHERE day='2026-05-03'");
   assert.equal((await get(db,'/sitemap-ai-daily.xml')).status,503);
   await db.exec("UPDATE editions SET modified=published WHERE day='2026-05-03'");
@@ -128,7 +126,7 @@ test('the compact reading pages carry the issue facts and the single-story lead 
   const {db,cloud}=await localCloud();
   t.after(()=>cloud.dispose());
   const day='2026-06-01';
-  await publish(...job(db,day));
+  await seed(db,day);
   for(const [path,summary,expected] of [
     ['/',draft().summary,['第 1 期','2026-06-01','1 条要闻']],
     ['/en/','The tools support local testing.',['Issue 1','2026-06-01','1 story']]
@@ -159,16 +157,16 @@ test('the compact reading pages carry the issue facts and the single-story lead 
   assert.equal(issue.querySelectorAll('.ap-daily-pager a').length,1);
 });
 
-test('only explicit public reader paths and the visitor endpoint run Pages code',async()=>{
+test('only explicit reader, signed publication and visitor paths run Pages code',async()=>{
   const routes=JSON.parse(await readBuilt('_routes.json'));
-  assert.deepEqual(routes.include.sort(),['/','/ai-daily','/ai-daily.html','/ai-daily/*','/api/visitor','/en/','/sitemap-ai-daily.xml']);
+  assert.deepEqual(routes.include.sort(),['/','/ai-daily','/ai-daily.html','/ai-daily/*','/api/ai-daily/publish','/api/visitor','/en/','/sitemap-ai-daily.xml']);
   assert.deepEqual(routes.exclude,[]);
 });
 
 test('the sitemap excludes unreadable data even when a JSON boolean compares equal to a number in SQLite',async t=>{
   const {cloud,db}=await localCloud();
   t.after(()=>cloud.dispose());
-  await publish(...job(db,'2026-06-02'));
+  await seed(db,'2026-06-02');
   for(const change of [
     "body=json_set(body,'$.version',json('true'))",
     "body=json_set(body,'$.version',1),modified='2026-06-01T00:00:00.000Z'"
@@ -183,7 +181,7 @@ test('the sitemap excludes unreadable data even when a JSON boolean compares equ
 test('the archive pairs the next two headlines in reading order with their own sources',async t=>{
   const {cloud,db}=await localCloud();
   t.after(()=>cloud.dispose());
-  await publish(...job(db,'2026-05-02',4));
+  await seed(db,'2026-05-02',4);
   const {body}=await latest(db);
   const [second,third]=body.groups[1].stories;
   Object.assign(second,{source:'Google AI',url:'https://blog.google/ai/tools'});

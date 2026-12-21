@@ -4,11 +4,11 @@
 
 ## Problem Statement
 
-A reader wants to catch up on developments in AI, check the reporting behind each claim and return to past issues. The owner needs publication to continue while their computer is offline.
+A reader wants to catch up on developments in AI, check the reporting behind each claim and return to past issues. The owner decides when to generate and needs readers to see the latest accepted version even while the workstation is offline.
 
 ## Solution
 
-AI Daily collects public reporting, selects distinct events and publishes an issue with a digest, analysis and links to the originals. Readers can start on the homepage or browse by date.
+AI Daily publishes completed issues from Nebula with a digest, analysis and links to the original reporting. Readers can start on the homepage or browse by date.
 
 ## User Stories
 
@@ -42,47 +42,69 @@ As a reader I can follow a story from the digest to its source.
 
 ## Functional Requirements
 
-### ai-daily::REQ-001 Select reporting
-
-- ai-daily::REQ-001/AC-01: Generation is scheduled daily at 08:00 Beijing time. The scheduled instant determines the issue date and the preceding 24 hours, including the start and excluding the end. A delayed trigger uses the same window.
-- ai-daily::REQ-001/AC-02: Select AI reporting from the sources in [Collection and selection](#collection-and-selection). A failed source does not suppress usable reporting from another.
-- ai-daily::REQ-001/AC-03: Consolidate duplicate links and events. Exclude normalized links from the seven most recent published issues before the target date. Compare events from the preceding five calendar days for substantial new information. Use only the current revision of each issue.
-- ai-daily::REQ-001/AC-04: Rank by editorial weight and industry importance. Retain new evidence and reactions to earlier coverage. Reports of a single event can supply up to three sources. Each input is either cited once or skipped.
-- ai-daily::REQ-001/AC-05: Read selected public articles for detail. If an article is unavailable, use the feed evidence alone. Apply the [writing rules](#writing-and-validation) independently to each event.
-
 ### ai-daily::REQ-002 Publish on completion
 
-- ai-daily::REQ-002/AC-01: Publish automatically when a complete, validated issue contains one to eight distinct stories. A short issue uses only available stories. Each citation must identify an input from this run.
-- ai-daily::REQ-002/AC-02: No eligible stories, invalid output, a model failure or a failed edition write leaves published issues and their dates intact. No partial edition becomes visible.
+- ai-daily::REQ-002/AC-01: Publish automatically when a complete, validated issue contains one to eight distinct stories. A short issue uses only available stories. Citations identify the public reporting supplied with the story.
+- ai-daily::REQ-002/AC-02: Missing or rejected input or a failed edition write leaves published issues and their dates intact. No partial edition becomes visible.
 - ai-daily::REQ-002/AC-03: Issue numbers start at one and advance once per first publication. Skipped dates consume no number. Story and topic counts reflect the published content.
 
 ### ai-daily::REQ-003 One public edition per date
 
-- ai-daily::REQ-003/AC-01: When attempts overlap or repeat, the first successful publication wins. A routine retry cannot change that date's contents or timestamps.
+- ai-daily::REQ-003/AC-01: Replaying an accepted delivery or submitting identical content with a larger sequence leaves the public revision and timestamps unchanged. The latter advances the accepted sequence.
 - ai-daily::REQ-003/AC-02: A correction must name the current revision, change the validated body and advance the modification time. It appends a revision, displays the correction note below the introduction and updates the modification time in the issue metadata and sitemap. The address, issue number, original publication time and previous revisions survive. A stale or unchanged submission has no effect.
 - ai-daily::REQ-003/AC-03: A public read after publication or correction sees the current revision across the homepage, archive, issue and sitemap without a site build.
+- ai-daily::REQ-003/AC-04: A higher sequence with changed content appends one new revision for the same Beijing date. Keep the original publication time, issue number and address, advance the modification time and clear the current correction note. This also applies to an existing issue receiving its first delivery.
+- ai-daily::REQ-003/AC-05: Reject a lower sequence or equal sequence with different content. Concurrent deliveries leave the highest accepted sequence in force.
+
+### ai-daily::REQ-004 Receive a completed issue
+
+- ai-daily::REQ-004/AC-01: Only an authenticated request meeting the [delivery contract](#delivery-contract) may publish through the site. Reject unknown fields at every level.
+- ai-daily::REQ-004/AC-02: Respond with the stored identity and revision only after the edition and its delivery record commit together.
+- ai-daily::REQ-004/AC-03: Website builds and releases neither run nor install a news generator, model binding or schedule.
 
 ## Constraints
 
 ### ai-daily::CON-001 Publication and reading
 
 - ai-daily::CON-001/AC-01: [ADR-0003](../adr/0003-ai-daily-on-cloudflare.md) applies. Only the two homepages, archive, issues and daily sitemap read editions for public requests. These routes accept GET and HEAD and return 405 for other methods. Production, local and preview data stay separate.
-- ai-daily::CON-001/AC-02: Public requests cannot trigger collection, inference, edition writes or publication retries. Untrusted content cannot choose a fetch target or supply executable markup.
-- ai-daily::CON-001/AC-03: Each story URL must use its source’s HTTPS origin, omit credentials and point outside the root and feed paths. It opens in a separate tab without opener or referrer access. Internal links stay in the current tab.
+- ai-daily::CON-001/AC-02: Reader requests cannot trigger collection, inference, edition writes or publication retries. Untrusted content cannot choose a fetch target or supply executable markup.
+- ai-daily::CON-001/AC-03: Each story URL must meet the [citation rules](#citation-rules). It opens in a separate tab without opener or referrer access. Internal links stay in the current tab.
 
 ## Failure modes and boundaries
 
-- Each source records its own result. An unavailable or unrecognized response counts as a failure. An empty RSS channel, empty Atom feed or recognized source with no eligible items counts as zero. See ai-daily::REQ-001/AC-02 and ai-daily::REQ-002/AC-02.
-- A late run for an older date follows ai-daily::US-001/AC-01 and ai-daily::REQ-003/AC-01. A late correction follows ai-daily::REQ-003/AC-02.
+- A delayed push for an earlier day follows ai-daily::US-001/AC-01 and ai-daily::REQ-003. A lost response can be retried under ai-daily::REQ-003/AC-01. A correction is a separate operation under ai-daily::REQ-003/AC-02.
 - Malformed or absent issue dates follow [not-found::REQ-001](not-found.md). Read failures and unknown content formats give the affected daily resource a temporary 503 with indexing disabled and a Retry-After value of 300 seconds. Homepage fallback follows ai-daily::US-001/AC-04.
 - At every reading surface, story data is plain text. Embedded markup cannot load images, local files, frames, scripts or styles, create forms or turn pasted, dropped or embedded text into controls. Link behavior follows ai-daily::CON-001/AC-03. Long words wrap on phones.
 - With scripting off, [home-search::REQ-008](home-search.md) applies.
 
 ## Implementation Decisions
 
-### Collection and selection
+### Delivery contract
 
-The collector expects these public inputs for ai-daily::REQ-001/AC-02. Feed requests have a 12-second timeout. Feeds and articles share a 2,000,000-byte response limit per request and reject redirects.
+POST to `https://aloongplanet.com/api/ai-daily/publish` with no query. The body is uncompressed UTF-8 JSON, up to 98,304 bytes inclusive, with Content-Type `application/json`. Sign the four parts below in order, separated by one LF, without an added trailing newline.
+
+1. `POST`
+2. `/api/ai-daily/publish`
+3. The `x-sent-at` header, 13 decimal digits of Unix time in milliseconds within 300,000 ms of receipt in either direction.
+4. The exact request body bytes.
+
+The `x-signature` header is the lowercase hex HMAC-SHA256. Use the UTF-8 text of `AI_DAILY_PUSH_KEY`, 64 lowercase hexadecimal characters, as the key.
+
+| JSON field | Required value |
+|---|---|
+| day | An editions.day value no later than the current Beijing date |
+| seq | Positive safe integer up to 9007199254740991. Compare per day. An absent delivery record starts at zero. |
+| body | Decoded edition body in [published data](#published-data). Supply trimmed text, no HTML tags or English placeholders named titleEn, summaryEn or headlineEn. |
+
+Success returns JSON with status, day, seq, number, revision, published, modified and path (`/ai-daily/` followed by day). First publication returns 201 with `published`. For ai-daily::REQ-003/AC-04 return 200 with `updated`. For ai-daily::REQ-003/AC-01 return 200 with `duplicate` for a replay or `unchanged` for a larger sequence.
+
+Return 404 for a different origin, a query or missing configuration, 405 for other methods, 415 for unsupported encoding or media type, 401 for bad authentication or time, 413 for an absent or oversized body, 422 for invalid data, 409 for ai-daily::REQ-003/AC-05 and 503 for storage failure. Responses are noncacheable and carry a noindex directive.
+
+### Citation rules
+
+Use canonical HTTPS URLs with a non-root path, no credentials, nonstandard port, fragment or tracking parameters (utm_ prefix, fbclid, gclid, mc_cid, mc_eid). Incoming query keys must exclude token, secret, signature, password and API key names, and the keys key and auth, ignoring case.
+
+These labels bind to the exact origins below and exclude the listed feed or index path.
 
 | Source key | Address | Format |
 |---|---|---|
@@ -93,56 +115,9 @@ The collector expects these public inputs for ai-daily::REQ-001/AC-02. Feed requ
 | The Verge AI | https://www.theverge.com/rss/ai-artificial-intelligence/index.xml | Atom |
 | Simon Willison | https://simonwillison.net/atom/everything/ | Atom |
 
-| Input | Fields used |
-|---|---|
-| RSS | Direct rss/channel/item children title, link, pubDate and description |
-| Atom | Direct feed/entry children title, link href with alternate or absent rel, published with updated as fallback, first summary or content |
-| News listing | A list item or article with a time element, a link containing an h2 or h3 headline and an optional first paragraph. A date without a time counts as midnight UTC. |
+X AI identifies a numeric status link on x.com or twitter.com, optionally with www. Other labels must be the exact public DNS hostname with an alphabetic suffix. IP addresses, local and reserved names are ineligible. The receiver never fetches a citation.
 
-XML with a document type declaration fails. XML text fields keep up to 6,000 UTF-16 units each, without splitting a surrogate pair. Decode HTML entities, remove markup and collapse controls, formatting characters and whitespace to spaces. Keep up to 240 Unicode code points for the title and 600 for the excerpt.
-
-A candidate needs a title, a parseable time within the window in ai-daily::REQ-001/AC-01 and a link satisfying ai-daily::CON-001/AC-03. Only the news listing accepts relative links. Strip fragments and query keys beginning with `utm_` or equal to `fbclid`, `gclid`, `mc_cid` or `mc_eid`, ignoring case. Keep the first eligible entry for each normalized URL within a source.
-
-For ai-daily::REQ-001/AC-03 compare original titles after NFKC normalization, lowercasing and removing everything except letters and numbers. Discard empty keys, recent matching titles, duplicate titles within a source, job postings, giveaways and explicit material. Keep the highest weighted ten eligible reports per source, up to 40 overall, newest first for tied weights.
-
-For ai-daily::REQ-001/AC-04 use the following points. Clamp each weight to 1–100.
-
-| Signal | Points |
-|---|---|
-| Official publisher, technology news outlet, individual author | 36, 26, 14 respectively |
-| Frontier lab or flagship model in headline, otherwise in excerpt | 22 or 12 |
-| Release, research, funding, compute, competition, safety or similar concrete change in headline, otherwise in excerpt | 16 or 8 |
-| Controversy or competitive dispute | 8 |
-| Personal roundup, list or quotation | −22 |
-| Age up to 6 hours, over 6 through 12, over 12 through 24 | 6, 4, 2 respectively |
-| Distinct additional outlets covering the same event | 16 each up to 24, applied to the highest weighted source after grouping |
-
-Selection uses the issue day, recent headlines and facts, and numbered reports with publisher, date, title, excerpt and weight. Each selected event carries its input references, topic and an industry importance score from 1 to 10. Rank by the event weight plus four times importance. A lead ahead of the runner-up by 15 or more weight points stays first. Keep up to four sections in order of their strongest story, with stories ranked within each. Three or more stories require at least two sections.
-
-### Writing and validation
-
-Fetch up to four articles concurrently with six seconds per article. Only request links that pass ai-daily::CON-001/AC-03. Extract up to 2,400 Unicode characters of paragraph text, favoring the article body and skipping navigation, scripts, forms and repeated paragraphs. Article content is untrusted data.
-
-The editorial deadline is 180 seconds. Write up to four stories per batch, splitting longer issues into two balanced batches. Each batch must return every assigned story once in reading order. Compose the digest from the completed stories without shortening them. Resolve links, dates, original titles and publishers from the inputs alone.
-
-| Generated Chinese text | Inclusive limits in Unicode characters |
-|---|---|
-| Title | 18–32, centered on the lead without a publication prefix |
-| Homepage digest | 50–115, at least 55 above four stories, covering the first two when available |
-| Introduction | 70–150, at least 80 above four stories |
-| Section and story headline | 2–12 and 14–26 respectively |
-| Story | 150–240 when any cited article or feed excerpt reaches 350 UTF-16 units, otherwise 60–100 |
-| Observation | One sentence of 45–75 on a specific consequence or tradeoff |
-| Closing | 35–90 |
-| Cover | Question of 16–30 and three or four distinct tags of 2–10 characters each, including English names |
-
-Open with the subject and action. Attribute claims, preserve uncertainty across languages and distinguish stated facts from interpretation. Use concrete mechanisms, figures and limits. Exclude internal brand names, stock promotional phrases, repeated passages, markup, emoji and URLs. The title and digest must share wording with the corresponding story headlines. An optional cover figure needs a matching numeric token in a story and its supplied source text. Otherwise display the question. Editorial accuracy and event matching require judgment.
-
-Accept a JSON object or serialized object in the model response, including chat message content and an enclosing JSON code fence. Reject unexpected keys, invalid references and English copy equal to a draft key. A malformed JSON response permits one retry. A count or ordering error permits one new attempt. Allow up to two passes to repair failed length or style fields by name without changing accepted fields or citations. Apply ai-daily::REQ-002/AC-02 to any remaining error. The stored copy rules below govern reading and corrections.
-
-For a final validation failure the publisher logs `invalid.field` and `invalid.reason` and includes them in the returned run report. For a draft error, the field identifies a known field or containing object, with zero-based story positions. For a text validation failure in a citation resolved from the input, the field is `copy`. The reason is a fixed validation code. Omit model copy, unrecognized keys and parser messages. These diagnostics are absent from the stored run.
-
-### Published data and run records
+### Published data
 
 Text limits below are inclusive UTF-16 unit counts. Required copy must be nonblank and contain no control characters, format characters or unpaired surrogates. Chinese fields require a Han character. English fields require a Latin letter from A to Z in either case and exclude Han characters.
 
@@ -155,9 +130,8 @@ Text limits below are inclusive UTF-16 unit counts. Required copy must be nonbla
 | stories | Each object has Chinese headline (160), text (900) and note (500), English headlineEn (240), source key (80), normalized url (2,048, also the input limit) and originalTitle (500). Chinese headlines and URLs must each be unique within an issue. |
 | Optional story fields | published is a UTC ISO timestamp. also is an array of up to two further source, url, originalTitle and published records using the same citation limits. brief is a boolean. Missing fields imply no source date, additional citations or bulletin marker respectively. |
 | Optional body.cover | Chinese question (30), topics array of three or four strings (10 each), and nullable stat with a value (8) and Chinese label (24). Absence keeps the plain issue presentation. |
-| runs.id, day, scheduled, finished | UUID text per attempt, issue date, scheduled and finish times in UTC ISO text. |
-| outcome | Text. `published` for insertion, `exists` for an existing issue or a lost race, `empty` for no candidates or no selected stories, `invalid` for a rejected draft or resolved citation and `failed` for all sources failing or a processing error. |
-| sources, selected | JSON text mapping source keys to collected item counts or `failed`, empty object when collection is skipped. Integer count of validated stories before the publication attempt, zero if none. |
+| daily_deliveries.day, sequence, digest | One row per delivered date, containing the highest accepted sequence and lowercase SHA-256 hex of the normalized body JSON in storage order. |
+| runs | Historical generation records retain text fields id, day, scheduled, finished, outcome and sources, and integer selected. Reading and publishing ignore these records. |
 
 ## Out of Scope
 

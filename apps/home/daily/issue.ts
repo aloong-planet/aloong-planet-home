@@ -1,11 +1,8 @@
 import {articleUrl} from './catalog.ts';
-import type {Candidate} from './sources.ts';
 
 type Language='zh'|'en'|'any';
-type Reason='zh'|'en'|'copy'|'record'|'count'|'extra'|'placeholder'|'reference'|'duplicate'|'json'|'format'|'length'|'style'|'order';
+type Reason='zh'|'en'|'copy'|'record'|'count'|'duplicate'|'format';
 
-// Only application-defined paths and codes can enter a run report. In particular,
-// a JSON parse error may include the input, and unexpected keys are untrusted.
 export class InvalidIssue extends Error {
   readonly field:string;
   readonly reason:Reason;
@@ -15,11 +12,6 @@ export class InvalidIssue extends Error {
     this.reason=reason;
   }
 }
-export function validationFailure(error:unknown) {
-  if (error instanceof InvalidIssue) return {field:error.field,reason:error.reason};
-  return {field:'response',reason:error instanceof SyntaxError?'json':'format'};
-}
-
 export function line(value:unknown,limit:number,lang:Language='zh',field='copy') {
   if (typeof value!=='string' || !value.trim() || value.length>limit ||
       /[\p{Cc}\p{Cf}\p{Cs}]/u.test(value)) throw new InvalidIssue(field,'copy');
@@ -35,21 +27,6 @@ function list(value:unknown):unknown[] {
   if (!Array.isArray(value) || !value.length || value.length>8) throw new InvalidIssue('stories','count');
   return value;
 }
-const leadKeys=['title','titleEn','summary','summaryEn','intro','closing','stories'];
-const storyKeys=['ref','topic','headline','headlineEn','text','note'];
-const placeholders=new Set([...leadKeys,...storyKeys,'refs','events','skipped','importance','topics','question','stat','label','value']);
-
-// This contract belongs to model drafts. It must not invalidate stored issues.
-export function checkDraftFields(record:Record<string,unknown>,path:string,allowed:string[]) {
-  for (const [key,copy] of Object.entries(record)) {
-    if (!allowed.includes(key)) throw new InvalidIssue(path,'extra');
-    // A field name already fails the Han requirement, but can look like English.
-    if (key.endsWith('En') && typeof copy==='string' && placeholders.has(copy.trim())) {
-      throw new InvalidIssue(path==='response'?key:path+'.'+key,'placeholder');
-    }
-  }
-}
-
 function introduction(d:Record<string,unknown>) {
   return {
     title:line(d.title,120,'zh','title'),titleEn:line(d.titleEn,200,'en','titleEn'),
@@ -104,29 +81,3 @@ export function validateBody(input:unknown) {
 }
 export type Body=ReturnType<typeof validateBody>;
 export const storiesOf=(body:Body)=>body.groups.flatMap(g=>g.stories);
-
-// A model chooses a numbered input. It cannot set a source label or link, even via an extra property.
-function attribution({source,url,title,time}:Candidate) {
-  return {source,url,originalTitle:title,published:new Date(time).toISOString()};
-}
-
-export function compose(result:unknown,inputs:{items:Candidate[];brief:boolean}[],cover?:unknown) {
-  const response=object(result).response;
-  const d=object(typeof response==='string'?JSON.parse(response):response);
-  if (Array.isArray(d.stories) && d.stories.length===0) return null;
-  checkDraftFields(d,'response',leadKeys);
-  const groups:Group[]=[];
-  for (const [index,value] of list(d.stories).entries()) {
-    const path='stories['+index+']';
-    const s=object(value,path);
-    checkDraftFields(s,path,storyKeys);
-    if (typeof s.ref!=='number' || !Number.isInteger(s.ref)) throw new InvalidIssue(path+'.ref','reference');
-    const input=inputs[s.ref-1]?.items;
-    if (!input?.length) throw new InvalidIssue(path+'.ref','reference');
-    const label=line(s.topic,32,'zh',path+'.topic');
-    let group=groups.find(g=>g.label===label);
-    if (!group) {group={label,stories:[]};groups.push(group);}
-    group.stories.push(story({...s,...attribution(input[0]),also:input.slice(1).map(attribution),brief:inputs[s.ref-1].brief},path));
-  }
-  return validateBody({version:1,...introduction(d),groups,cover});
-}

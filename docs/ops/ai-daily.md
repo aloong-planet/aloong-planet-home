@@ -2,35 +2,32 @@
 
 [Release procedure](deployment.md) · [Reader and publication requirements](../specs/ai-daily.md) · [Architecture](../adr/0003-ai-daily-on-cloudflare.md) · [Validation postmortem](ai-daily-validation.md)
 
-## Prepare the first release
+## Prepare the site
 
-1. Check the Cloudflare account against `apps/home/deployment.config.json`. Confirm that the existing Worker named `aloong-planet-ai-daily` is this publisher. The [scoped deployment policy](deployment.md#github-automation) targets an existing Worker. Initial creation of a missing Worker falls outside this release procedure. Confirm the account can run the selected Workers AI model and the scheduled handler within the approved budget. The publisher uses `@cf/deepseek-ai/deepseek-v4.1-flash-1214`. Check CPU and inference consumption on the first run. Do not enable paid services as part of a routine deployment.
-2. Provision a dedicated D1 database named `aloong-planet-ai-daily` in that account once. An authorized operator can use `pnpm --filter @aloong-planet/home exec wrangler d1 create aloong-planet-ai-daily` from the repository root. Keep the committed configuration unchanged. Reuse the same database on subsequent releases. Never use the visitor database for editions.
-3. Verify that the deployment identity can list Pages projects and D1 databases, apply migrations, upload Pages and deploy Worker scripts, schedules and the Workers AI binding. Keep the token in the deployment environment or its GitHub Actions secret. The Pages/D1-only login is insufficient for a publisher release.
-4. Follow [deployment](deployment.md). The release resolves the D1 ID by name and fails before migrations if it cannot identify one separate database. Generated files live under `apps/home/.wrangler/daily-release/`. The committed local ID is a placeholder. Neither preview deployments nor local tests should have production bindings.
+1. Match the account in `apps/home/deployment.config.json` and reuse the dedicated D1 database `aloong-planet-ai-daily`. Keep production bindings out of local and preview deployments. Never initialize or clear the visitor database to test the news feed.
+2. In the production Pages project `aloong-planet-home`, set the encrypted secret `AI_DAILY_PUSH_KEY` to the same randomly generated 64 lowercase hexadecimal characters held by the local sender. Use the production environment only. Do not expose it to the browser, command arguments, logs or the repository. The signing key is separate from the Cloudflare deployment token.
+3. Follow [deployment](deployment.md). The release resolves the D1 ID by name into `apps/home/.wrangler/daily-release/wrangler.jsonc` and applies additive migrations before the Pages upload. Migration 0002 adds only the delivery cursor. No old issue needs a cursor to remain visible.
+4. Verify the old standalone publisher has no Cron Triggers. A Pages upload cannot disable a previously installed schedule. Retire the old script separately when authorized. Keep the **D1 database of the same name**. Do not rerun a historical release that installs the schedule. The current release does not deploy any news Worker or require Workers AI or Worker edit permissions.
+5. Before enabling the sender, check the deployed production URL below with GET. Expect 405 and an Allow header naming POST. A JSON 404 with error `disabled` means the key, binding or target URL needs attention. This checks configuration only. A push needs a matching signature.
 
 ## Verify locally
 
-From `apps/home/`, run `pnpm db:local`, `pnpm build` and `pnpm dev` if a preview is not already running. An empty archive is expected on a new database. `pnpm test` exercises the scheduled entry, persistence and reading with local data and controlled model responses. `pnpm daily:check` bundles the scheduled Worker without deploying or running inference. From the repository root, `pnpm --filter @aloong-planet/site-check run test` includes the populated browser cases. Never invoke a real AI binding as a disposable fixture.
+Run `pnpm check` in `apps/home/` and `pnpm --filter @aloong-planet/site-check run test` at the repository root. The tests use a disposable key and database to exercise the [delivery contract](../specs/ai-daily.md#delivery-contract), populated pages and sitemap. For a separate local preview, apply `pnpm db:local` and use the existing dev server. The publish route intentionally declines localhost and preview hostnames.
 
 ## Check a publication
 
-The Worker has no public route. Its trigger `0 0 * * *` starts collection at 00:00 UTC (08:00 Beijing). Completion time varies. The two homepages and the Chinese archive, issue and sitemap read the current editions directly. Publication does not require a rebuild.
-
-Inspect the Worker's invocation logs and run this query in the **AI Daily** D1 console.
+A completed local issue goes to `https://aloongplanet.com/api/ai-daily/publish`. The receipt identifies the public date, number, revision and path. Run this read-only query in the **AI Daily** D1 console to compare the latest deliveries with published content.
 
 ```sql
-SELECT day, scheduled, finished, outcome, sources, selected
-FROM runs ORDER BY finished DESC LIMIT 10;
+SELECT e.day, e.number, e.revision, e.published, e.modified, d.sequence
+FROM current_editions e LEFT JOIN daily_deliveries d USING(day)
+ORDER BY e.day DESC LIMIT 10;
 ```
 
-- `published` records the first successful release. Inspect `/`, `/en/`, `/ai-daily`, `/ai-daily/YYYY-MM-DD` and `/sitemap-ai-daily.xml`. Check the citations and compare the English digest with the Chinese issue.
-- `exists` leaves that day's publication unchanged. `empty` means there was no eligible selection. Neither consumes a new number.
-- For `invalid`, match the date to the Worker log. The publisher returns and logs `invalid.field` and `invalid.reason` when validation still fails after any permitted retries. These diagnostics stay out of the D1 `runs` table. The log omits the model text, unknown keys and parser messages. A path such as `stories[0].note` uses a zero-based position within the draft. It differs from a one-based report reference.
-- `zh` and `en` identify a language mismatch. `placeholder` identifies a field name in English copy. `copy` covers missing, blank, oversized or otherwise invalid text. `extra` identifies the object with unexpected keys. `reference`, `count` and `duplicate` concern the selection. Check the JSON syntax for `json` and the object shape for `record`. For `format`, check the response and the resolved source data. When both the field and reason are `copy`, check the resolved citation, including the length of the URL after normalization. See the [draft contract](../specs/ai-daily.md#collection-and-selection).
-- `style` flags prohibited or repetitive copy. `length` identifies a field outside its editorial range. `order` indicates a headline or digest that lacks the expected overlap with the selected story. Check the [writing rules](../specs/ai-daily.md#writing-and-validation) and compare the text with the original sources before issuing a correction. A selected feed count does not guarantee that the full article was accessible.
-- For `failed` inspect source availability, runtime limits, inference and D1. A failed read or write of the run log itself may leave only Worker logs. Verify `current_editions` before acting. An individual source marked `failed` may coexist with a valid issue from other sources.
-- If the homepage loses its latest issue and the archive returns 503, inspect D1 bindings, migrations and stored format. A missing issue returns 404. An empty healthy archive returns 200 with indexing disabled.
+- Check `/`, `/en/`, `/ai-daily`, the receipt path and `/sitemap-ai-daily.xml`. Compare the English digest, Chinese issue and source links. A backdated delivery does not replace a newer homepage date.
+- A lost receipt can be retried with the same body and sequence and a fresh signature. For 401 check the key and clocks. For 409 compare the sender's sequence with D1 before generating again. Do not reset the cursor or clone the sender database into a second active workstation.
+- For 413 or 422 check payload size, translations, unique links and public fields against the contract. Keep raw drafts and excerpts private. For 503 check the binding and migrations. The website never asks a model to repair copy.
+- If the homepage loses its latest issue and the archive returns 503, inspect stored format and D1 availability. A missing issue returns 404. An empty healthy archive returns 200 with indexing disabled.
 
 ## Correct an issue
 
@@ -38,6 +35,8 @@ Retrieve `day`, `revision` and `body` from `current_editions` for the affected d
 
 From `apps/home/` generate the statement offline with `pnpm --silent run daily:correction /path/to/fix.json`. This prints one SQL statement with quoted text. Review the input, date and expected revision before applying that statement in the authenticated AI Daily D1 console. A successful insertion returns one row with the date, next revision and modification time. Zero rows means nothing changed. Re-read the current record before retrying. Check the updated homepage, archive, issue, note and sitemap. Earlier revisions remain available in `editions`.
 
+A later changed delivery for this date supersedes the corrected version. Coordinate the local source with any manual correction. Replaying the last accepted sequence does not undo the correction.
+
 ## Pause or recover
 
-Disable the scheduled trigger to pause new publications. A later publisher deployment reinstates the configured schedule. Restore a known-good Worker version for generation failures. For a page regression use the Pages rollback procedure separately. If Pages verification fails, the release stops before the Worker deployment. If the Worker upload fails, the verified pages can still display stored issues. Correct an erroneous issue with a new revision, including when restoring content from an older revision. Preserve both databases throughout recovery.
+Disable the sender before rotating the secret. Removing the production secret and activating that change disables the write endpoint while reading remains available. Inspect pending local work before re-enabling it. Use a Pages rollback for a rendering regression. Recover content with an appended correction, preserving all revisions, delivery cursors and both databases.

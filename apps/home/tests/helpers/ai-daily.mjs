@@ -1,9 +1,12 @@
 import {correctionStatement} from '../../scripts/daily-correction.mjs';
-import {compose} from '../../daily/issue.ts';
-import {readFileSync} from 'node:fs';
+import {validateBody} from '../../daily/issue.ts';
+import {createHmac,randomBytes} from 'node:crypto';
+import {readFileSync,readdirSync} from 'node:fs';
 import {Miniflare,convertV4MiniflareOptions} from 'miniflare';
 
-export const migration = readFileSync(new URL('../../daily-migrations/0001_editions.sql',import.meta.url),'utf8');
+const dir=new URL('../../daily-migrations/',import.meta.url);
+const migration=readdirSync(dir).filter(f=>f.endsWith('.sql')).sort()
+  .map(f=>readFileSync(new URL(f,dir),'utf8')).join('\n');
 
 export async function localCloud(options={}) {
   const cloud=new Miniflare(convertV4MiniflareOptions({
@@ -30,45 +33,45 @@ export function draft(size=1) {
   };
 }
 
-export function sources(day,size=1) {
-  const reports=Array.from({length:size},(_,i)=>`<item><title>Model tooling ${day} part ${i}</title>
-    <link>https://openai.com/index/tool-${day}-${i}?utm_source=news</link>
-    <pubDate>${day}T12:00:00Z</pubDate><description>Local tests for AI models.</description></item>`);
-  const empty=async()=>new Response('<feed></feed>');
-  return {
-    'OpenAI':async()=>new Response(`<rss><channel>${reports.join('')}</channel></rss>`),
-    'Anthropic':async()=>new Response('offline',{status:503}),
-    'Google AI':empty,'TechCrunch AI':empty,'The Verge AI':empty,'Simon Willison':empty
-  };
+export function bodyFor(day,size=1,data=draft(size)){
+  const {topics,question,stat,stories,...intro}=data;
+  const groups=[];
+  for (const [i,{ref,topic,...copy}] of stories.entries()){
+    let group=groups.find(g=>g.label===topic);
+    if (!group) groups.push(group={label:topic,stories:[]});
+    group.stories.push({...copy,source:'OpenAI',originalTitle:'Model tooling '+i,
+      published:day+'T00:00:00.000Z',url:'https://openai.com/index/tool-'+day+'-'+i});
+  }
+  return validateBody({version:1,...intro,cover:{topics,question,stat},groups});
 }
 
-export function answer(data,input) {
-  const {reports,recent,edits}=JSON.parse(input.messages[1].content);
-  const {stories,...lead}=data;
-  if (recent) return {
-    events:stories.map(s=>({topic:s?.topic??'模型动态',importance:6,refs:[s?.ref]})),
-    skipped:reports.filter(r=>!stories.some(s=>s?.ref===r.ref)).map(r=>r.ref)
-  };
-  if (edits) return Object.fromEntries(edits.map(e=>[e.field,e.original]));
-  if (!reports) return lead;
-  return {stories:reports.map(({ref})=>{
-    const {topic,...story}=stories[ref-1];
-    return story;
-  })};
+// Seed legacy data without the signed API, including hostile text and old revisions.
+export async function release(db,day,body,now) {
+  const at=now.toISOString();
+  const result=await db.prepare(`INSERT INTO editions
+    SELECT ?1,1,coalesce((SELECT max(number) FROM editions),0)+1,?2,?2,'',?3
+    WHERE NOT EXISTS (SELECT 1 FROM editions WHERE day=?1)`)
+    .bind(day,at,JSON.stringify(validateBody(body))).run();
+  return result.meta.changes===1;
 }
 
-export function job(db,day,size=1,data=draft(size)) {
-  const scheduled=Date.parse(day+'T00:00:00Z');
-  const prior=new Date(scheduled-86_400_000).toISOString().slice(0,10);
-  return [scheduled,{AI_DAILY:db, AI:{run:async(_model,input)=>({response:JSON.stringify(answer(data,input))})}},
-    {readers:sources(prior,size),readArticle:async()=>new Response('Unavailable',{status:503}),now:()=>new Date(scheduled+150_000)}];
+export function seed(db,day,size) {
+  return release(db,day,bodyFor(day,size),new Date(day+'T00:00:00Z'));
+}
+
+export const secret=randomBytes(32).toString('hex');
+export const endpoint='https://aloongplanet.com/api/ai-daily/publish';
+export function signed(job,{time=Date.now(),key=secret}={}) {
+  const body=JSON.stringify(job);
+  const signature=createHmac('sha256',key).update('POST\n/api/ai-daily/publish\n'+time+'\n'+body).digest('hex');
+  return {method:'POST',headers:{'content-type':'application/json','x-sent-at':String(time),'x-signature':signature},body};
 }
 
 export function sampleIssue(){
-  const {topics,question,stat,...data}=draft();
-  data.summary='新的工具支持本地测试。';
-  data.title='模型更新 </script> & 开发工具';
-  const body=compose({response:data},[{brief:false,items:[{title:'Model news',source:'OpenAI',url:'https://openai.com/index/tool',time:Date.parse('2026-02-07')}]}]);
+  const body=bodyFor('2026-02-08');
+  delete body.cover;
+  body.title='模型更新 </script> & 开发工具';
+  body.summary='新的工具支持本地测试。';
   return {day:'2026-02-08',revision:2,number:12,correction:'已更正',body,older:null,newer:null,
     published:'2026-02-08T00:09:03.000Z',modified:'2026-02-08T04:00:00.000Z'};
 }
