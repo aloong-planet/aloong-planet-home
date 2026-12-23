@@ -241,9 +241,10 @@ jobs:
   # each machine builds apps/home once. It runs whenever the width check does. On one machine the files run one at a time
   # (the reason is in tests/global-setup.mjs), so they are dealt out to several machines: the package's test script hands
   # SITE_CHECK_SHARD to Node's --test-shard, which takes the files in the order of their names and gives each machine
-  # every third one. With three machines the two files that take longest, check-sites and site-appearance, are on
-  # different ones; read the times of a run before changing the number. A machine that fails does not stop the others, so
-  # one run shows every failure.
+  # every third one. As the files are now, the two that take longest, check-sites and site-appearance, are on different
+  # machines. Another number of machines, or a file added or removed whose name sorts between those two, can bring them
+  # together: every test still runs, but the job takes longer, so read the times of a run after such a change. A machine
+  # that fails does not stop the others, so one run shows every failure.
   site-check-tests:
     name: Site check tests
     needs: changes

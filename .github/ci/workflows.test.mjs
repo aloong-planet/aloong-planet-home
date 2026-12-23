@@ -326,7 +326,12 @@ test('the machines of site-check-tests run every test file of @aloong-planet/sit
   writeFileSync(join(scratch, 'tests/global-setup.mjs'), 'export function globalSetup() {}\n')
 
   const job = withoutComments(jobs(ci).get('site-check-tests').join('\n'))
-  const machines = job.match(/^ {8}shard: \[(.+)\]\s*$/m)[1].split(',').map((n) => n.trim())
+  const strategy = job.match(/^ {4}strategy:\n([\s\S]*?)^ {4}\S/m)[1]
+  // strategy.job-total counts the jobs of the whole matrix, so a key beside `shard` would raise it above the number of shares
+  assert.deepEqual([...strategy.matchAll(/^ {8}(\S[^:]*):/gm)].map(([, key]) => key), ['shard'])
+  assert.doesNotMatch(strategy, /max-parallel/, 'the machines run at the same time')
+  const machines = strategy.match(/^ {8}shard: \[(.+)\]\s*$/m)[1].split(',').map((n) => n.trim())
+  assert.ok(machines.length > 1, 'more than one machine runs the files')
   const share = job.match(/^ {6}SITE_CHECK_SHARD: (.+?)\s*$/m)[1]
   const { test: script } = JSON.parse(readFileSync(new URL('package.json', dir), 'utf8')).scripts
   const shares = machines.map((machine) => {
