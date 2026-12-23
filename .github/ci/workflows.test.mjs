@@ -1,13 +1,18 @@
 // The links between this repository's workflow files that no run reports when they break: a job the gate does
 // not wait on, a Deploy trigger that names no workflow, and a pnpm --filter command that names no package or
 // script (pnpm answers a filter that matches nothing with success). Run: node --test .github/ci/*.test.mjs
+// Gap: that GitHub reports the machines of a matrix job to the gate as one failed job when any of them fails shows only on
+// the hosted runner; the gate's own answer to a failed job is tested in ci-routing.test.mjs.
 // Gap: Deploy's jobs run only on the hosted runner, from the default branch's copy of deploy.yml. The text of what
 // guards each job is pinned below; that GitHub evaluates it as written, and the credential step with the secret itself,
 // show only in the Deploy run of the first push to main after a change to deploy.yml. A push never takes the false
 // branch of a guard, so a guard that is gone would not show there.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { existsSync, globSync, readFileSync, readdirSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { existsSync, globSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { readConfig } from './ci-scope.mjs'
 
@@ -147,13 +152,29 @@ const runCommands = (id) => withoutComments(jobs(ci).get(id).join('\n'))
   .map((line) => line.match(/^\s+- run: (.+?)\s*$/)?.[1])
   .filter(Boolean)
 
-test('width-check installs the browser, then runs the tests and the check of @aloong-planet/site-check', () => {
+test('width-check installs the browser, then runs the check of @aloong-planet/site-check', () => {
   assert.deepEqual(runCommands('width-check'), [
     'pnpm install --frozen-lockfile',
     'pnpm --filter @aloong-planet/site-check exec playwright install --with-deps --only-shell chromium',
-    'pnpm --filter @aloong-planet/site-check run test',
     'pnpm --filter @aloong-planet/site-check run check'
   ])
+})
+
+// The package's tests open pages in a browser too, so they end at the width check's limit
+test('site-check-tests ends at a time limit of 15 minutes', () => {
+  assert.match(jobs(ci).get('site-check-tests').join('\n'), /^ {4}timeout-minutes: 15\s*$/m)
+})
+
+test('site-check-tests installs the browser, then runs the tests of @aloong-planet/site-check', () => {
+  assert.deepEqual(runCommands('site-check-tests'), [
+    'pnpm install --frozen-lockfile',
+    'pnpm --filter @aloong-planet/site-check exec playwright install --with-deps --only-shell chromium',
+    'pnpm --filter @aloong-planet/site-check run test'
+  ])
+})
+
+test('a machine of site-check-tests that fails does not stop the others', () => {
+  assert.match(jobs(ci).get('site-check-tests').join('\n'), /^ {6}fail-fast: false\s*$/m)
 })
 
 // agentshed-checks runs a browser through the package's own tests, so a page that never answers must end the job at its
@@ -284,6 +305,46 @@ test("the test script of @aloong-planet/download-count selects every test file o
   const held = testFiles(dir).sort()
   assert.ok(held.includes('scripts/download-count-worker.test.mjs'), 'the file of the two guard cases is where this test looks for it')
   assert.deepEqual(globSync(words.slice(2), { cwd: fileURLToPath(dir) }).sort(), held)
+})
+
+// Node gives a machine without files success, so a number of machines that differs from the one the files are divided by, or
+// a script that leaves the machine's share out, would drop files or run each on every machine, and keep every check green.
+// The package's own test script runs here once for each machine, in a folder that holds a stand-in for each of the package's
+// test files: the stand-in only writes down that it ran.
+test('the machines of site-check-tests run every test file of @aloong-planet/site-check once between them', (t) => {
+  const dir = new URL('../../packages/site-check/', import.meta.url)
+  const held = testFiles(dir).sort()
+  assert.ok(held.length > 1)
+  const scratch = mkdtempSync(join(tmpdir(), 'site-check-tests-'))
+  t.after(() => rmSync(scratch, { recursive: true, force: true }))
+  const ran = join(scratch, 'ran')
+  mkdirSync(ran)
+  for (const file of held) {
+    mkdirSync(dirname(join(scratch, file)), { recursive: true })
+    writeFileSync(join(scratch, file), `import { writeFileSync } from 'node:fs'\nwriteFileSync(process.env.RAN + '/' + ${JSON.stringify(basename(file))}, '')\n`)
+  }
+  writeFileSync(join(scratch, 'tests/global-setup.mjs'), 'export function globalSetup() {}\n')
+
+  const job = withoutComments(jobs(ci).get('site-check-tests').join('\n'))
+  const machines = job.match(/^ {8}shard: \[(.+)\]\s*$/m)[1].split(',').map((n) => n.trim())
+  const share = job.match(/^ {6}SITE_CHECK_SHARD: (.+?)\s*$/m)[1]
+  const { test: script } = JSON.parse(readFileSync(new URL('package.json', dir), 'utf8')).scripts
+  const shares = machines.map((machine) => {
+    const own = join(ran, machine)
+    mkdirSync(own)
+    const env = {
+      ...process.env,
+      PATH: `${dirname(process.execPath)}:${process.env.PATH}`,
+      RAN: own,
+      SITE_CHECK_SHARD: share.replace('${{ matrix.shard }}', machine).replace('${{ strategy.job-total }}', machines.length)
+    }
+    // Node runs no file for a test runner that a test file starts, as long as this says it is inside one
+    delete env.NODE_TEST_CONTEXT
+    execFileSync('sh', ['-c', script], { cwd: scratch, env, stdio: ['ignore', 'pipe', 'inherit'] })
+    return readdirSync(own)
+  })
+  assert.ok(shares.every((files) => files.length > 0), `a machine runs no file: ${JSON.stringify(shares)}`)
+  assert.deepEqual(shares.flat().sort(), held.map((file) => basename(file)).sort())
 })
 
 // The gate fails a selected job that was skipped, so a job whose condition leaves out a scope that lists it fails every

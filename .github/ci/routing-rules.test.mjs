@@ -95,24 +95,27 @@ const gateVerdict = (paths, tried, triedResult) => {
     'site-kit-checks': siteChecks('site_kit'),
     'pages-deploy-checks': siteChecks('pages_deploy'),
     'download-count-checks': siteChecks('download_count'),
-    'width-check': { result: 'success' }
+    'width-check': { result: 'success' },
+    'site-check-tests': { result: 'success' }
   }
   needs[tried] = { result: triedResult }
   return gateFailures(needs, config)
 }
 
-test('a change to only the width check, only to the homepage, or only to any app\'s site requires width-check, and a change to only documents does not', () => {
-  for (const path of [
-    'packages/site-check/src/check-sites.mjs', 'packages/site-check/sites/home.json', 'packages/site-check/sites/agentshed.json',
-    'packages/site-check/sites/transfer.json',
-    'apps/home/public/index.html', 'apps/agentshed/src/pages/index.astro', 'apps/justsnap/src/pages/index.astro',
-    'apps/transfer/src/pages/index.astro'
-  ]) {
-    assert.deepEqual(gateVerdict([path], 'width-check', 'success'), [], path)
-    assert.deepEqual(gateVerdict([path], 'width-check', 'failure'), ['width-check: failure (selected)'], path)
-    assert.deepEqual(gateVerdict([path], 'width-check', 'skipped'), ['width-check: skipped (selected)'], path)
+test('a change to only the width check, only to the homepage, or only to any app\'s site requires width-check and site-check-tests, and a change to only documents requires neither', () => {
+  for (const job of ['width-check', 'site-check-tests']) {
+    for (const path of [
+      'packages/site-check/src/check-sites.mjs', 'packages/site-check/sites/home.json', 'packages/site-check/sites/agentshed.json',
+      'packages/site-check/sites/transfer.json',
+      'apps/home/public/index.html', 'apps/agentshed/src/pages/index.astro', 'apps/justsnap/src/pages/index.astro',
+      'apps/transfer/src/pages/index.astro'
+    ]) {
+      assert.deepEqual(gateVerdict([path], job, 'success'), [], path)
+      assert.deepEqual(gateVerdict([path], job, 'failure'), [`${job}: failure (selected)`], path)
+      assert.deepEqual(gateVerdict([path], job, 'skipped'), [`${job}: skipped (selected)`], path)
+    }
+    assert.deepEqual(gateVerdict(['README.md'], job, 'skipped'), [])
   }
-  assert.deepEqual(gateVerdict(['README.md'], 'width-check', 'skipped'), [])
 })
 
 test('a change to only Agentshed\'s site requires agentshed-checks and not home-checks, and a change to only the homepage the reverse', () => {
@@ -187,7 +190,7 @@ test('a change to only the download count\'s Worker requires download-count-chec
   const worker = 'workers/download-count/scripts/download-count-core.mjs'
   assert.deepEqual(gateVerdict([worker], 'download-count-checks', 'failure'), ['download-count-checks: failure (selected)'])
   assert.deepEqual(gateVerdict([worker], 'download-count-checks', 'skipped'), ['download-count-checks: skipped (selected)'])
-  for (const job of ['home-checks', 'agentshed-checks', 'justsnap-checks', 'transfer-checks', 'site-kit-checks', 'pages-deploy-checks', 'width-check']) {
+  for (const job of ['home-checks', 'agentshed-checks', 'justsnap-checks', 'transfer-checks', 'site-kit-checks', 'pages-deploy-checks', 'width-check', 'site-check-tests']) {
     assert.deepEqual(gateVerdict([worker], job, 'skipped'), [], job)
   }
   assert.deepEqual(gateVerdict(['pnpm-lock.yaml'], 'download-count-checks', 'skipped'), ['download-count-checks: skipped (selected)'])
