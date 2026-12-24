@@ -144,9 +144,9 @@ jobs:
 
   # What the sites share, packages/site-kit: listed under the `site_kit` scope in routing.json, which only a change
   # that selects every scope selects (a change under packages/, to the lockfile or another shared input, under .github/,
-  # or to a path no rule lists), so every site's checks and the width check run beside this job. The type check, which
-  # also covers the component, and the package's own tests are its scripts. No browser is installed: the tests render
-  # the component and read stylesheets as files.
+  # or to a path no rule lists), so every site's checks, the width check and the site check tests run beside this job.
+  # The type check, which also covers the component, and the package's own tests are its scripts. No browser is
+  # installed: the tests render the component and read stylesheets as files.
   site-kit-checks:
     name: Site kit checks
     needs: changes
@@ -217,8 +217,6 @@ jobs:
   # site under apps/ itself, so a site added later is covered without a change here. Listed under the scope of every
   # site, because the check opens all sites: a change to one site's pages runs it, and so does a change to a
   # site's settings under packages/site-check.
-  # The package's tests run in the same job and include a browser test of the homepage (nav-menus::US-004/AC-03), which
-  # builds apps/home itself.
   # The browser is Playwright's headless shell, downloaded on every run: there is no cache yet, so read this step's
   # time in a run before adding one.
   width-check:
@@ -237,14 +235,45 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @aloong-planet/site-check exec playwright install --with-deps --only-shell chromium
-      - run: pnpm --filter @aloong-planet/site-check run test
       - run: pnpm --filter @aloong-planet/site-check run check
+
+  # The tests of packages/site-check: those of the width check itself, and the browser suites of the homepage, for which
+  # each machine builds apps/home once. It runs whenever the width check does. On one machine the files run one at a time
+  # (the reason is in tests/global-setup.mjs), so they are dealt out to several machines: the package's test script hands
+  # SITE_CHECK_SHARD to Node's --test-shard, which takes the files in the order of their names and gives each machine
+  # every third one. As the files are now, the two that take longest, check-sites and site-appearance, are on different
+  # machines. Another number of machines, or a file added or removed whose name sorts between those two, can bring them
+  # together: every test still runs, but the job takes longer, so read the times of a run after such a change. A machine
+  # that fails does not stop the others, so one run shows every failure.
+  site-check-tests:
+    name: Site check tests
+    needs: changes
+    if: needs.changes.outputs.home == 'true' || needs.changes.outputs.agentshed == 'true' || needs.changes.outputs.justsnap == 'true' || needs.changes.outputs.transfer == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    env:
+      SITE_CHECK_SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # pnpm must come before setup-node: setup-node's cache: 'pnpm' calls pnpm to find the store path
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26.7.0
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @aloong-planet/site-check exec playwright install --with-deps --only-shell chromium
+      - run: pnpm --filter @aloong-planet/site-check run test
 
   # The one required check. `needs` must list every other job of this workflow. `always()` makes it run after a
   # failure or a skip upstream, which the default `success()` would not: a skipped required check counts as passing.
   ci-gate:
     name: CI gate
-    needs: [changes, repo-policy, home-checks, agentshed-checks, justsnap-checks, transfer-checks, site-kit-checks, pages-deploy-checks, download-count-checks, width-check]
+    needs: [changes, repo-policy, home-checks, agentshed-checks, justsnap-checks, transfer-checks, site-kit-checks, pages-deploy-checks, download-count-checks, width-check, site-check-tests]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5

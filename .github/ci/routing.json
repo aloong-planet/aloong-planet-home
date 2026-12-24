@@ -1,9 +1,9 @@
 {
   "scopes": {
-    "home": ["home-checks", "width-check"],
-    "agentshed": ["agentshed-checks", "width-check"],
-    "justsnap": ["justsnap-checks", "width-check"],
-    "transfer": ["transfer-checks", "width-check"],
+    "home": ["home-checks", "width-check", "site-check-tests"],
+    "agentshed": ["agentshed-checks", "width-check", "site-check-tests"],
+    "justsnap": ["justsnap-checks", "width-check", "site-check-tests"],
+    "transfer": ["transfer-checks", "width-check", "site-check-tests"],
     "site_kit": ["site-kit-checks"],
     "pages_deploy": ["pages-deploy-checks"],
     "download_count": ["download-count-checks"]
