@@ -64,7 +64,7 @@ The homepage release manages Pages and D1 only. The [AI Daily runbook](ai-daily.
 
 Without the secret, checks still run but the Deploy workflow fails with a setup message. Automatic deployment also requires GitHub Actions to be available under the account's current allowance. There is no paid-plan upgrade or spending-limit change in this setup.
 
-The repository is public. The ruleset on main requires the `CI gate` check, and it is the only required check. Do not require the homepage checks or any other job by name: whether those jobs run depends on what a pull request changes, and `CI gate` already accounts for them. Deployment is never a required check. Follow the [project's merge policy](documentation-merges.md) for approval requirements.
+The repository is public. The ruleset on main requires the `CI gate` check, and it is the only required check. Do not require the homepage checks or any other job by name: whether those jobs run depends on what a pull request changes, and `CI gate` already accounts for them. Deployment is never a required check. Follow the [project's merge policy](merge-policy.md) for approval requirements.
 
 The Pages configuration schema does not accept `account_id`. The deployment command reads the account from `apps/home/deployment.config.json` and supplies `CLOUDFLARE_ACCOUNT_ID` to Wrangler. Public verification hosts are defined in that same deployment settings file. Agentshed's, JustSnap's and Transfer's commands do the same with `apps/agentshed/deployment.config.json`, `apps/justsnap/deployment.config.json` and `apps/transfer/deployment.config.json`, which also name their Pages projects, the files their builds must hold and their projects' production branches.
 
