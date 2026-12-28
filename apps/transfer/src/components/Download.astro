@@ -28,11 +28,13 @@ const winItems = VARIANTS.filter((v) => v.os === 'win')
       data-download-statistics
       data-url={DOWNLOAD_STATS_URL}
       aria-live="polite"
-      hidden
+      data-waiting
     >
-      {t('download.stats.prefix')} <strong data-download-total></strong> {t('download.stats.suffix')}
-      <span aria-hidden="true"> · </span>macOS <strong data-download-macos></strong>
-      <span aria-hidden="true"> · </span>Windows <strong data-download-windows></strong>
+      <span data-download-statistics-text hidden>
+        {t('download.stats.prefix')} <strong data-download-total></strong> {t('download.stats.suffix')}
+        <span aria-hidden="true"> · </span>macOS <strong data-download-macos></strong>
+        <span aria-hidden="true"> · </span>Windows <strong data-download-windows></strong>
+      </span>
     </p>
 
     <div class="dl-list" data-download-list hidden>
@@ -93,10 +95,18 @@ const winItems = VARIANTS.filter((v) => v.os === 'win')
     .download [hidden] {
       display: none !important;
     }
-    /* The line names the version, so it is empty until a read brings one: one line's height is held meanwhile
-       (transfer-site::REQ-002/AC-10) */
-    [data-download-version] {
+    /* The two lines that wait for a read, the version's and the totals', are empty until it brings something to show: the
+       height of their text is held, so that the rows below stay where they are (transfer-site::REQ-002/AC-10,
+       transfer-site::REQ-002/AC-11) */
+    [data-download-version],
+    [data-download-statistics] {
       min-height: 1.6em;
+    }
+    /* On a phone the totals break into two lines: up to this width, once each of them has five digits */
+    @media (max-width: 520px) {
+      [data-download-statistics] {
+        min-height: 3.2em;
+      }
     }
     /* In the list state there is no version line above the statistics line to tuck it under */
     .section-sub[hidden] + .download-statistics {
@@ -187,31 +197,8 @@ const winItems = VARIANTS.filter((v) => v.os === 'win')
 </script>
 
 <script>
-  import { parseDownloadSummary } from '../download-statistics'
+  // transfer-site::REQ-002/AC-11. A script of its own, so that neither read depends on the other's
+  import { showDownloadStatistics } from '../download-statistics'
 
-  for (const element of document.querySelectorAll<HTMLElement>('[data-download-statistics]')) {
-    const url = element.dataset.url
-    if (!url) continue
-    const controller = new AbortController()
-    const timeout = window.setTimeout(() => controller.abort(), 5000)
-    fetch(url, { signal: controller.signal })
-      .then((response) => {
-        if (!response.ok) throw new Error(`HTTP ${response.status}`)
-        return response.json()
-      })
-      .then((value) => {
-        const summary = parseDownloadSummary(value)
-        if (!summary) return
-        const total = element.querySelector<HTMLElement>('[data-download-total]')
-        const macos = element.querySelector<HTMLElement>('[data-download-macos]')
-        const windows = element.querySelector<HTMLElement>('[data-download-windows]')
-        if (!total || !macos || !windows) return
-        total.textContent = summary.total.toLocaleString()
-        macos.textContent = summary.macos.toLocaleString()
-        windows.textContent = summary.windows.toLocaleString()
-        element.hidden = false
-      })
-      .catch(() => {})
-      .finally(() => window.clearTimeout(timeout))
-  }
+  void showDownloadStatistics(document, (url, init) => window.fetch(url, init))
 </script>

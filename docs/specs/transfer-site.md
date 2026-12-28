@@ -29,6 +29,7 @@ The header's left end reads "aloong planet / Transfer", and "aloong planet" open
 - transfer-site::REQ-002/AC-08: In the waiting state a plain click on a row's Download button is held: the button dims, and once the state is decided the page opens, in the same tab, what that row's button then leads to; in the list state, that is the address of transfer-site::REQ-002/AC-03. A click on another row's button takes the place of the one held before. A click with a modifier key or another mouse button is not held and follows the button's address, this page's download section.
 - transfer-site::REQ-002/AC-09: Until the page's script runs, and when it never does, the Download buttons of the waiting state lead to the address of transfer-site::REQ-002/AC-03, in a new tab.
 - transfer-site::REQ-002/AC-10: **Waiting state.** The section shows the five rows of transfer-site::REQ-002/AC-01, each with its two buttons, Download and GitHub, the latter opening the address of transfer-site::REQ-002/AC-03 in a new tab. The version line is empty with its space held. When the R2 state replaces it, nothing moves or changes size.
+- transfer-site::REQ-002/AC-11: The line with the download totals ("Downloads so far", "当前已有 N 次下载" on the Chinese page), above the rows, is empty with its space held until the totals are read, and stays empty when they cannot be. When its text appears, nothing else on the page moves or changes size in a window 320px wide or wider. For a visitor who does not run scripts the line takes no space.
 
 ## Quality Requirements
 

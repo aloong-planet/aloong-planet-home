@@ -75,7 +75,7 @@ export function parseReleases(body: unknown): string | null {
  * status is not 200, or the body is not JSON. Only `signal` is passed to fetch: any other header than the ones a
  * browser always allows would make it send a CORS preflight, which the download host does not answer.
  */
-async function readJson(fetch: Fetch, url: string, timeoutMs: number): Promise<unknown> {
+export async function readJson(fetch: Fetch, url: string, timeoutMs = TIMEOUT_MS): Promise<unknown> {
   const abort = new AbortController()
   const timer = setTimeout(() => abort.abort(), timeoutMs)
   try {

@@ -11,11 +11,12 @@
 // These can be tested when it has the hook and the reading. The one computed style read here is
 // whether a part of the download section has a box at all (display), on the built page with its
 // stylesheets; sizes and positions are not, so neither is it tested that nothing moves when the R2 state replaces the
-// waiting one (transfer-site::REQ-002/AC-10): only the height the version line holds for that is read.
+// waiting one (transfer-site::REQ-002/AC-10) or the totals appear (transfer-site::REQ-002/AC-11): only the heights the two
+// lines hold for that are read.
 //
-// Gap: the script in Download.astro that hands the browser's own fetch to initDownload runs only in
-// a browser, so these tests call initDownload with a stand-in network instead. Whether the built
-// page's script (two inline module scripts in the build) reaches it is tested nowhere in this
+// Gap: the scripts in Download.astro that hand the browser's own fetch to initDownload and
+// showDownloadStatistics run only in a browser, so these tests call the two with a stand-in network
+// instead. Whether the built page's scripts (two inline module scripts in the build) reach them is tested nowhere in this
 // repository; it can be when the width check has the state hook above, which opens the built page. The
 // same holds for the browser following the address a held click opens (transfer-site::REQ-002/AC-08):
 // the cases record that address through a stand-in.
@@ -33,6 +34,7 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container'
 import { Window } from 'happy-dom'
 import { afterAll, beforeAll, describe, expect, inject, test, vi } from 'vitest'
 import { initDownload } from './download-section'
+import { showDownloadStatistics } from './download-statistics'
 import latestSample from './fixtures/latest.json'
 import releasesSample from './fixtures/github-releases.json'
 import type { Fetch } from './releases'
@@ -220,6 +222,8 @@ describe('the download section as delivered', () => {
 const NOT_FOUND_PAGE = '<!doctype html>\n<html lang="en"><head><title>Not Found</title></head><body></body></html>\n'
 const POINTER_URL = 'https://dl.aloongplanet.com/latest.json'
 const RELEASES_API = 'https://api.github.com/repos/aloong-planet/transfer/releases?per_page=100'
+/** Where a page rendered in development, as these are, reads the download totals */
+const STATISTICS_URL = '/__download-statistics'
 
 /** The pointer as the release workflow writes it, for another version */
 const pointerFor = (version: string): string => JSON.stringify(latestSample).replaceAll('1.2.3', version)
@@ -418,6 +422,23 @@ describe('a click on a row’s download button before the state is decided', () 
   })
 })
 
+// transfer-site::REQ-002/AC-11
+describe('the line with the download totals', () => {
+  const totals = (summary: object): string => JSON.stringify({ schemaVersion: 1, updatedAt: '2026-12-28T01:00:01.364Z', summary })
+  test.each<[string, string, Parameters<typeof network>[0], string]>([
+    ['the totals are read', 'en', { [STATISTICS_URL]: [200, totals({ total: 975.79, macos: 626.18, windows: 349.61, sources: { github: 444, r2: 531.79 } })] }, 'Downloads so far: 975 · macOS 626 · Windows 349'],
+    ['the totals are read', 'zh', { [STATISTICS_URL]: [200, totals({ total: 975.79, macos: 626.18, windows: 349.61, sources: { github: 444, r2: 531.79 } })] }, '当前已有 975 次下载 · macOS 626 · Windows 349'],
+    ['the totals cannot be read', 'en', {}, ''],
+    ['the totals do not add up', 'en', { [STATISTICS_URL]: [200, totals({ total: 975, macos: 1, windows: 2 })] }, ''],
+  ])('%s (%s page): %#', async (_, locale, answers, expected) => {
+    const document = await openPage(locale === 'zh' ? ZhLanding : EnLanding)
+    const line = document.querySelector('[data-download-statistics]')!
+    expect(words(visibleText(line))).toBe('')
+    await showDownloadStatistics(document, network(answers))
+    expect(words(visibleText(line))).toBe(expected)
+  })
+})
+
 // Which parts of the download section a visitor gets a box for, on the page as `astro build` writes it. The delivered
 // markup and the states both rely on `hidden`, and the buttons and the rows' grid set their own display, which the
 // section's stylesheet has to override: a section that carries the right attributes but not the rule looks wrong
@@ -425,11 +446,11 @@ describe('a click on a row’s download button before the state is decided', () 
 // once for the whole run (test/build-site.ts).
 describe('the download section as the built page lays it out', () => {
   /** The built English landing page in a browser window that applies its stylesheets and runs none of its scripts */
-  function openBuilt(): Document {
+  function openBuilt(width = 1280): Document {
     const builtSite = inject('builtSite')
     const html = readFileSync(join(builtSite, 'en', 'index.html'), 'utf8')
     const linked = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"[^>]*>/g)].map(([, href]) => readFileSync(join(builtSite, href), 'utf8'))
-    const opened = new Window({ settings: { disableJavaScriptEvaluation: true, disableJavaScriptFileLoading: true, disableCSSFileLoading: true } })
+    const opened = new Window({ width, settings: { disableJavaScriptEvaluation: true, disableJavaScriptFileLoading: true, disableCSSFileLoading: true } })
     opened.document.write(html.replace(/<link rel="stylesheet"[^>]*>/g, ''))
     const stylesheet = opened.document.createElement('style')
     stylesheet.textContent = linked.join('\n')
@@ -469,6 +490,8 @@ describe('the download section as the built page lays it out', () => {
     expect({
       list: shownLinksIn(document, '.dl-list a'),
       line: boxes(document, '[data-download-version]'),
+      // The totals have their own read, so whatever the state their line is there, empty (transfer-site::REQ-002/AC-11)
+      totals: [...boxes(document, '[data-download-statistics]'), ...boxes(document, '[data-download-total]')],
       version: boxes(document, '[data-download-version-value]'),
       rows: boxes(document, '[data-download-rows]'),
       primary: boxes(document, '[data-download-link="primary"]'),
@@ -476,6 +499,7 @@ describe('the download section as the built page lays it out', () => {
     }).toEqual({
       list: Array(list).fill([RELEASES_LATEST, '_blank']),
       line: [line],
+      totals: [scripts, false],
       version: [version],
       rows: [rows],
       primary: five(rows),
@@ -483,12 +507,21 @@ describe('the download section as the built page lays it out', () => {
     })
   })
 
-  test('the version line holds one line’s height while it is empty, and a held button is drawn dimmed (transfer-site::REQ-002/AC-10, transfer-site::REQ-002/AC-08)', () => {
+  // The totals' line is the longer one: on a phone it breaks into two
+  test.each([
+    { selector: '[data-download-version]', ac: 'transfer-site::REQ-002/AC-10', width: 400, lines: 1 },
+    { selector: '[data-download-statistics]', ac: 'transfer-site::REQ-002/AC-11', width: 1280, lines: 1 },
+    { selector: '[data-download-statistics]', ac: 'transfer-site::REQ-002/AC-11', width: 400, lines: 2 },
+  ])('$selector holds the height of its text while it is empty, $lines line(s) in a window $width wide ($ac)', ({ selector, width, lines }) => {
+    const document = openBuilt(width)
+    const style = document.defaultView!.getComputedStyle(document.querySelector(selector)!)
+    expect(parseFloat(style.minHeight) / parseFloat(style.fontSize)).toBeCloseTo(1.6 * lines, 2)
+  })
+
+  test('a held button is drawn dimmed (transfer-site::REQ-002/AC-08)', () => {
     const document = openBuilt()
     for (const el of document.querySelectorAll('noscript')) el.remove()
     const style = (selector: string) => document.defaultView!.getComputedStyle(document.querySelector(selector)!)
-    const line = style('[data-download-version]')
-    expect(parseFloat(line.minHeight)).toBeCloseTo(parseFloat(line.fontSize) * 1.6, 2)
     const primary = document.querySelector('[data-download-link="primary"]')!
     expect(Number(style('[data-download-link="primary"]').opacity || 1)).toBe(1)
     primary.setAttribute('aria-busy', 'true')
