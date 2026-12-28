@@ -59,6 +59,16 @@ const LANDING = 5_000
 const WAIT = 2_000
 const CASE_LIMIT = LANDING + WAIT * 2 + 10_000
 
+/** Waits until the list state has landed over the waiting state, which has elements the list state has not */
+const listed = (page: Page, locale: Locale): Promise<void> =>
+  vi.waitFor(
+    async () => {
+      const now = await page.evaluate(() => (document.querySelector('.hero .cta a.btn')?.textContent ?? '').trim())
+      if (now !== ui[locale].download.list.hero) throw new Error(`The list state never landed: the hero's button reads ${now}`)
+    },
+    { timeout: LANDING, interval: 50 }
+  )
+
 /** The computed value of each property on every element a selector finds, in the page's order; runs in the page */
 function computed(asked: { selector: string; properties: string[] }[]): string[][][] {
   return asked.map(({ selector, properties }) =>
@@ -162,7 +172,7 @@ describe('the page paints with the palette as the stylesheet declares it for the
 
   // Read in two visits, one in each appearance, so that no transition is caught half way
   test.for(LOCALES.map((locale) => ({ name: locale, locale })))('every colour on the page, light and dark: $name', { timeout: CASE_LIMIT }, async ({ locale }, { expect }) => {
-    const [light, dark] = await Promise.all(SCHEMES.map((colorScheme) => visit(browser, inject('builtSite'), open(locale, colorScheme), (page) => page.evaluate(painted))))
+    const [light, dark] = await Promise.all(SCHEMES.map((colorScheme) => visit(browser, inject('builtSite'), open(locale, colorScheme), (page) => listed(page, locale).then(() => page.evaluate(painted)))))
     const where = (p: Painted) => `${p.part} ${p.property}`
     expect(dark.map(where), 'the parts and what they paint, dark against light').toEqual(light.map(where))
     // One line for each pair of colours outside the palette, naming the first parts that paint it
@@ -315,13 +325,14 @@ function paint(el: Element): string[] {
 describe('the GitHub button beside Download has the card ground and the strong line, and on hover the accent border on the soft accent ground', () => {
   const cases = LOCALES.flatMap((locale) => SCHEMES.map((colorScheme) => ({ name: `${locale}/${colorScheme}`, locale, colorScheme })))
   test.for(cases)('$name', { timeout: CASE_LIMIT }, async ({ locale, colorScheme }, { expect }) => {
-    const { download, github } = ui[locale].download.formal
+    const { line, download, github } = ui[locale].download.formal
     const sides = (token: string) => Array<string>(4).fill(declared(token, colorScheme))
     await visit(browser, inject('builtSite'), { ...open(locale, colorScheme), reads: RELEASED }, async (page) => {
-      const labels = JSON.stringify([download, github])
+      // The waiting state's row reads the same, so the line above it, which gains the version, tells the two apart
+      const labels = JSON.stringify([line.replace('{version}', '0.2.0'), download, github])
       await vi.waitFor(
         async () => {
-          const now = JSON.stringify(await page.$$eval(`${ROW} a`, (row) => row.map((a) => (a.textContent ?? '').trim())))
+          const now = JSON.stringify(await page.$$eval(`#download h2 + p, ${ROW} a`, (row) => row.map((a) => (a.textContent ?? '').trim())))
           if (now !== labels) throw new Error(`The release never landed: the download row shows ${now}, not ${labels}`)
         },
         { timeout: LANDING, interval: 50 }

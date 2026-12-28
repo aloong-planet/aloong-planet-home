@@ -9,10 +9,10 @@
 // Not driven by any case here: a state that never lands. It fails the case through `land`'s wait; shown when this was
 // written by pointing the page's pointer read at a URL no stand-in answers, and by removing the count's mark.
 import { afterAll, beforeAll, describe, inject, test, vi } from 'vitest'
-import { view, type DownloadState } from '../src/download'
+import { view, type ShownState } from '../src/download'
 import { countText } from '../src/download-count'
 import { LOCALES, PAGE_PATH, type Locale } from '../src/i18n/ui'
-import { launch, visit, type Answer, type Browser, type Page } from './support/browser'
+import { hold, launch, visit, type Answer, type Browser, type Page } from './support/browser'
 import { COUNT_URL, POINTER, POINTER_URL, RELEASES, RELEASES_API, statistics } from './support/stand-ins'
 
 let browser: Browser
@@ -26,7 +26,9 @@ afterAll(async () => {
 const NOT_FOUND: Answer = [404, '<html></html>']
 // Versions as long as the release line's: the test state's pre-release as 0.1.0-beta.9 rather than the fixture's own
 const PRE_RELEASES = JSON.stringify(RELEASES.filter((r) => r.prerelease)).replaceAll('1.2.0-beta', '0.1.0-beta.9')
-const STATES: { state: DownloadState; reads: Record<string, Answer> }[] = [
+const STATES: { state: ShownState; reads: Record<string, Answer> }[] = [
+  // The pointer read is held back for as long as the case measures
+  { state: { kind: 'waiting' }, reads: { [POINTER_URL]: [200, POINTER] } },
   {
     state: { kind: 'formal-r2', version: '0.2.0', url: 'https://dl.agentshed.aloongplanet.com/releases/v0.2.0/Agentshed-0.2.0-mac-arm64.dmg' },
     reads: { [POINTER_URL]: [200, POINTER] }
@@ -59,7 +61,7 @@ const LANDING = 5_000
 const CASE_LIMIT = LANDING + 10_000
 
 /** Waits until the page shows the state and the count: the hero's button has the state's label, the count its line */
-async function land(page: Page, state: DownloadState, locale: Locale): Promise<void> {
+async function land(page: Page, state: ShownState, locale: Locale): Promise<void> {
   const expected = JSON.stringify([view(state, locale).hero.label, countText(COUNT, locale)])
   await vi.waitFor(
     async () => {
@@ -155,10 +157,11 @@ const past = (inner: Box, outer: Box, vertical: boolean): string[] => {
 // agentshed-site::QR-001/AC-01
 describe('the layout at each width, in each language, appearance and download state', () => {
   test.for(cases)('$name', { timeout: CASE_LIMIT }, async ({ state, reads, locale, colorScheme, width }, { expect }) => {
+    const holds = state.kind === 'waiting' ? [hold('the pointer read', (url) => url === POINTER_URL)] : []
     const layout = await visit(
       browser,
       inject('builtSite'),
-      { path: PAGE_PATH[locale], width, colorScheme, reads: { ...reads, [COUNT_URL]: [200, statistics(COUNT + 0.75, COUNT, 0.75)] } },
+      { path: PAGE_PATH[locale], width, colorScheme, reads: { ...reads, [COUNT_URL]: [200, statistics(COUNT + 0.75, COUNT, 0.75)] }, holds },
       async (page) => {
         await land(page, state, locale)
         return page.evaluate(measure)

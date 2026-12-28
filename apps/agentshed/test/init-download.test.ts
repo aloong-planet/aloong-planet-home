@@ -3,11 +3,12 @@
 // statistics file as the collection writes it), and the state the page ends in. Which URLs were asked for is
 // asserted: CON-003 makes the three reads the requirement.
 //
-// Not covered here: keeping the visitor's place when a state lands while they are scrolled (jsdom has no layout);
-// checked in a browser, in `test/agentshed-site-late-content.test.ts`.
+// Not covered here: keeping the visitor's place when a state lands while they are scrolled (jsdom has no layout), and
+// what a held click opens (jsdom does not navigate); checked in a browser, in
+// `test/agentshed-site-late-content.test.ts` and `test/agentshed-site-waiting.test.ts`.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { JSDOM } from 'jsdom'
+import { JSDOM, VirtualConsole } from 'jsdom'
 import { beforeAll, describe, expect, inject, test, vi } from 'vitest'
 import { ui } from '../src/i18n/ui'
 import type { Fetch } from '../src/releases'
@@ -60,13 +61,49 @@ test('no pointer, only pre-releases on GitHub: the test state, in the page’s l
   expect(net.urls).toEqual([COUNT_URL, POINTER_URL, RELEASES_API])
 })
 
-test('neither source readable: the page stays as served, the release list', async () => {
+test('neither source readable: the list state', async () => {
   const doc = page('en')
-  const served = doc.body.innerHTML
   const net = network({ [POINTER_URL]: 'fail', [RELEASES_API]: 'fail' })
   expect(await initDownload(doc, net)).toEqual({ kind: 'list' })
-  expect(doc.body.innerHTML).toBe(served)
+  expect(heroText(doc)).toBe('Download Agentshed from GitHub')
+  expect(doc.querySelector('#download h2 + p')?.textContent).toBe('Version details can’t be loaded right now — download from GitHub')
   expect(net.urls).toEqual([COUNT_URL, POINTER_URL, RELEASES_API])
+})
+
+// agentshed-site::REQ-001/AC-07
+test('while the state is undecided a plain click on a download button waits, and any other click goes its normal way', () => {
+  const doc = page('en')
+  void initDownload(doc, network({ [POINTER_URL]: 'pending' }))
+  const held = (selector: string, init: MouseEventInit = {}): boolean => {
+    const target = doc.querySelector(selector) ?? expect.unreachable(`no ${selector}`)
+    // The normal way is a link's own; it is stopped at the window, past the page's handling, and only recorded
+    let prevented = false
+    const record = (event: Event): void => {
+      prevented = event.defaultPrevented
+      event.preventDefault()
+    }
+    const win = doc.defaultView!
+    win.addEventListener('click', record, { once: true })
+    target.dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true, ...init }))
+    return prevented
+  }
+  const HERO = '.hero .cta a.btn'
+  expect(held(`${HERO} svg`)).toBe(true)
+  expect(held('#download .dl-actions a.btn-primary')).toBe(true)
+  for (const key of ['metaKey', 'ctrlKey', 'shiftKey', 'altKey']) expect(held(HERO, { [key]: true }), key).toBe(false)
+  expect(held('.hero .cta .alt a')).toBe(false)
+  expect(held('#download .dl-actions a.btn-ghost')).toBe(false)
+})
+
+test('once the state has landed the pressed button is no longer busy: a download leaves the visitor on the page', async () => {
+  // A console of its own that prints nothing: jsdom reports there that it does not navigate
+  const doc = new JSDOM(html.en, { virtualConsole: new VirtualConsole() }).window.document
+  const landing = initDownload(doc, network({ [POINTER_URL]: [200, POINTER] }))
+  const button = doc.querySelector<HTMLElement>('.hero .cta a.btn') ?? expect.unreachable('no button')
+  button.click()
+  expect(button.getAttribute('aria-busy')).toBe('true')
+  await landing
+  expect(button.hasAttribute('aria-busy')).toBe(false)
 })
 
 const countLine = (doc: Document): Element => doc.querySelector('#download [data-download-count]') ?? expect.unreachable('no count line')

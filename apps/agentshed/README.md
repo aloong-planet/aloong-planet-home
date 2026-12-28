@@ -54,11 +54,13 @@ anything under `apps/agentshed/` (see [deployment and CI](../../docs/ops/deploym
   is `docs/ops/download-count.md` in Agentshed's repository). The download host answers CORS for the landing page's own
   origin only, so `pnpm dev`, `pnpm preview` and a Pages preview show no count, as they show no formal release from R2.
 - `src/download.ts`: the download state the two reads decide (formal from R2, formal from GitHub, test, or the
-  list), and what each state's buttons say and where they lead. The page is served in the list state, which
-  leads to GitHub's release list.
+  list), the waiting state the page is served in until they have, and what each state's buttons say and where they
+  lead. The served markup also carries the list state's words in `noscript` elements, for a visitor without scripts;
+  what is marked `data-waiting` is hidden from that visitor.
 - `src/scripts/`: the features section's pinned showcase, whose step follows the scroll (`features.ts`), the language switch that keeps
   the current step and scroll position (`language-switch.ts`), and the download script that reads, decides and
-  shows the state in place (`download.ts`, applying it with `apply-download.ts`), and fills the download count's
+  shows the state in place, holding a click on a download button until then (`download.ts`, applying the state with
+  `apply-download.ts`), and fills the download count's
   line without the download waiting for it.
 - `src/shots.ts`, `public/shots/`, `public/icon-64.png`, `public/icon-256.png`: the screenshots, one set per language,
   and the app icon. They are not edited here: they change only through the pull request that `pnpm site:assets` of
@@ -87,7 +89,9 @@ anything under `apps/agentshed/` (see [deployment and CI](../../docs/ops/deploym
   a case that asserts what the page asked for reads the visit's `requests`. `test/agentshed-site-header.test.ts`
   checks the header (agentshed-site::REQ-003, REQ-012/AC-02, AC-03); `test/agentshed-site-late-content.test.ts` the
   space held for the screenshots and the download count's line, and the view kept when a download state lands
-  (agentshed-site::REQ-005/AC-03, REQ-011/AC-01, Failure A7); `test/agentshed-site-video.test.ts` the walkthrough, in
+  (agentshed-site::REQ-005/AC-03, REQ-011/AC-01, Failure A7); `test/agentshed-site-waiting.test.ts` the waiting state,
+  a click held in it, and the list state a visitor without scripts gets (agentshed-site::REQ-001/AC-04, AC-06, AC-07,
+  REQ-002/AC-08); `test/agentshed-site-video.test.ts` the walkthrough, in
   jsdom and in the browser (agentshed-site::REQ-009/AC-02). `test/agentshed-site-features.test.ts` drives the features
   section in the browser (agentshed-site::REQ-004), in both languages: the pinned showcase at four widths, the step each
   scroll position gives, a step turning, the stacked steps below 760px and without scripts, a resize and a language

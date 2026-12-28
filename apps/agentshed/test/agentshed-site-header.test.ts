@@ -5,7 +5,7 @@
 import { afterAll, beforeAll, describe, inject, test } from 'vitest'
 import { LOCALES, PAGE_PATH, type Locale } from '../src/i18n/ui'
 import { launch, visit, type Browser, type Visit } from './support/browser'
-import { COUNT_URL, POINTER_URL, RELEASES_API, statistics } from './support/stand-ins'
+import { COUNT_URL, POINTER, POINTER_URL, statistics } from './support/stand-ins'
 
 let browser: Browser
 beforeAll(async () => {
@@ -15,12 +15,13 @@ afterAll(async () => {
   await browser?.close()
 })
 
-// The header is the same in every download state: the page in the list state, its every read answered
+// The header is the same in every download state: the page in the formal state, its every read answered. That state takes
+// the room of the waiting state it follows (agentshed-site::REQ-002/AC-08), so the page keeps its height under a scroll
 const open = (locale: Locale, width: number, colorScheme: Visit['colorScheme'] = 'light'): Visit => ({
   path: PAGE_PATH[locale],
   width,
   colorScheme,
-  reads: { [POINTER_URL]: 'fail', [RELEASES_API]: 'fail', [COUNT_URL]: [200, statistics(3, 3, 0)] }
+  reads: { [POINTER_URL]: [200, POINTER], [COUNT_URL]: [200, statistics(3, 3, 0)] }
 })
 
 // A pointer action that cannot happen gives up well inside the case's own limit, because the run's timeout names nothing

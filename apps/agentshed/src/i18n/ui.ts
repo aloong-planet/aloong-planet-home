@@ -61,6 +61,11 @@ export interface Dictionary {
     title: string
     label: string
     labelSub: string
+    /**
+     * The waiting state (agentshed-site::REQ-002/AC-08): the reads have not answered yet. Its other labels are the
+     * formal states', which carry no version
+     */
+    waiting: { hero: string }
     /** The list state (agentshed-site::REQ-002/AC-04): the page cannot tell which release exists */
     list: { hero: string; line: string; button: string }
     /** The formal states, from R2 or from GitHub (agentshed-site::REQ-002/AC-01, AC-02); {version} is the version */
@@ -140,6 +145,9 @@ const zh: Dictionary = {
     label: 'macOS · Apple Silicon',
     labelSub: 'macOS 12 及以上，M 系列芯片',
     count: '当前已有 {count} 次下载',
+    waiting: {
+      hero: '下载 Agentshed'
+    },
     list: {
       hero: '前往 GitHub 下载 Agentshed',
       line: '暂时读不到版本信息，可前往 GitHub 下载',
@@ -227,6 +235,9 @@ const en: Dictionary = {
     label: 'macOS · Apple Silicon',
     labelSub: 'macOS 12 or later, M-series chips',
     count: 'Downloads so far: {count}',
+    waiting: {
+      hero: 'Download Agentshed'
+    },
     list: {
       hero: 'Download Agentshed from GitHub',
       line: 'Version details can’t be loaded right now — download from GitHub',

@@ -1,7 +1,9 @@
 ---
 // The hero (agentshed-site::US-001/AC-01): the icon, the title, one paragraph, the download button with the
-// platform line, and a walkthrough with captions for the page language. The button is rendered
-// in the list state, which is what the page offers until something tells it more (agentshed-site::REQ-001/AC-04).
+// platform line, and a walkthrough with captions for the page language. The download is served in the waiting state
+// (agentshed-site::REQ-001/AC-04); without scripts the page hides what is marked `data-waiting` (Base.astro) and shows
+// the list state's label (agentshed-site::REQ-001/AC-06). The button's address is the list state's until the script
+// runs, so it leads to the releases also when the script never does.
 import { view } from '../download'
 import { ui, type Locale } from '../i18n/ui'
 import Icon from '@aloong-planet/site-kit/Icon.astro'
@@ -14,6 +16,7 @@ const { locale } = Astro.props
 const t = ui[locale]
 const videoId = { en: 'lQ-Bg8nXJKM', zh: 'TpCgkGiVqlk' }[locale]
 const watchUrl = `https://www.youtube.com/watch?v=${videoId}`
+const waiting = view({ kind: 'waiting' }, locale)
 const { hero } = view({ kind: 'list' }, locale)
 ---
 
@@ -24,9 +27,16 @@ const { hero } = view({ kind: 'list' }, locale)
   <div class="cta">
     <a class="btn btn-primary" href={hero.href} target={hero.newTab ? '_blank' : undefined} rel={hero.newTab ? 'noopener' : undefined}>
       <Icon name="download" size={18} />
-      {hero.label}
+      <span data-waiting>{waiting.hero.label}</span><noscript>{hero.label}</noscript>
     </a>
     <div class="meta">{t.hero.platform}</div>
+    {
+      waiting.every && (
+        <div class="alt" data-waiting>
+          <a href={waiting.every.href} target="_blank" rel="noopener">{waiting.every.label}</a>
+        </div>
+      )
+    }
   </div>
   <div class="shot">
     <div class="chrome"><i></i><i></i><i></i></div>

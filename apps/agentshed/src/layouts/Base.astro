@@ -22,6 +22,14 @@ const t = ui[locale]
     <title>Agentshed — {t.hero.title}</title>
     <meta name="description" content={t.hero.lede} />
     <link rel="icon" type="image/png" href="/icon-64.png" />
+    {/* Without scripts no read is made and nothing waits: the list state shows (agentshed-site::REQ-001/AC-06) */}
+    <noscript>
+      <style is:inline>
+        [data-waiting] {
+          display: none !important;
+        }
+      </style>
+    </noscript>
   </head>
   <body>
     <header class="site-header">
@@ -78,8 +86,7 @@ const t = ui[locale]
       // Initialize features before the language switch, which may restore the visitor's current step.
       initFeatures()
       initLanguageSwitch()
-      // Should anything fail before a state is shown, the page stays in the list state it was served in, which is a
-      // valid way to download
+      // Should this script never run, the page stays as it was served, its buttons leading to GitHub's release list
       initDownload(document, (url, init) => fetch(url, init)).catch(() => undefined)
     </script>
   </body>

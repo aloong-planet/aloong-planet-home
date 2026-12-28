@@ -1,7 +1,8 @@
 // The built-site check: the pages one build produces, read as files.
 //
-// It reads the HTML as served, before any script runs, so what it sees is what a visitor without scripts
-// gets (agentshed-site::REQ-001/AC-04).
+// It reads the HTML as served, before any script runs, with jsdom's scripting off: a `noscript`'s content is part of
+// the page it sees, beside what the page hides from a visitor without scripts. What such a visitor sees of the download
+// (agentshed-site::REQ-001/AC-06) is checked in a browser, in `test/agentshed-site-waiting.test.ts`.
 //
 // Not covered here, by the seam the owner chose: the features section's pinned showcase and how the scroll
 // turns its steps (agentshed-site::REQ-004, Failures C1–C3 and C5–C7), what the page looks like in light and dark
@@ -137,29 +138,33 @@ test.each(LOCALES)('%s: the footer author opens the owner’s homepage in a new 
   expect(author?.getAttribute('rel') ?? '').toMatch(/(^|\s)noopener(\s|$)/)
 })
 
-describe('the download as served: the list state', () => {
-  test.each(LOCALES)('%s: the hero button and the download section lead to the release list', (locale) => {
-    const doc = pages[locale]
-    const t = ui[locale].download.list
+/** The page as a visitor whose browser runs scripts has it before the script has run: no `noscript` content shows */
+function beforeScript(locale: (typeof LOCALES)[number]): Document {
+  const doc = new JSDOM(pages[locale].documentElement.outerHTML).window.document
+  for (const el of doc.querySelectorAll('noscript')) el.remove()
+  return doc
+}
 
+// agentshed-site::REQ-001/AC-04, agentshed-site::REQ-002/AC-08. The expected labels are literals, not the dictionary's
+describe('the download as served, before the script has run: the waiting state', () => {
+  const LABELS = {
+    en: { hero: 'Download Agentshed', every: 'See every version on GitHub', row: ['Download', 'GitHub'] },
+    zh: { hero: '\u4e0b\u8f7d Agentshed', every: '\u5728 GitHub \u67e5\u770b\u6240\u6709\u7248\u672c', row: ['\u4e0b\u8f7d', 'GitHub'] }
+  }
+  test.each(LOCALES)('%s: the download buttons name neither GitHub nor a version, and lead to the releases if the script never runs', (locale) => {
+    const doc = beforeScript(locale)
+    const t = LABELS[locale]
     const hero = doc.querySelector('.hero .cta a.btn')
     expect(text(hero)).toBe(t.hero)
-    expect(hero?.getAttribute('href')).toBe(`${REPOSITORY}/releases`)
-    expect(hero?.getAttribute('target')).toBe('_blank')
-    // The platform line sits beneath the button, with no pill
     expect(text(hero?.nextElementSibling)).toBe(ui[locale].hero.platform)
-    expect(doc.querySelector('.hero .cta')?.children).toHaveLength(2)
+    expect(text(doc.querySelector('.hero .cta .alt'))).toBe(t.every)
     expect(doc.querySelector('.pill')).toBeNull()
 
     const section = doc.getElementById('download')
-    expect(text(section?.querySelector('h2 + p'))).toBe(t.line)
+    expect(text(section?.querySelector('h2 + p'))).toBe('')
     const buttons = [...(section?.querySelectorAll('.dl-actions a') ?? [])]
-    expect(buttons.map((b) => [text(b), b.getAttribute('href'), b.getAttribute('target')])).toEqual([
-      [t.button, `${REPOSITORY}/releases`, '_blank']
-    ])
-
-    // No version anywhere in the buttons
-    for (const b of [hero, ...buttons]) expect(text(b)).not.toMatch(/\d+\.\d+/)
+    expect(buttons.map(text)).toEqual(t.row)
+    for (const b of [hero, ...buttons]) expect(b?.getAttribute('href')).toBe(`${REPOSITORY}/releases`)
   })
 
   // agentshed-site::REQ-011/AC-01, AC-05: below the card, empty until its read fills it
@@ -176,15 +181,6 @@ describe('the download as served: the list state', () => {
       .filter((f) => /\.(js|html)$/.test(f))
       .map((f) => [f, readFileSync(join(outDir, f), 'utf8')] as const)
     expect(built.filter(([, body]) => body.includes('dl.agentshed.aloongplanet.com') && body.includes('/stats/downloads.json')).length).toBeGreaterThan(0)
-  })
-
-  test('the English list state reads as the spec’s', () => {
-    expect(text(pages.en.querySelector('.hero .cta a.btn'))).toBe('Download Agentshed from GitHub')
-    expect(text(pages.en.querySelector('.hero .cta .meta'))).toBe('macOS 12 or later · Apple Silicon')
-    expect(text(pages.en.querySelector('#download h2 + p'))).toBe(
-      'Version details can’t be loaded right now — download from GitHub'
-    )
-    expect(text(pages.en.querySelector('#download .dl-actions a'))).toBe('Download from GitHub')
   })
 })
 
@@ -311,8 +307,8 @@ describe('screenshots and links', () => {
     const github = [...pages[locale].querySelectorAll('a[href]')].filter(
       (a) => new URL(a.getAttribute('href')!, 'https://agentshed.aloongplanet.com').hostname === 'github.com'
     )
-    // The navigation, the hero, the download row, and the footer's two
-    expect(github).toHaveLength(5)
+    // The navigation, the hero's button and its link to every version, the download row's two, and the footer's two
+    expect(github).toHaveLength(7)
     for (const a of github) {
       expect(a.getAttribute('target'), a.outerHTML).toBe('_blank')
       expect(a.getAttribute('rel') ?? '', a.outerHTML).toMatch(/(^|\s)noopener(\s|$)/)

@@ -2,7 +2,7 @@
 // they lead (agentshed-site::REQ-002). The English copy is the spec's; the Chinese is checked against the confirmed
 // prototype in the evidence. Every link is written out as a literal, not rebuilt with the module's helpers.
 import { describe, expect, test } from 'vitest'
-import { decide, view, type DownloadState } from './download'
+import { decide, view, type DownloadState, type ShownState } from './download'
 import { LOCALES } from './i18n/ui'
 import type { GitHubRead, PointerRead } from './releases'
 
@@ -33,6 +33,21 @@ describe('deciding what to offer', () => {
       expect(decide(pointer, github)).toEqual(expected)
     })
   }
+})
+
+// agentshed-site::REQ-002/AC-08
+describe('the waiting state', () => {
+  test('English: the formal state without its version, and nothing that says or leads to GitHub in the download buttons', () => {
+    const v = view({ kind: 'waiting' }, 'en')
+    expect(v.hero).toEqual({ label: 'Download Agentshed', href: '#download', newTab: false, kind: 'primary' })
+    expect(v.every).toEqual({ label: 'See every version on GitHub', href: RELEASE_LIST, newTab: true, kind: 'primary' })
+    expect([v.pill, v.note, v.section.pill]).toEqual([null, null, null])
+    expect(v.section.line).toBe('')
+    expect(v.section.buttons).toEqual([
+      { label: 'Download', href: '#download', newTab: false, kind: 'primary' },
+      { label: 'GitHub', href: RELEASE_LIST, newTab: true, kind: 'ghost' }
+    ])
+  })
 })
 
 describe('the list state', () => {
@@ -109,7 +124,8 @@ describe('the test state', () => {
 })
 
 describe('every state in both languages', () => {
-  const states: DownloadState[] = [
+  const states: ShownState[] = [
+    { kind: 'waiting' },
     { kind: 'formal-r2', version: '0.2.0', url: 'https://dl.agentshed.aloongplanet.com/releases/v0.2.0/Agentshed-0.2.0-mac-arm64.dmg' },
     { kind: 'formal-github', version: '0.2.0', dmg: true },
     { kind: 'test', version: '0.1.0-beta' },
@@ -119,7 +135,7 @@ describe('every state in both languages', () => {
   test('the other language: the same shape in each state as in English', () => {
     const others = LOCALES.filter((l) => l !== 'en')
     expect(others).toHaveLength(1)
-    expect(states).toHaveLength(4)
+    expect(states).toHaveLength(5)
     for (const locale of others) for (const state of states) {
       const shape = (v: ReturnType<typeof view>) => ({
         hero: [v.hero.href, v.hero.newTab, v.hero.kind],
