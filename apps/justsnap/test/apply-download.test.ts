@@ -46,6 +46,23 @@ function read(doc: Document) {
 const markup = (doc: Document): string[] =>
   ['.hero .dl', '.dlbox'].map((s) => doc.querySelector(s)!.outerHTML.replace(/>\s+</g, '><').replace(/\s+/g, ' ').trim())
 
+/** The served markup without what only a visitor without scripts gets: what the waiting state applied has to equal,
+ *  but for the addresses of the download buttons, which lead to the releases until the script runs */
+function servedMarkup(locale: 'zh' | 'en'): string[] {
+  const doc = page(locale)
+  for (const el of doc.querySelectorAll('noscript')) el.remove()
+  for (const el of doc.querySelectorAll('[data-waiting]')) {
+    if (el.tagName === 'SPAN') el.replaceWith(...el.childNodes)
+    else el.removeAttribute('data-waiting')
+  }
+  for (const a of doc.querySelectorAll('.hero .dl a.btn, .dlbox .row a.primary')) {
+    a.setAttribute('href', '#download')
+    a.removeAttribute('target')
+    a.removeAttribute('rel')
+  }
+  return markup(doc)
+}
+
 describe('a state applied to the served page', () => {
   test('the state from R2: the DMG from the download host in place, GitHub in a new tab', () => {
     const doc = page('en')
@@ -74,17 +91,16 @@ describe('a state applied to the served page', () => {
 
   test.each(['zh', 'en'] as const)('%s: a later state replaces an earlier one in place, leaving nothing of it (failure A7)', (locale) => {
     const doc = page(locale)
-    const served = markup(doc)
     applyView(doc, view({ kind: 'formal-r2', version: '0.2.0', url: R2 }, locale))
     expect(read(doc).buttons).toHaveLength(2)
     applyView(doc, view({ kind: 'formal-github', version: '0.2.0', dmg: true }, locale))
     const got = read(doc)
     expect(got.buttons).toHaveLength(1)
     expect(got.platform).toBe(ui[locale].platform)
-    // And back to the list state: the markup as served, so a change to the components that applyView does not
+    // And back to the waiting state: the markup as served, so a change to the components that applyView does not
     // follow fails here
-    applyView(doc, view({ kind: 'list' }, locale))
-    expect(markup(doc)).toEqual(served)
+    applyView(doc, view({ kind: 'waiting' }, locale))
+    expect(markup(doc)).toEqual(servedMarkup(locale))
   })
 
   test.each(['zh', 'en'] as const)('%s: each state applies with the language’s own copy', (locale) => {

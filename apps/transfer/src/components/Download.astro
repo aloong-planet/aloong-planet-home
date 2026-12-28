@@ -10,34 +10,43 @@ const winItems = VARIANTS.filter((v) => v.os === 'win')
 ---
 
 {/*
-  The download section as delivered is the list state (transfer-site::REQ-002/AC-04): it names no version and points at
-  no file, only at GitHub's latest release. The script below replaces it, in place, with the R2 or GitHub state once a
-  read has given a release (transfer-site::REQ-002/AC-01, transfer-site::REQ-002/AC-02): it fills in the version line
-  and the links of the rows, and swaps what is hidden.
+  The download section is delivered in the waiting state (transfer-site::REQ-002/AC-04): the R2 state without its version.
+  The script below shows in its place the state its reads decide (transfer-site::REQ-002/AC-01,
+  transfer-site::REQ-002/AC-02, transfer-site::REQ-002/AC-03): it fills in the version line and the links of the rows, and
+  swaps what is hidden. Without scripts the page hides what is marked `data-waiting` (Base.astro) and shows the list
+  state's button from the `noscript` (transfer-site::REQ-002/AC-07). Until the script runs the buttons lead to GitHub's
+  latest release, so that they work also when it never does (transfer-site::REQ-002/AC-09).
 */}
 <section id="download" class="download">
   <div class="container">
     <h2 class="section-title">{t('download.title')}</h2>
-    <p class="section-sub" data-download-version hidden>
-      {t('download.version')}: <strong data-download-version-value></strong>
+    <p class="section-sub" data-download-version data-waiting>
+      <span data-download-version-text hidden>{t('download.version')}: <strong data-download-version-value></strong></span>
     </p>
     <p
       class="download-statistics"
       data-download-statistics
       data-url={DOWNLOAD_STATS_URL}
       aria-live="polite"
-      hidden
+      data-waiting
     >
-      {t('download.stats.prefix')} <strong data-download-total></strong> {t('download.stats.suffix')}
-      <span aria-hidden="true"> · </span>macOS <strong data-download-macos></strong>
-      <span aria-hidden="true"> · </span>Windows <strong data-download-windows></strong>
+      <span data-download-statistics-text hidden>
+        {t('download.stats.prefix')} <strong data-download-total></strong> {t('download.stats.suffix')}
+        <span aria-hidden="true"> · </span>macOS <strong data-download-macos></strong>
+        <span aria-hidden="true"> · </span>Windows <strong data-download-windows></strong>
+      </span>
     </p>
 
-    <div class="dl-list" data-download-list>
+    <div class="dl-list" data-download-list hidden>
       <a class="btn btn-primary" href={RELEASES_LATEST_URL} target="_blank" rel="noopener">{t('download.list.button')}</a>
     </div>
+    <noscript>
+      <div class="dl-list">
+        <a class="btn btn-primary" href={RELEASES_LATEST_URL} target="_blank" rel="noopener">{t('download.list.button')}</a>
+      </div>
+    </noscript>
 
-    <div class="dl-grid grid" data-download-rows hidden>
+    <div class="dl-grid grid" data-download-rows data-waiting>
       <!-- macOS -->
       <div class="card dl-col">
         <div class="dl-head">
@@ -47,8 +56,8 @@ const winItems = VARIANTS.filter((v) => v.os === 'win')
           <div class="dl-row" data-download-row={item.id}>
             <div class="dl-label">{t(item.labelKey)}</div>
             <div class="dl-actions">
-              <a class="btn btn-primary btn-sm" data-download-link="primary">{t('download.source.primary')}</a>
-              <a class="btn btn-ghost btn-sm" data-download-link="secondary">{t('download.source.github')}</a>
+              <a class="btn btn-primary btn-sm" data-download-link="primary" href={RELEASES_LATEST_URL} target="_blank" rel="noopener">{t('download.source.primary')}</a>
+              <a class="btn btn-ghost btn-sm" data-download-link="secondary" href={RELEASES_LATEST_URL} target="_blank" rel="noopener">{t('download.source.github')}</a>
             </div>
           </div>
         ))}
@@ -63,8 +72,8 @@ const winItems = VARIANTS.filter((v) => v.os === 'win')
           <div class="dl-row" data-download-row={item.id}>
             <div class="dl-label">{t(item.labelKey)}</div>
             <div class="dl-actions">
-              <a class="btn btn-primary btn-sm" data-download-link="primary">{t('download.source.primary')}</a>
-              <a class="btn btn-ghost btn-sm" data-download-link="secondary">{t('download.source.github')}</a>
+              <a class="btn btn-primary btn-sm" data-download-link="primary" href={RELEASES_LATEST_URL} target="_blank" rel="noopener">{t('download.source.primary')}</a>
+              <a class="btn btn-ghost btn-sm" data-download-link="secondary" href={RELEASES_LATEST_URL} target="_blank" rel="noopener">{t('download.source.github')}</a>
             </div>
           </div>
         ))}
@@ -85,6 +94,19 @@ const winItems = VARIANTS.filter((v) => v.os === 'win')
     /* Elements that set their own display (the buttons, the grid) would otherwise stay visible under `hidden` */
     .download [hidden] {
       display: none !important;
+    }
+    /* The two lines that wait for a read, the version's and the totals', are empty until it brings something to show: the
+       height of their text is held, so that the rows below stay where they are (transfer-site::REQ-002/AC-10,
+       transfer-site::REQ-002/AC-11) */
+    [data-download-version],
+    [data-download-statistics] {
+      min-height: 1.6em;
+    }
+    /* On a phone the totals break into two lines: up to this width, once each of them has five digits */
+    @media (max-width: 520px) {
+      [data-download-statistics] {
+        min-height: 3.2em;
+      }
     }
     /* In the list state there is no version line above the statistics line to tuck it under */
     .section-sub[hidden] + .download-statistics {
@@ -168,38 +190,15 @@ const winItems = VARIANTS.filter((v) => v.os === 'win')
 </section>
 
 <script>
-  // transfer-site::REQ-002: reads which release to offer and shows it over the delivered list state
+  // transfer-site::REQ-002: reads which release to offer and shows it over the delivered waiting state
   import { initDownload } from '../download-section'
 
   void initDownload(document, (url, init) => window.fetch(url, init))
 </script>
 
 <script>
-  import { parseDownloadSummary } from '../download-statistics'
+  // transfer-site::REQ-002/AC-11. A script of its own, so that neither read depends on the other's
+  import { showDownloadStatistics } from '../download-statistics'
 
-  for (const element of document.querySelectorAll<HTMLElement>('[data-download-statistics]')) {
-    const url = element.dataset.url
-    if (!url) continue
-    const controller = new AbortController()
-    const timeout = window.setTimeout(() => controller.abort(), 5000)
-    fetch(url, { signal: controller.signal })
-      .then((response) => {
-        if (!response.ok) throw new Error(`HTTP ${response.status}`)
-        return response.json()
-      })
-      .then((value) => {
-        const summary = parseDownloadSummary(value)
-        if (!summary) return
-        const total = element.querySelector<HTMLElement>('[data-download-total]')
-        const macos = element.querySelector<HTMLElement>('[data-download-macos]')
-        const windows = element.querySelector<HTMLElement>('[data-download-windows]')
-        if (!total || !macos || !windows) return
-        total.textContent = summary.total.toLocaleString()
-        macos.textContent = summary.macos.toLocaleString()
-        windows.textContent = summary.windows.toLocaleString()
-        element.hidden = false
-      })
-      .catch(() => {})
-      .finally(() => window.clearTimeout(timeout))
-  }
+  void showDownloadStatistics(document, (url, init) => window.fetch(url, init))
 </script>

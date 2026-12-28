@@ -1,6 +1,6 @@
 // Applies a download state's view to the page in place (justsnap-site::REQ-002, failure A7): the hero's button and
-// the link to every version beside its platform line, and the download area's line and buttons. The page as served
-// is the list state, and a later state replaces an earlier one entirely, back to that page included.
+// the link to every version beside its platform line, and the download area's line and buttons. The page is
+// served in the waiting state, and a later state replaces an earlier one entirely, back to that one included.
 //
 // Every label is set as text, never parsed as markup (justsnap-site failure E1): only validated versions reach the
 // labels, and this keeps it so whatever reaches them.

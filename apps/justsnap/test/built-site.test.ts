@@ -1,7 +1,7 @@
 // The built-site check (justsnap-site::REQ-003/AC-01, justsnap-site::REQ-003/AC-04, REQ-004/AC-03, REQ-005, REQ-006, justsnap-site::REQ-009/AC-01, justsnap-site::REQ-009/AC-04, justsnap-site::REQ-011/AC-01, CON-003, CON-004): the pages one build produces, read as files.
 //
-// It reads the HTML as served, before any script runs, so what it sees is what a visitor without scripts gets
-// (justsnap-site::REQ-001/AC-04).
+// It reads the HTML as served, before any script runs, with jsdom's scripting off: a `noscript`'s content is part of the
+// page it sees, beside what the page hides from a visitor without scripts.
 //
 // Not covered here: the pinned showcase and how the scroll turns its steps (justsnap-site::REQ-004, failures C1–C4), the
 // layout across widths (QR-001), the hero filling the first screen (REQ-003/AC-03), the two appearances (D1), the
@@ -168,24 +168,59 @@ describe('the hero (REQ-007)', () => {
   })
 })
 
-describe('as served, the list state (REQ-001/AC-04, REQ-002/AC-03)', () => {
-  test.each(LOCALES)('%s: the hero button leads to the release list, in a new tab, with no version, and the platform line is there', (locale) => {
-    const dl = pages[locale].querySelector('#top .dl')!
-    const button = dl.querySelector('a.btn')!
-    expect(text(button)).toBe(locale === 'zh' ? '从 GitHub 下载随译' : 'Download JustSnap from GitHub')
-    expect(button.getAttribute('href')).toBe(`${REPOSITORY}/releases`)
-    expect([button.getAttribute('target'), button.getAttribute('rel')]).toEqual(['_blank', 'noopener'])
-    expect(text(dl.querySelector('.meta'))).toBe(locale === 'zh' ? 'macOS 14.4 或更高 · Apple 芯片' : 'macOS 14.4 or later · Apple silicon')
-    expect(dl.querySelector('.more')).toBeNull()
-  })
+/** The page as a visitor whose browser runs scripts has it before the script has run: no `noscript` content shows */
+function beforeScript(locale: (typeof LOCALES)[number]): Document {
+  const doc = new JSDOM(sources[locale]).window.document
+  for (const el of doc.querySelectorAll('noscript')) el.remove()
+  return doc
+}
 
-  test.each(LOCALES)('%s: the download area gives its failure line and one button to the release list', (locale) => {
-    const box = pages[locale].querySelector('.dlbox')!
-    expect(text(box.querySelector('.ver'))).toBe(
-      locale === 'zh' ? '暂时无法读取版本信息，请前往 GitHub 下载' : "Version details can't be loaded right now — download from GitHub"
-    )
-    const buttons = [...box.querySelectorAll('.row a')]
-    expect(buttons.map((a) => [text(a), a.getAttribute('href')])).toEqual([[locale === 'zh' ? '前往 GitHub 下载' : 'Download from GitHub', `${REPOSITORY}/releases`]])
+// The expected labels are literals, not the dictionary's
+describe('the download as served, before the script has run: the waiting state (justsnap-site::REQ-001/AC-04, justsnap-site::REQ-002/AC-05)', () => {
+  const LABELS = {
+    en: { hero: 'Download JustSnap', platform: 'macOS 14.4 or later · Apple silicon', every: 'See every version on GitHub', row: ['Download', 'GitHub'] },
+    zh: { hero: '下载随译', platform: 'macOS 14.4 或更高 · Apple 芯片', every: '在 GitHub 查看所有版本', row: ['下载', 'GitHub'] }
+  }
+  test.each(LOCALES)('%s: the download buttons name neither GitHub nor a version, and lead to the releases if the script never runs (justsnap-site::REQ-001/AC-08)', (locale) => {
+    const doc = beforeScript(locale)
+    const hero = doc.querySelector('#top .dl a.btn')
+    const row = [...doc.querySelectorAll('.dlbox .row a')]
+    expect({
+      hero: text(hero),
+      platform: text(doc.querySelector('#top .dl .meta span')),
+      every: text(doc.querySelector('#top .dl .meta .more')),
+      row: row.map(text)
+    }).toEqual(LABELS[locale])
+    expect(text(doc.querySelector('.dlbox .ver'))).toBe('')
+    for (const a of [hero, ...row]) {
+      expect([a?.getAttribute('href'), a?.getAttribute('target'), a?.getAttribute('rel')], text(a)).toEqual([`${REPOSITORY}/releases`, '_blank', 'noopener'])
+    }
+  })
+})
+
+describe('the download for a visitor without scripts: the list state (justsnap-site::REQ-001/AC-06, justsnap-site::REQ-002/AC-03)', () => {
+  /** The text a visitor without scripts reads in an element: jsdom, its scripting off, applies the page's own `noscript` styles */
+  function shown(el: Element | null | undefined): string {
+    if (!el) return ''
+    const read = (node: Node): string => {
+      if (node.nodeType === 3) return node.textContent ?? ''
+      if (node.nodeType !== 1 || node.ownerDocument!.defaultView!.getComputedStyle(node as Element).display === 'none') return ''
+      return [...node.childNodes].map(read).join(' ')
+    }
+    return read(el).replace(/\s+/g, ' ').trim()
+  }
+  const LABELS = {
+    en: {
+      dl: 'Download JustSnap from GitHub macOS 14.4 or later · Apple silicon',
+      box: "Version details can't be loaded right now — download from GitHub Download from GitHub"
+    },
+    zh: { dl: '从 GitHub 下载随译 macOS 14.4 或更高 · Apple 芯片', box: '暂时无法读取版本信息，请前往 GitHub 下载 前往 GitHub 下载' }
+  }
+  test.each(LOCALES)('%s: the hero and the download area read as the list state, and both buttons lead to the release list in a new tab', (locale) => {
+    const doc = new JSDOM(sources[locale]).window.document
+    expect({ dl: shown(doc.querySelector('#top .dl')), box: shown(doc.querySelector('.dlbox')) }).toEqual(LABELS[locale])
+    const buttons = [...doc.querySelectorAll('#top .dl a, .dlbox a')].filter((a) => shown(a) !== '')
+    expect(buttons.map((a) => [a.getAttribute('href'), a.getAttribute('target')])).toEqual(Array(2).fill([`${REPOSITORY}/releases`, '_blank']))
   })
 })
 
@@ -311,7 +346,7 @@ describe('the stylesheet’s rules for pages without scripts (failure C5)', () =
 // The numbers the spec fixes, read from the stylesheet as built (jsdom does not lay the page out, so the rules are
 // read as text). The scroll script measures a turn and the pin point from the page itself, so a changed number here
 // would pass every other test while changing how the page behaves.
-describe('the stylesheet’s fixed numbers (justsnap-site::REQ-003, REQ-004, REQ-011)', () => {
+describe('the stylesheet’s fixed numbers (justsnap-site::REQ-002, REQ-003, REQ-004, REQ-011)', () => {
   const stylesheet = (): string => {
     const cssFile = files().find((f) => f.endsWith('.css'))
     return cssFile ? readFileSync(join(outDir, cssFile), 'utf8') : [...pages.zh.querySelectorAll('style')].map((s) => s.textContent).join('\n')
@@ -352,6 +387,16 @@ describe('the stylesheet’s fixed numbers (justsnap-site::REQ-003, REQ-004, REQ
     expect(declared('.dl-count', 'min-height')).toEqual(['1.6em'])
     expect(declared('.dl-count', 'line-height')).toEqual(['1.6'])
     expect(declared('.dl-count', 'text-align')).toEqual(['center'])
+  })
+
+  test('the download area’s line holds one line’s height while it waits for the version, so nothing moves when it lands (justsnap-site::REQ-002/AC-05)', () => {
+    expect(declared('.dlbox .ver', 'min-height')).toEqual(['1.6em'])
+  })
+
+  test('a held button is drawn dimmed (justsnap-site::REQ-001/AC-07)', () => {
+    const [opacity, ...others] = [...declared('.btn[aria-busy="true"]', 'opacity'), ...declared('.btn[aria-busy=true]', 'opacity')]
+    expect(others).toEqual([])
+    expect(Number(opacity)).toBeLessThan(1)
   })
 
   test('below 760px the showcase and the navigation give way to the stacked steps (REQ-003/AC-01, REQ-004/AC-03)', () => {

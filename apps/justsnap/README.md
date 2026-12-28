@@ -44,13 +44,14 @@ every window width (see the [README](../../README.md)). Both run when a pull req
   (`workers/download-count/` of this repository; the runbook is
   [docs/ops/justsnap-download-count.md](../../docs/ops/justsnap-download-count.md)). Until it has, or when the read
   fails, the line stays empty.
-- `src/download.ts`: the download state the two reads decide (from R2, from GitHub, or the list), and what each state's
-  buttons say and where they lead. The page is served in the list state, which leads to GitHub's release list. There is
-  no pre-release state: a pre-release is never offered.
+- `src/download.ts`: the download state the two reads decide (from R2, from GitHub, or the list), the waiting state the
+  page is served in until they have, and what each state's buttons say and where they lead. The served markup also
+  carries the list state's words in `noscript` elements, for a visitor without scripts; what is marked `data-waiting` is
+  hidden from that visitor. There is no pre-release state: a pre-release is never offered.
 - `src/scripts/`: the features section's pinned showcase, whose step follows the scroll (`features.ts`), the language
   switch that keeps the current step and scroll position (`language-switch.ts`), and the download script that reads,
-  decides and shows the state in place (`download.ts`, applying it with `apply-download.ts`), and fills the download
-  count's line without the download waiting for it.
+  decides and shows the state in place, holding a click on a download button until then (`download.ts`, applying the
+  state with `apply-download.ts`), and fills the download count's line without the download waiting for it.
 - `src/shots.ts`, `public/shots/`, `public/icon.svg`, `public/icon.png`: the screenshots, one set per language, and the
   app icon. They are not edited here: they change only through the pull request that `node Scripts/site-assets.mjs`
   of JustSnap's repository opens into this one (app-sites::REQ-004/AC-01). The screenshots are the hero's and the six

@@ -10,12 +10,16 @@
 // header) to put the download section into each of its states, and it reads no card's rectangle.
 // These can be tested when it has the hook and the reading. The one computed style read here is
 // whether a part of the download section has a box at all (display), on the built page with its
-// stylesheets; sizes and positions are not.
+// stylesheets; sizes and positions are not, so neither is it tested that nothing moves when the R2 state replaces the
+// waiting one (transfer-site::REQ-002/AC-10) or the totals appear (transfer-site::REQ-002/AC-11): only the heights the two
+// lines hold for that are read.
 //
-// Gap: the script in Download.astro that hands the browser's own fetch to initDownload runs only in
-// a browser, so these tests call initDownload with a stand-in network instead. Whether the built
-// page's script (two inline module scripts in the build) reaches it is tested nowhere in this
-// repository; it can be when the width check has the state hook above, which opens the built page.
+// Gap: the scripts in Download.astro that hand the browser's own fetch to initDownload and
+// showDownloadStatistics run only in a browser, so these tests call the two with a stand-in network
+// instead. Whether the built page's scripts (two inline module scripts in the build) reach them is tested nowhere in this
+// repository; it can be when the width check has the state hook above, which opens the built page. The
+// same holds for the browser following the address a held click opens (transfer-site::REQ-002/AC-08):
+// the cases record that address through a stand-in.
 //
 // Gap: transfer-site failure A3 (the pointer is written only after the release's files are on the
 // download host) belongs to the release workflow of the app's repository, aloong-planet/transfer
@@ -30,6 +34,7 @@ import { experimental_AstroContainer as AstroContainer } from 'astro/container'
 import { Window } from 'happy-dom'
 import { afterAll, beforeAll, describe, expect, inject, test, vi } from 'vitest'
 import { initDownload } from './download-section'
+import { showDownloadStatistics } from './download-statistics'
 import latestSample from './fixtures/latest.json'
 import releasesSample from './fixtures/github-releases.json'
 import type { Fetch } from './releases'
@@ -112,18 +117,18 @@ describe('site header', () => {
 
 const RELEASES_LATEST = 'https://github.com/aloong-planet/transfer/releases/latest'
 
-/** The text a visitor can read in a node: nothing from an element marked hidden, a style or a script */
+/** The text a visitor whose browser runs scripts can read in a node: nothing from an element marked hidden, a style, a script or a `noscript` */
 function visibleText(node: Node): string {
   if (node.nodeType === window.Node.TEXT_NODE) return node.textContent ?? ''
   if (node.nodeType !== window.Node.ELEMENT_NODE) return ''
   const element = node as Element
-  if (element.hasAttribute('hidden') || ['STYLE', 'SCRIPT'].includes(element.tagName)) return ''
+  if (element.hasAttribute('hidden') || ['STYLE', 'SCRIPT', 'NOSCRIPT'].includes(element.tagName)) return ''
   return [...element.childNodes].map(visibleText).join(' ')
 }
 const words = (text: string): string => text.replace(/\s+/g, ' ').trim()
 
-/** The links a visitor can follow in a node: those with no hidden element around them and somewhere to go */
-const shownLinks = (node: Element): Element[] => [...node.querySelectorAll('a[href]')].filter((a) => !a.closest('[hidden]'))
+/** The links that visitor can follow in a node: those with no hidden element and no `noscript` around them and somewhere to go */
+const shownLinks = (node: Element): Element[] => [...node.querySelectorAll('a[href]')].filter((a) => !a.closest('[hidden], noscript'))
 
 // app-sites::REQ-002/AC-02: a page reads the same after the site moved to a newer Astro. A line break written between text
 // and an inline element is a space in the page, which the Astro the site was written for kept and the compiler of the newer
@@ -171,29 +176,54 @@ describe('the pages read the screenshot and the icon at the paths the asset comm
 
 describe('the download section as delivered', () => {
   test.each([
-    { page: 'Chinese', component: ZhLanding, title: '下载 Transfer', button: '前往 GitHub 下载' },
-    { page: 'English', component: EnLanding, title: 'Download Transfer', button: 'Download on GitHub' },
+    {
+      page: 'Chinese',
+      component: ZhLanding,
+      shown:
+        '下载 Transfer macOS Apple 芯片 (Apple Silicon) 下载 GitHub Intel 芯片 下载 GitHub 通用版 (不确定就选这个) 下载 GitHub ' +
+        'Windows 安装版 (Setup) 下载 GitHub 免安装版 (Portable) 下载 GitHub',
+    },
+    {
+      page: 'English',
+      component: EnLanding,
+      shown:
+        'Download Transfer macOS Apple Silicon Download GitHub Intel Download GitHub Universal (pick this if unsure) Download GitHub ' +
+        'Windows Installer (Setup) Download GitHub Portable Download GitHub',
+    },
   ])(
-    'the $page landing page is in the list state: its title and one button to GitHub, no version, no rows (transfer-site::REQ-002/AC-03, transfer-site::REQ-002/AC-04)',
-    async ({ component, title, button }) => {
+    'the $page landing page is in the waiting state: the five rows, no version, and buttons that lead to the releases if the script never runs (transfer-site::REQ-002/AC-04, transfer-site::REQ-002/AC-09, transfer-site::REQ-002/AC-10)',
+    async ({ component, shown }) => {
       const document = await openPage(component)
       const section = document.querySelector('#download')!
 
-      expect(words(visibleText(section))).toBe(`${title} ${button}`)
-      const links = shownLinks(section)
-      expect(links.map((a) => a.getAttribute('href'))).toEqual([RELEASES_LATEST])
-      expect(links[0].getAttribute('target')).toBe('_blank')
+      expect(words(visibleText(section))).toBe(shown)
+      expect(rowLinks(section).map(([, href, target]) => [href, target])).toEqual(Array(10).fill([RELEASES_LATEST, '_blank']))
       // Nothing in the delivered section, hidden or not, names a version or points at a file
       expect(section.innerHTML).not.toMatch(/\d+\.\d+\.\d+/)
       expect(section.innerHTML).not.toContain('/releases/download/')
     },
   )
+
+  test('the script, once it runs, changes nothing of it but where the download buttons lead: to this section, where the state then lands', async () => {
+    const document = await openPage(EnLanding)
+    const section = document.querySelector('#download')!
+    const expected = (await openPage(EnLanding)).querySelector('#download')!
+    for (const a of expected.querySelectorAll('[data-download-link="primary"]')) {
+      a.setAttribute('href', '#download')
+      a.removeAttribute('target')
+      a.removeAttribute('rel')
+    }
+    void initDownload(document, () => new Promise(() => undefined))
+    expect(section.outerHTML).toBe(expected.outerHTML)
+  })
 })
 
 /** What the download host answers for a file it does not have: a 404 with an HTML page */
 const NOT_FOUND_PAGE = '<!doctype html>\n<html lang="en"><head><title>Not Found</title></head><body></body></html>\n'
 const POINTER_URL = 'https://dl.aloongplanet.com/latest.json'
 const RELEASES_API = 'https://api.github.com/repos/aloong-planet/transfer/releases?per_page=100'
+/** Where a page rendered in development, as these are, reads the download totals */
+const STATISTICS_URL = '/__download-statistics'
 
 /** The pointer as the release workflow writes it, for another version */
 const pointerFor = (version: string): string => JSON.stringify(latestSample).replaceAll('1.2.3', version)
@@ -319,20 +349,93 @@ describe('the download section once a read has given a release', () => {
   )
 
   test.each([
-    ['neither place can be read', network({})],
-    [
-      'the pointer is not usable and GitHub has no formal release',
-      network({ [POINTER_URL]: [200, pointerFor('1.2')], [RELEASES_API]: [200, JSON.stringify(releasesSample.filter((r) => r.prerelease))] }),
-    ],
-  ])('%s: the section stays as delivered, in the list state (transfer-site::REQ-002/AC-03)', async (_, net) => {
-    const document = await openPage(EnLanding)
-    const section = document.querySelector('#download')!
-    const delivered = section.outerHTML
+    { why: 'neither place can be read', page: 'English', component: EnLanding, shown: 'Download Transfer Download on GitHub', net: network({}) },
+    {
+      why: 'the pointer is not usable and GitHub has no formal release',
+      page: 'Chinese',
+      component: ZhLanding,
+      shown: '下载 Transfer 前往 GitHub 下载',
+      net: network({ [POINTER_URL]: [200, pointerFor('1.2')], [RELEASES_API]: [200, JSON.stringify(releasesSample.filter((r) => r.prerelease))] }),
+    },
+  ])('$why: the list state, its title and one button to GitHub, on the $page page (transfer-site::REQ-002/AC-03)', async ({ component, shown, net }) => {
+    const document = await openPage(component)
 
     expect(await initDownload(document, net)).toEqual({ kind: 'list' })
 
-    expect(section.outerHTML).toBe(delivered)
+    const section = document.querySelector('#download')!
+    expect(words(visibleText(section))).toBe(shown)
+    expect(rowLinks(section).map(([, href, target]) => [href, target])).toEqual([[RELEASES_LATEST, '_blank']])
     expect(net.asked).toEqual([POINTER_URL, RELEASES_API])
+  })
+})
+
+// transfer-site::REQ-002/AC-08
+describe('a click on a row’s download button before the state is decided', () => {
+  const button = (document: Document, row: string, link = 'primary'): HTMLAnchorElement =>
+    document.querySelector<HTMLAnchorElement>(`[data-download-row="${row}"] [data-download-link="${link}"]`) ?? expect.unreachable(`no ${link} button in ${row}`)
+
+  test('a plain click waits, and any other click goes its normal way', async () => {
+    const document = await openPage(EnLanding)
+    void initDownload(document, () => new Promise(() => undefined), () => undefined)
+    const held = (target: Element, init: MouseEventInit = {}): boolean => {
+      // The normal way is a link's own; it is stopped at the window, past the page's handling, and only recorded
+      let prevented = false
+      const record = (event: Event): void => {
+        prevented = event.defaultPrevented
+        event.preventDefault()
+      }
+      const view = document.defaultView!
+      view.addEventListener('click', record, { once: true })
+      target.dispatchEvent(new view.MouseEvent('click', { bubbles: true, cancelable: true, ...init }))
+      return prevented
+    }
+    expect(held(button(document, 'mac-arm64'))).toBe(true)
+    expect(held(button(document, 'win-portable'))).toBe(true)
+    for (const key of ['metaKey', 'ctrlKey', 'shiftKey', 'altKey']) expect(held(button(document, 'mac-arm64'), { [key]: true }), key).toBe(false)
+    expect(held(button(document, 'mac-arm64'), { button: 1 }), 'the middle button').toBe(false)
+    expect(held(button(document, 'mac-arm64', 'secondary'))).toBe(false)
+  })
+
+  const R2 = { [POINTER_URL]: [200, pointerFor('9.9.9')] } satisfies Parameters<typeof network>[0]
+  const GITHUB = { [RELEASES_API]: [200, JSON.stringify(releasesSample)] } satisfies Parameters<typeof network>[0]
+  const ON_R2 = 'https://dl.aloongplanet.com/releases/v9.9.9/'
+  test.each<[string, string[], Parameters<typeof network>[0], string[]]>([
+    ['the release on R2: that row’s file', ['win-setup'], R2, [`${ON_R2}Transfer-9.9.9-win-setup.exe`]],
+    ['the release on GitHub: that row’s file there', ['mac-x64'], GITHUB, ['https://github.com/aloong-planet/transfer/releases/download/v1.2.3/Transfer-1.2.3-mac-x64.dmg']],
+    ['neither place can be read: the releases on GitHub', ['mac-arm64'], {}, [RELEASES_LATEST]],
+    ['one row, then another: only the file of the last', ['mac-arm64', 'mac-universal'], R2, [`${ON_R2}Transfer-9.9.9-mac-universal.dmg`]],
+    ['no click: nothing opens', [], R2, []],
+  ])('%s', async (_, rows, reads, expected) => {
+    const document = await openPage(EnLanding)
+    const opened: string[] = []
+    const landing = initDownload(document, network(reads), (url) => void opened.push(url))
+    for (const row of rows) {
+      button(document, row).click()
+      // The one button whose file is waited for, and no other, is marked busy
+      expect([...document.querySelectorAll('[aria-busy]')].map((el) => [el.closest('[data-download-row]')?.getAttribute('data-download-row'), el.getAttribute('aria-busy')])).toEqual([[row, 'true']])
+    }
+    expect(opened).toEqual([])
+    await landing
+    expect(opened).toEqual(expected)
+    // A download leaves the visitor on the page, so no button may stay busy
+    expect(document.querySelectorAll('[aria-busy]')).toHaveLength(0)
+  })
+})
+
+// transfer-site::REQ-002/AC-11
+describe('the line with the download totals', () => {
+  const totals = (summary: object): string => JSON.stringify({ schemaVersion: 1, updatedAt: '2026-12-28T01:00:01.364Z', summary })
+  test.each<[string, string, Parameters<typeof network>[0], string]>([
+    ['the totals are read', 'en', { [STATISTICS_URL]: [200, totals({ total: 975.79, macos: 626.18, windows: 349.61, sources: { github: 444, r2: 531.79 } })] }, 'Downloads so far: 975 · macOS 626 · Windows 349'],
+    ['the totals are read', 'zh', { [STATISTICS_URL]: [200, totals({ total: 975.79, macos: 626.18, windows: 349.61, sources: { github: 444, r2: 531.79 } })] }, '当前已有 975 次下载 · macOS 626 · Windows 349'],
+    ['the totals cannot be read', 'en', {}, ''],
+    ['the totals do not add up', 'en', { [STATISTICS_URL]: [200, totals({ total: 975, macos: 1, windows: 2 })] }, ''],
+  ])('%s (%s page): %#', async (_, locale, answers, expected) => {
+    const document = await openPage(locale === 'zh' ? ZhLanding : EnLanding)
+    const line = document.querySelector('[data-download-statistics]')!
+    expect(words(visibleText(line))).toBe('')
+    await showDownloadStatistics(document, network(answers))
+    expect(words(visibleText(line))).toBe(expected)
   })
 })
 
@@ -343,11 +446,11 @@ describe('the download section once a read has given a release', () => {
 // once for the whole run (test/build-site.ts).
 describe('the download section as the built page lays it out', () => {
   /** The built English landing page in a browser window that applies its stylesheets and runs none of its scripts */
-  function openBuilt(): Document {
+  function openBuilt(width = 1280): Document {
     const builtSite = inject('builtSite')
     const html = readFileSync(join(builtSite, 'en', 'index.html'), 'utf8')
     const linked = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"[^>]*>/g)].map(([, href]) => readFileSync(join(builtSite, href), 'utf8'))
-    const opened = new Window({ settings: { disableJavaScriptEvaluation: true, disableJavaScriptFileLoading: true, disableCSSFileLoading: true } })
+    const opened = new Window({ width, settings: { disableJavaScriptEvaluation: true, disableJavaScriptFileLoading: true, disableCSSFileLoading: true } })
     opened.document.write(html.replace(/<link rel="stylesheet"[^>]*>/g, ''))
     const stylesheet = opened.document.createElement('style')
     stylesheet.textContent = linked.join('\n')
@@ -364,51 +467,78 @@ describe('the download section as the built page lays it out', () => {
     return true
   }
 
+  /** Where the laid-out links among `selector` lead, and in which tab */
+  const shownLinksIn = (document: Document, selector: string): (string | null)[][] =>
+    [...document.querySelectorAll(selector)].filter(hasBox).map((a) => [a.getAttribute('href'), a.getAttribute('target')])
   const boxes = (document: Document, selector: string): boolean[] => [...document.querySelectorAll(selector)].map(hasBox)
   const five = (has: boolean): boolean[] => Array<boolean>(5).fill(has)
 
+  const GITHUB = () => network({ [POINTER_URL]: [404, NOT_FOUND_PAGE], [RELEASES_API]: [200, JSON.stringify(releasesSample)] })
+  const R2 = () => network({ [POINTER_URL]: [200, pointerFor('9.9.9')] })
   test.each([
-    { state: 'as delivered, before any read', ac: 'transfer-site::REQ-002/AC-04', net: null, list: true, rows: false, primary: false, secondary: false },
-    {
-      state: 'the GitHub state',
-      ac: 'transfer-site::REQ-002/AC-02',
-      net: () => network({ [POINTER_URL]: [404, NOT_FOUND_PAGE], [RELEASES_API]: [200, JSON.stringify(releasesSample)] }),
-      list: false,
-      rows: true,
-      primary: true,
-      secondary: false,
-    },
-    { state: 'the R2 state', ac: 'transfer-site::REQ-002/AC-01', net: () => network({ [POINTER_URL]: [200, pointerFor('9.9.9')] }), list: false, rows: true, primary: true, secondary: true },
-  ])('$state: only the parts that state shows have a box ($ac)', async ({ net, list, rows, primary, secondary }) => {
+    { state: 'as delivered, before any read', ac: 'transfer-site::REQ-002/AC-10', scripts: true, net: null, list: 0, line: true, version: false, rows: true, secondary: true },
+    { state: 'without scripts, the list state', ac: 'transfer-site::REQ-002/AC-07', scripts: false, net: null, list: 1, line: false, version: false, rows: false, secondary: false },
+    { state: 'the list state', ac: 'transfer-site::REQ-002/AC-03', scripts: true, net: () => network({}), list: 1, line: false, version: false, rows: false, secondary: false },
+    { state: 'the GitHub state', ac: 'transfer-site::REQ-002/AC-02', scripts: true, net: GITHUB, list: 0, line: true, version: true, rows: true, secondary: false },
+    { state: 'the R2 state', ac: 'transfer-site::REQ-002/AC-01', scripts: true, net: R2, list: 0, line: true, version: true, rows: true, secondary: true },
+  ])('$state: only the parts that state shows have a box ($ac)', async ({ scripts, net, list, line, version, rows, secondary }) => {
     const document = openBuilt()
+    // A browser that runs scripts shows nothing of a `noscript`, and applies none of its styles
+    if (scripts) for (const el of document.querySelectorAll('noscript')) el.remove()
     if (net) await initDownload(document, net())
 
     expect({
-      list: boxes(document, '[data-download-list]'),
-      version: boxes(document, '[data-download-version]'),
+      list: shownLinksIn(document, '.dl-list a'),
+      line: boxes(document, '[data-download-version]'),
+      // The totals have their own read, so whatever the state their line is there, empty (transfer-site::REQ-002/AC-11)
+      totals: [...boxes(document, '[data-download-statistics]'), ...boxes(document, '[data-download-total]')],
+      version: boxes(document, '[data-download-version-value]'),
       rows: boxes(document, '[data-download-rows]'),
       primary: boxes(document, '[data-download-link="primary"]'),
       secondary: boxes(document, '[data-download-link="secondary"]'),
     }).toEqual({
-      list: [list],
-      version: [rows],
+      list: Array(list).fill([RELEASES_LATEST, '_blank']),
+      line: [line],
+      totals: [scripts, false],
+      version: [version],
       rows: [rows],
-      primary: five(primary),
+      primary: five(rows),
       secondary: five(secondary),
     })
+  })
+
+  // The totals' line is the longer one: on a phone it breaks into two
+  test.each([
+    { selector: '[data-download-version]', ac: 'transfer-site::REQ-002/AC-10', width: 400, lines: 1 },
+    { selector: '[data-download-statistics]', ac: 'transfer-site::REQ-002/AC-11', width: 1280, lines: 1 },
+    { selector: '[data-download-statistics]', ac: 'transfer-site::REQ-002/AC-11', width: 400, lines: 2 },
+  ])('$selector holds the height of its text while it is empty, $lines line(s) in a window $width wide ($ac)', ({ selector, width, lines }) => {
+    const document = openBuilt(width)
+    const style = document.defaultView!.getComputedStyle(document.querySelector(selector)!)
+    expect(parseFloat(style.minHeight) / parseFloat(style.fontSize)).toBeCloseTo(1.6 * lines, 2)
+  })
+
+  test('a held button is drawn dimmed (transfer-site::REQ-002/AC-08)', () => {
+    const document = openBuilt()
+    for (const el of document.querySelectorAll('noscript')) el.remove()
+    const style = (selector: string) => document.defaultView!.getComputedStyle(document.querySelector(selector)!)
+    const primary = document.querySelector('[data-download-link="primary"]')!
+    expect(Number(style('[data-download-link="primary"]').opacity || 1)).toBe(1)
+    primary.setAttribute('aria-busy', 'true')
+    expect(Number(style('[data-download-link="primary"]').opacity)).toBeLessThan(1)
   })
 })
 
 // Keeping the visitor's place when a state lands after the page is shown (transfer-site failure A4). happy-dom has no
 // layout, so the rectangles are stubbed: the header ends at 64, and the download section's bottom edge moves by `shift`
-// once the version line is shown (that is how the stub knows the state has landed). Not covered: that a real browser's
+// once the version is shown (that is how the stub knows the state has landed). Not covered: that a real browser's
 // layout moves the way the stub says it does.
 describe('a state that lands after the page is shown', () => {
   const HEADER_BOTTOM = 64
 
   async function scrolledPage(sectionBottom: number, shift: number) {
     const document = await openPage(EnLanding)
-    const landed = (): boolean => !document.querySelector('[data-download-version]')!.hasAttribute('hidden')
+    const landed = (): boolean => document.querySelector('[data-download-version-value]')!.textContent !== ''
     const rect = (top: number, bottom: number) => () => ({ top, bottom }) as DOMRect
     document.querySelector('header')!.getBoundingClientRect = rect(0, HEADER_BOTTOM)
     document.querySelector('#download')!.getBoundingClientRect = () =>

@@ -3,9 +3,11 @@
 // real-shaped list, the statistics file), and the state the page ends in. Which URLs were asked for is asserted: CON-003
 // makes the two reads, and the download count's beside them, the requirement.
 //
-// Keeping the visitor's place when a state lands while they are scrolled (failure A5) is checked at the end of this
-// file with stubbed rectangles, since jsdom has no layout. Not covered: that a real browser's layout moves the way
-// the stub says it does; that has not been measured in a browser.
+// Keeping the visitor's place when a state lands while they are scrolled (failure A5) is checked below with stubbed
+// rectangles, since jsdom has no layout. Not covered: that a real browser's layout moves the way the stub says it does,
+// and that nothing but the hero's button changes size when the state from R2 lands (justsnap-site::REQ-002/AC-05). Not
+// covered either: that the browser follows the address a held click opens, since jsdom does not navigate; the cases
+// record the address instead. A test for these needs a real browser in this package's CI job.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { JSDOM } from 'jsdom'
@@ -84,33 +86,88 @@ test('a pointer older than GitHub’s newest release still wins: the mirror may 
   expect(heroText(doc)).toBe('Download JustSnap 0.1.0')
 })
 
-test('neither source readable: the page stays as served, the release list', async () => {
+const lineText = (doc: Document): string | null | undefined => doc.querySelector('.dlbox .ver')?.textContent
+const LIST_LINE = "Version details can't be loaded right now — download from GitHub"
+
+test('neither source readable: the list state', async () => {
   const doc = page('en')
-  const served = doc.body.innerHTML
   const net = network({ [POINTER_URL]: 'fail', [RELEASES_API]: 'fail' })
   expect(await initDownload(doc, net)).toEqual({ kind: 'list' })
-  expect(doc.body.innerHTML).toBe(served)
+  expect([heroText(doc), lineText(doc)]).toEqual(['Download JustSnap from GitHub', LIST_LINE])
   expect(net.urls).toEqual([COUNT_URL, POINTER_URL, RELEASES_API])
 })
 
-test('only pre-releases on GitHub: nothing to offer, the page stays as served (failure A7)', async () => {
+test('only pre-releases on GitHub: nothing to offer, the list state (failure A7)', async () => {
   const doc = page('en')
-  const served = doc.body.innerHTML
   const net = network({ [POINTER_URL]: [404, '<html></html>'], [RELEASES_API]: [200, JSON.stringify(RELEASES.filter((r) => r.prerelease))] })
   expect(await initDownload(doc, net)).toEqual({ kind: 'list' })
-  expect(doc.body.innerHTML).toBe(served)
+  expect([heroText(doc), lineText(doc)]).toEqual(['Download JustSnap from GitHub', LIST_LINE])
+})
+
+// justsnap-site::REQ-001/AC-07
+describe('a click on a download button before the state is decided', () => {
+  const HERO = '.hero .dl a.btn'
+  const ROW = '.dlbox .row a.primary'
+
+  test('a plain click waits, and any other click goes its normal way', () => {
+    const doc = page('en')
+    void initDownload(doc, network({ [POINTER_URL]: 'pending' }), () => undefined)
+    const held = (selector: string, init: MouseEventInit = {}): boolean => {
+      const target = doc.querySelector(selector) ?? expect.unreachable(`no ${selector}`)
+      // The normal way is a link's own; it is stopped at the window, past the page's handling, and only recorded
+      let prevented = false
+      const record = (event: Event): void => {
+        prevented = event.defaultPrevented
+        event.preventDefault()
+      }
+      const win = doc.defaultView!
+      win.addEventListener('click', record, { once: true })
+      target.dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true, ...init }))
+      return prevented
+    }
+    expect(held(`${HERO} svg`)).toBe(true)
+    expect(held(ROW)).toBe(true)
+    for (const key of ['metaKey', 'ctrlKey', 'shiftKey', 'altKey']) expect(held(HERO, { [key]: true }), key).toBe(false)
+    expect(held(HERO, { button: 1 }), 'the middle button').toBe(false)
+    expect(held('.hero .dl .more')).toBe(false)
+    expect(held('.dlbox .row a:not(.primary)')).toBe(false)
+  })
+
+  const R2_DMG = 'https://dl.justsnap.aloongplanet.com/releases/v0.2.0/JustSnap-0.2.0-mac-arm64.dmg'
+  const GITHUB_DMG = 'https://github.com/aloong-planet/justsnap/releases/download/v1.2.1/JustSnap-1.2.1-mac-arm64.dmg'
+  const GITHUB = { [POINTER_URL]: 'fail', [RELEASES_API]: [200, JSON.stringify(RELEASES)] } satisfies Parameters<typeof network>[0]
+  test.each<[string, string[], Parameters<typeof network>[0], string[]]>([
+    ['the hero’s button, the release on R2', [HERO], { [POINTER_URL]: [200, POINTER] }, [R2_DMG]],
+    ['the row’s button, the release on GitHub', [ROW], GITHUB, [GITHUB_DMG]],
+    ['the hero’s button, neither source readable', [HERO], {}, ['https://github.com/aloong-planet/justsnap/releases']],
+    ['both buttons: the download starts once', [HERO, ROW, ROW], { [POINTER_URL]: [200, POINTER] }, [R2_DMG]],
+    ['no click: nothing opens', [], { [POINTER_URL]: [200, POINTER] }, []]
+  ])('%s', async (_, clicks, reads, expected) => {
+    const doc = page('en')
+    const opened: string[] = []
+    const landing = initDownload(doc, network(reads), (url) => void opened.push(url))
+    for (const selector of clicks) {
+      const button = doc.querySelector<HTMLElement>(selector) ?? expect.unreachable(`no ${selector}`)
+      button.click()
+      expect(button.getAttribute('aria-busy')).toBe('true')
+    }
+    expect(opened).toEqual([])
+    await landing
+    expect(opened).toEqual(expected)
+    // A download leaves the visitor on the page, so no button may stay busy
+    expect(doc.querySelectorAll('[aria-busy]')).toHaveLength(0)
+  })
 })
 
 // Keeping the visitor's place when a state lands after the page is shown (failure A5). jsdom has no layout, so the
 // rectangles are stubbed, as in language-switch.test.ts: the header ends at 56, and the next section moves by
-// `shift` once the hero shows a state (the hero button's text changing is how the stub knows).
+// `shift` once the hero shows a release (its version in the hero button's text is how the stub knows).
 function scrolledPage(heroBottom: number, shift: number): { doc: Document; scrolls: ScrollToOptions[] } {
   const doc = page('en')
-  const served = heroText(doc)
   const rect = (top: number, bottom = top): (() => DOMRect) => () => ({ top, bottom }) as DOMRect
   doc.querySelector('.hdr')!.getBoundingClientRect = rect(0, 56)
   doc.querySelector('.hero .dl')!.getBoundingClientRect = rect(heroBottom - 100, heroBottom)
-  doc.getElementById('features')!.getBoundingClientRect = () => ({ top: heroText(doc) === served ? 800 : 800 + shift }) as DOMRect
+  doc.getElementById('features')!.getBoundingClientRect = () => ({ top: heroText(doc).includes('0.2.0') ? 800 + shift : 800 }) as DOMRect
   const scrolls: ScrollToOptions[] = []
   doc.defaultView!.scrollBy = ((options: ScrollToOptions) => void scrolls.push(options)) as typeof scrollBy
   return { doc, scrolls }
@@ -166,11 +223,9 @@ describe('the download count', () => {
     expect(doc.querySelectorAll('img[src="x"]')).toHaveLength(0)
   })
 
-  // justsnap-site::REQ-011/AC-02 on the page: the line is written only once a read brings a count. A read that brings
-  // none leaves the page as served ('neither source readable' above, whose count read is refused); one that has not
-  // answered leaves the line empty in the meantime
-  test('the line stays empty while the read has not answered', async () => {
-    const lineAfter = async (count: [number, string] | 'pending'): Promise<string | null> => {
+  // justsnap-site::REQ-011/AC-02 on the page: the line is written only once a read brings a count
+  test('the line stays empty when the read fails, and while it has not answered', async () => {
+    const lineAfter = async (count: [number, string] | 'fail' | 'pending'): Promise<string | null> => {
       const doc = page('en')
       await initDownload(doc, network({ [COUNT_URL]: count, [POINTER_URL]: [200, POINTER] }))
       // The fake network answers at once, so a read that lands has landed by then: the valid file shows it
@@ -178,10 +233,11 @@ describe('the download count', () => {
       return countLine(doc).textContent
     }
     expect(await lineAfter([200, statistics(3, 3, 0)])).toBe('Downloads so far: 3')
+    expect(await lineAfter('fail')).toBe('')
     expect(await lineAfter('pending')).toBe('')
   })
 
-  // justsnap-site::REQ-011/AC-03: in each of the three states, the count read succeeding, failing or never answering
+  // justsnap-site::REQ-011/AC-03: in each state the reads decide, the count read succeeding, failing or never answering
   // leaves the state and every part of the page the state writes as they are without it
   const states: [string, Record<string, [number, string] | 'fail'>][] = [
     ['formal-r2', { [POINTER_URL]: [200, POINTER] }],

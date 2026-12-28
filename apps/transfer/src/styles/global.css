@@ -108,6 +108,12 @@ h3 {
   text-decoration: none;
   transform: translateY(-1px);
 }
+/* Pressed while the page still reads which release exists: the download starts once it knows
+   (transfer-site::REQ-002/AC-08) */
+.btn[aria-busy='true'] {
+  opacity: 0.6;
+  cursor: progress;
+}
 .btn-primary {
   background: var(--brand);
   color: #fff;
