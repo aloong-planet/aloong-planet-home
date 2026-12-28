@@ -1,7 +1,9 @@
 ---
 // The hero (justsnap-site::REQ-007, US-001/AC-01): the title, one paragraph, the download button with the platform
-// line, and a screenshot. It fills the first screen (REQ-003/AC-03). The button is rendered in the list state, which
-// is what the page offers until something tells it more (REQ-001/AC-04).
+// line, and a screenshot. It fills the first screen (REQ-003/AC-03). The download is served in the waiting
+// state (justsnap-site::REQ-001/AC-04); without scripts the page hides what is marked `data-waiting` (Base.astro) and
+// shows the list state's label (justsnap-site::REQ-001/AC-06). The button's address is the list state's until the script
+// runs, so it leads to the releases also when the script never does (justsnap-site::REQ-001/AC-08).
 import { view } from '../download'
 import { ui, type Locale } from '../i18n/ui'
 import { SHOT_SIZE, shotSrc } from '../shots'
@@ -13,6 +15,7 @@ interface Props {
 
 const { locale } = Astro.props
 const t = ui[locale]
+const waiting = view({ kind: 'waiting' }, locale)
 const { hero } = view({ kind: 'list' }, locale)
 ---
 
@@ -23,9 +26,12 @@ const { hero } = view({ kind: 'list' }, locale)
       <p class="lead">{t.hero.lead}</p>
       <div class="dl">
         <a class="btn primary" href={hero.href} target={hero.newTab ? '_blank' : undefined} rel={hero.newTab ? 'noopener' : undefined}>
-          <Icon name="download" size={18} />{hero.label}
+          <Icon name="download" size={18} /><span data-waiting>{waiting.hero.label}</span><noscript>{hero.label}</noscript>
         </a>
-        <div class="meta"><span>{t.platform}</span></div>
+        <div class="meta">
+          <span>{t.platform}</span>
+          {waiting.every && <a class="more" href={waiting.every.href} target="_blank" rel="noopener" data-waiting>{waiting.every.label}</a>}
+        </div>
       </div>
     </div>
     <div class="shot">

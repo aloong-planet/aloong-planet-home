@@ -45,8 +45,10 @@ command fails (`src/check-script.test.ts` has the details).
   section. It reads, in the visitor's browser, the latest-release pointer on the download host and GitHub's releases for
   the Transfer repository, validates each answer before anything of it is used, and shows the state they decide. It also
   reads the download totals from the download host's statistics file and shows them on a line of their own, which stays
-  hidden unless that answer is usable. The page is served in the list state, which leads to GitHub's release list, so a
-  release needs no change here (transfer-site::REQ-002).
+  hidden unless that answer is usable. The page is served in the waiting state, the five files without a version, and a
+  click on a Download button is held until the reads have decided. The served markup also carries the list state's button
+  in a `noscript`, for a visitor without scripts; what is marked `data-waiting` is hidden from that visitor. A release
+  needs no change here (transfer-site::REQ-002).
 - `src/beian.ts`: the mainland China filing number the footer shows when the build is given one (`PUBLIC_ICP_BEIAN`).
   This repository does not set it: the mainland copy is not built here.
 - `src/fixtures/`: answers of the two places the download section reads, in the shape they have: the pointer as the

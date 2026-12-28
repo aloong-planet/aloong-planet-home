@@ -197,6 +197,12 @@ a {
   background: var(--accent-hover);
   border-color: var(--accent-hover);
 }
+/* Pressed while the page still reads which release exists: the download starts once it knows
+   (justsnap-site::REQ-001/AC-07) */
+.btn[aria-busy='true'] {
+  opacity: 0.6;
+  cursor: progress;
+}
 .btn svg {
   width: 18px;
   height: 18px;
@@ -414,8 +420,11 @@ a {
   padding: 28px;
   text-align: center;
 }
+/* The line names the version, so it is empty until a read brings one: one line's height is held meanwhile
+   (justsnap-site::REQ-002/AC-05) */
 .dlbox .ver {
   margin: 0 0 18px;
+  min-height: 1.6em;
 }
 .dlbox .row {
   display: flex;

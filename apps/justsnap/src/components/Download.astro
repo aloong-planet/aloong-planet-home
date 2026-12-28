@@ -1,7 +1,7 @@
 ---
-// The download and install section (justsnap-site::REQ-002, US-004): the download area, rendered in the list state
-// as served (REQ-001/AC-04), below it the download count's line, served empty and filled by its read (REQ-011), then the
-// three install steps.
+// The download and install section (justsnap-site::REQ-002, US-004): the download area, served like the hero's button in
+// the waiting state, and without scripts in the list state (justsnap-site::REQ-001/AC-04, justsnap-site::REQ-001/AC-06);
+// below it the download count's line, served empty and filled by its read (REQ-011), then the three install steps.
 import { view } from '../download'
 import { ui, type Locale } from '../i18n/ui'
 import Icon from '@aloong-planet/site-kit/Icon.astro'
@@ -12,21 +12,27 @@ interface Props {
 
 const { locale } = Astro.props
 const t = ui[locale]
-const { section } = view({ kind: 'list' }, locale)
+const waiting = view({ kind: 'waiting' }, locale).section
+const list = view({ kind: 'list' }, locale).section
+const [download] = list.buttons
 ---
 
 <section class="section" id="download">
   <div class="wrap">
     <h2>{t.download.title}</h2>
     <div class="dlbox">
-      <p class="ver">{section.line}</p>
+      <p class="ver"><noscript>{list.line}</noscript></p>
       <div class="row">
         {
-          section.buttons.map((b) => (
-            <a class="btn primary" href={b.href} target={b.newTab ? '_blank' : undefined} rel={b.newTab ? 'noopener' : undefined}>
-              <Icon name="download" size={18} />{b.label}
-            </a>
-          ))
+          waiting.buttons.map((b) =>
+            b.kind === 'primary' ? (
+              <a class="btn primary" href={download?.href} target="_blank" rel="noopener">
+                <Icon name="download" size={18} /><span data-waiting>{b.label}</span><noscript>{download?.label}</noscript>
+              </a>
+            ) : (
+              <a class="btn" href={b.href} target="_blank" rel="noopener" data-waiting>{b.label}</a>
+            )
+          )
         }
       </div>
     </div>

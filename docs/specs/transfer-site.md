@@ -7,7 +7,7 @@
 A visitor on Transfer's website has no way to reach the author's homepage, where the author's other apps and tools are listed. Visitors also open the website on narrow phones, where a page wider than the screen has to be scrolled sideways. Releases follow one another, and a visitor who wants to download Transfer has to be offered the current formal release each time, without anyone editing the website.
 
 ## Solution
-The header's left end reads "aloong planet / Transfer", and "aloong planet" opens the homepage. Every page fits the width of a phone's screen. The download section offers the current formal release, read in the visitor's browser when the page opens, so publishing a release needs no website change.
+The header's left end reads "aloong planet / Transfer", and "aloong planet" opens the homepage. Every page fits the width of a phone's screen. The download section offers the current formal release, read in the visitor's browser when the page opens, so publishing a release needs no website change. Until that read answers, the section already lists the files to download, without a version.
 
 ## Functional Requirements
 
@@ -22,9 +22,13 @@ The header's left end reads "aloong planet / Transfer", and "aloong planet" open
 - transfer-site::REQ-002/AC-01: **R2 state.** When the visitor's browser reads a usable latest-release pointer (see Implementation Decisions), the download section shows the version line ("Current version", then `v` and the pointer's version) and five rows: macOS for Apple Silicon, for Intel and Universal; Windows installer and portable. Each row has two buttons: the file on the download host, which downloads in place, and the same file on GitHub, which opens in a new tab.
 - transfer-site::REQ-002/AC-02: **GitHub state.** When the pointer gives no usable release and GitHub gives one (see Implementation Decisions), the section shows the version line with that release's version and the same five rows, each with one button: the file on GitHub, which opens in a new tab.
 - transfer-site::REQ-002/AC-03: **List state.** When neither gives a usable release, the section shows no version line and no rows, only one button, "Download on GitHub" ("前往 GitHub 下载" on the Chinese page), which opens `https://github.com/aloong-planet/transfer/releases/latest` in a new tab.
-- transfer-site::REQ-002/AC-04: As delivered, that is before any read has finished and for a visitor who does not run scripts, the section is in the list state.
+- transfer-site::REQ-002/AC-04: The section is in the waiting state as delivered, and stays in it until the reads have decided one of the states above.
 - transfer-site::REQ-002/AC-05: Publishing a release, of any version, needs no edit to or redeploy of the website: the version and every file link the section shows come from the reads.
 - transfer-site::REQ-002/AC-06: Which sources the section shows depends only on its state. The page never chooses or hides a source, and never redirects, by where it guesses the visitor to be (browser language, time zone or the like); the Chinese page and the English page offer the same sources in each state.
+- transfer-site::REQ-002/AC-07: For a visitor who does not run scripts, the section is in the list state.
+- transfer-site::REQ-002/AC-08: In the waiting state a plain click on a row's Download button is held: the button dims, and once the state is decided the page opens, in the same tab, what that row's button then leads to; in the list state, that is the address of transfer-site::REQ-002/AC-03. A click on another row's button takes the place of the one held before. A click with a modifier key or another mouse button is not held and follows the button's address, this page's download section.
+- transfer-site::REQ-002/AC-09: Until the page's script runs, and when it never does, the Download buttons of the waiting state lead to the address of transfer-site::REQ-002/AC-03, in a new tab.
+- transfer-site::REQ-002/AC-10: **Waiting state.** The section shows the five rows of transfer-site::REQ-002/AC-01, each with its two buttons, Download and GitHub, the latter opening the address of transfer-site::REQ-002/AC-03 in a new tab. The version line is empty with its space held. When the R2 state replaces it, nothing moves or changes size.
 
 ## Quality Requirements
 
@@ -43,7 +47,7 @@ Applies to: every page of the website (the landing page and the privacy page), i
 - A1 The pointer cannot be read or is not usable (see Latest-release pointer under Implementation Decisions) → the page reads GitHub (transfer-site::REQ-002/AC-02). A usable pointer wins over GitHub, including when GitHub has a newer release. The page never guesses a version.
 - A2 GitHub gives no usable release (see GitHub read under Implementation Decisions) → the list state (transfer-site::REQ-002/AC-03). An older release is not offered in its place.
 - A3 A release is being published: the pointer is updated only after the release's files are on the download host, so until then the page offers the previous release (transfer-site::REQ-002/AC-01).
-- A4 A read finishes after the page is shown → the state replaces the list state in place. When the download section is above the part of the page the visitor is looking at (a section hidden under the header counts as above), the page scrolls by as much as the change moved the content below it, so what the visitor is looking at does not move; when the section is in view, it changes in place.
+- A4 A read finishes after the page is shown → the state replaces the waiting state in place. When the download section is above the part of the page the visitor is looking at (a section hidden under the header counts as above), the page scrolls by as much as the change moved the content below it, so what the visitor is looking at does not move; when the section is in view, it changes in place.
 - E1 The pointer and GitHub's answer are outside data. Only a validated version reaches the page, as text and in links whose hosts and paths the page fixes; no name, URL or release note from an answer is ever shown or linked.
 
 ## Implementation Decisions

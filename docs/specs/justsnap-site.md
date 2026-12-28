@@ -17,7 +17,8 @@ A package of this repository, `apps/justsnap`, built with Astro and deployed by 
 `justsnap.aloongplanet.com`, in Chinese (at `/`) and English (at `/en/`). It is one long page: header, a hero that fills
 the first screen and carries the download button, a scroll-linked features section, a “Download and install” section
 with the download and the install steps, and a footer. The visitor's browser decides what to offer from the release
-data it reads. A release therefore never needs a site change.
+data it reads. Until it knows, the download button names neither a version nor a source. A release therefore never
+needs a site change.
 
 ## User Stories
 
@@ -72,9 +73,16 @@ alarm me.
   on GitHub. Pre-releases are not offered.
 - justsnap-site::REQ-001/AC-03: If neither source can be read, or GitHub has no formal release, the page shows the list
   state.
-- justsnap-site::REQ-001/AC-04: The page as first served, before its script runs (and for a visitor without scripts), is
-  in the list state.
+- justsnap-site::REQ-001/AC-04: The page is in the waiting state as first served, and stays in it until its reads have
+  decided one of the states above.
 - justsnap-site::REQ-001/AC-05: No release requires the site to be edited or redeployed.
+- justsnap-site::REQ-001/AC-06: For a visitor without scripts the page is in the list state.
+- justsnap-site::REQ-001/AC-07: In the waiting state a plain click on a download button (the hero's, or the download
+  row's Download) is held: the button dims, and once the state is decided the page opens what the hero button then leads
+  to, in the same tab also where justsnap-site::REQ-002/AC-04 would open a new one. A click with a modifier key or
+  another mouse button is not held and follows the button's address, this page's download section.
+- justsnap-site::REQ-001/AC-08: Until the page's script runs, and when it never does, the download buttons of the waiting
+  state lead to the release list, in a new tab.
 
 ### justsnap-site::REQ-002 What each state shows
 
@@ -89,6 +97,10 @@ alarm me.
   “Version details can't be loaded right now — download from GitHub” (Chinese: “暂时无法读取版本信息，请前往 GitHub 下载”),
   with one button, “Download from GitHub” (Chinese: “前往 GitHub 下载”).
 - justsnap-site::REQ-002/AC-04: Links to GitHub open in a new tab. The R2 download starts in place.
+- justsnap-site::REQ-002/AC-05: **Waiting**: the hero button reads “Download JustSnap” (Chinese: “下载随译”). Beneath it
+  are the platform line and the link “See every version on GitHub”. The download section's line is empty with its space
+  held, and its row has the two buttons Download and GitHub, the latter leading to the release list. When the formal
+  state from R2 replaces it, no element but the hero button moves or changes size.
 
 ### justsnap-site::REQ-003 Page structure
 
@@ -196,13 +208,13 @@ Lucide's; the app icon is justsnap-site::REQ-008.
   holds one that is negative or not finite, or has a total above 9007199254740991, or a total that differs from the sum
   of the two shares by more than 0.000001. Without scripts the line stays empty.
 - justsnap-site::REQ-011/AC-03: The read of the statistics file never changes or delays the download the page offers, in
-  any of the three states, whether it succeeds, fails or is still pending.
+  any state, whether it succeeds, fails or is still pending.
 
 ## Quality Requirements
 
 ### justsnap-site::QR-001 Layout holds across widths, languages and appearances
 
-Applies to: the whole page, in both languages, both appearances and all three download states.
+Applies to: the whole page, in both languages, both appearances and every download state.
 
 - justsnap-site::QR-001/AC-01: At 400, 900, 1280 and 1440px, the page never scrolls sideways, every button stays inside
   its card, and the hero keeps its side margins.
@@ -260,9 +272,8 @@ Applies to: the page's text. It is set in the system font stack; the page loads 
 - A4 A formal release has just been published on GitHub and its mirroring is still running → the pointer still names the
   previous formal release, which the page offers from R2 until the pointer moves. For the first formal release there is
   no pointer yet, and GitHub supplies it in the formal state from GitHub.
-- A5 A read resolves after the page is shown → the state updates in place. Until then the list state is a valid way to
-  download. If the visitor has already moved past the hero's download block (scrolled, or put back there by a language
-  switch), what they are looking at does not move.
+- A5 A read resolves after the page is shown → the state updates in place. If the visitor has already moved past the
+  hero's download block (scrolled, or put back there by a language switch), what they are looking at does not move.
 - A6 GitHub's answer includes drafts, or a release without the Apple silicon DMG → drafts are ignored. A release without
   the DMG is not offered as a direct download; the page offers its release page instead.
 - A7 GitHub has only pre-releases → the list state.

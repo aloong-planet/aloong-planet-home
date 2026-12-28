@@ -40,6 +40,14 @@ const home = localizedPath(locale, '/')
     <meta property="og:description" content={pageDesc} />
     <meta property="og:type" content="website" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    {/* Without scripts no read is made and nothing waits: the download section's list state shows (transfer-site::REQ-002/AC-07) */}
+    <noscript>
+      <style is:inline>
+        [data-waiting] {
+          display: none !important;
+        }
+      </style>
+    </noscript>
   </head>
   <body>
     <header class="nav">

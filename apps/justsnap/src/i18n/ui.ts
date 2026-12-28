@@ -30,6 +30,8 @@ const zh = {
   ],
   download: {
     title: '下载与安装',
+    // While the page reads which release exists (justsnap-site::REQ-002/AC-05); the other labels are the formal copy's
+    waiting: { hero: '下载随译' },
     formal: { hero: '下载随译 {version}', every: '在 GitHub 查看所有版本', line: '当前版本 {version}', download: '下载', github: 'GitHub' },
     list: { hero: '从 GitHub 下载随译', line: '暂时无法读取版本信息，请前往 GitHub 下载', button: '前往 GitHub 下载' },
     count: '当前已有 {count} 次下载'
@@ -76,6 +78,7 @@ const en: Shape<typeof zh> = {
   ],
   download: {
     title: 'Download and install',
+    waiting: { hero: 'Download JustSnap' },
     formal: { hero: 'Download JustSnap {version}', every: 'See every version on GitHub', line: 'Current version {version}', download: 'Download', github: 'GitHub' },
     list: { hero: 'Download JustSnap from GitHub', line: 'Version details can\'t be loaded right now — download from GitHub', button: 'Download from GitHub' },
     count: 'Downloads so far: {count}'

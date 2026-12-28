@@ -1,8 +1,8 @@
 // The page's download script (justsnap-site::REQ-001): reads the pointer and, only when it cannot offer a release
-// from R2, GitHub's releases; decides the state; and shows it in place over the list state the page was served in
-// (failure A7). The list state needs no change: it is what the page already shows. Beside them it reads the download
-// count, which the download never waits for (justsnap-site::REQ-011/AC-03).
-import { decide, view, type DownloadState } from '../download'
+// from R2, GitHub's releases; decides the state; and shows it in place over the waiting state the page was served in
+// (failure A5), holding a click on a download button until then (justsnap-site::REQ-001/AC-07). Beside them it reads the
+// download count, which the download never waits for (justsnap-site::REQ-011/AC-03).
+import { decide, view, type DownloadState, type ShownState } from '../download'
 import { countText, readCount } from '../download-count'
 import { LOCALES, ui, type Locale } from '../i18n/ui'
 import { readGitHub, readPointer, type Fetch } from '../releases'
@@ -37,12 +37,47 @@ async function showCount(doc: Document, fetch: Fetch): Promise<void> {
   if (count !== null && line) line.textContent = countText(count, localeOf(doc))
 }
 
-export async function initDownload(doc: Document, fetch: Fetch): Promise<DownloadState> {
+/** The buttons that start the download: the hero's, and the row's first. In every state both lead to the same place */
+const DOWNLOAD_BUTTONS = '.hero .dl a.btn, .dlbox .row a.primary'
+
+/**
+ * Holds a plain click on a download button, the button marked busy, until the function it returns is called; that one
+ * then opens what the hero's button leads to by then. `open` opens it in this tab, whatever the state: the click is over
+ * by then, and a browser may refuse a new tab no click asks for. Any other click keeps its normal link behaviour.
+ */
+function holdClicks(doc: Document, open: (url: string) => void): () => void {
+  const pressed = new Set<Element>()
+  const hold = (event: MouseEvent): void => {
+    const button = (event.target as Element | null)?.closest(DOWNLOAD_BUTTONS)
+    if (!button || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    button.setAttribute('aria-busy', 'true')
+    pressed.add(button)
+  }
+  doc.addEventListener('click', hold)
+  return () => {
+    doc.removeEventListener('click', hold)
+    for (const button of pressed) button.removeAttribute('aria-busy')
+    const href = doc.querySelector<HTMLAnchorElement>('.hero .dl a.btn')?.href
+    if (pressed.size > 0 && href) open(href)
+  }
+}
+
+/** `open` leaves for an address in this tab: the browser's own way, unless a test stands in for it */
+export async function initDownload(
+  doc: Document,
+  fetch: Fetch,
+  open: (url: string) => void = (url) => doc.defaultView?.location.assign(url)
+): Promise<DownloadState> {
   // Started first and never waited for: whether it succeeds, fails or is still pending, the download is the same
   showCount(doc, fetch).catch(() => undefined)
+  const show = (state: ShownState): void => applyView(doc, view(state, localeOf(doc)))
+  const releaseClicks = holdClicks(doc, open)
+  show({ kind: 'waiting' })
   const pointer = await readPointer(fetch)
   const github = pointer.kind === 'formal' ? undefined : await readGitHub(fetch)
   const state = decide(pointer, github)
-  if (state.kind !== 'list') keepPlace(doc, () => applyView(doc, view(state, localeOf(doc))))
+  keepPlace(doc, () => show(state))
+  releaseClicks()
   return state
 }
