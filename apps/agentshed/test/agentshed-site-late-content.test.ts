@@ -6,8 +6,8 @@
 import { afterAll, beforeAll, describe, inject, test, vi } from 'vitest'
 import { countText } from '../src/download-count'
 import { LOCALES, PAGE_PATH, type Locale } from '../src/i18n/ui'
-import { hold, launch, ORIGIN, visit, type Answer, type Browser, type Visit } from './support/browser'
-import { COUNT_URL, POINTER_URL, RELEASES, RELEASES_API, statistics } from './support/stand-ins'
+import { hold, launch, ORIGIN, visit, type Answer, type Browser, type Page, type Visit } from './support/browser'
+import { COUNT_URL, POINTER, POINTER_URL, RELEASES_API, statistics } from './support/stand-ins'
 
 let browser: Browser
 beforeAll(async () => {
@@ -23,9 +23,17 @@ const open = (locale: Locale, width: number, reads: Record<string, Answer>): Vis
   colorScheme: 'light',
   reads
 })
-// Every read unreachable: the page stays in the list state it was served in, its count's line empty, so nothing but
-// what a case holds back changes the page
-const UNREACHABLE: Record<string, Answer> = { [POINTER_URL]: 'fail', [RELEASES_API]: 'fail', [COUNT_URL]: 'fail' }
+// The formal state from R2, its count's line empty. A case that measures waits for the state first (`landed`), so nothing
+// but what it holds back changes the page
+const FORMAL: Record<string, Answer> = { [POINTER_URL]: [200, POINTER], [COUNT_URL]: 'fail' }
+const landed = (page: Page): Promise<void> =>
+  vi.waitFor(
+    async () => {
+      const label = await page.evaluate(() => document.querySelector('.hero .cta a.btn')?.textContent ?? '')
+      if (!label.includes('0.2.0')) throw new Error(`The state never landed: the button reads ${label}`)
+    },
+    { timeout: WAIT }
+  )
 
 // A wait inside a case gives up well inside the case's own limit, because the run's timeout names nothing
 const WAIT = 5_000
@@ -73,8 +81,9 @@ describe("every screenshot's space is held before it loads, so nothing moves whe
   const cases = LOCALES.flatMap((locale) => [1280, 400].map((width) => ({ name: `${locale}/${width}`, locale, width })))
   test.for(cases)('$name', { timeout: CASE_LIMIT }, async ({ locale, width }, { expect }) => {
     const shots = hold('the screenshots', (url) => url.startsWith(`${ORIGIN}/shots/`) || url === POSTER)
-    const { held, loaded } = await visit(browser, inject('builtSite'), { ...open(locale, width, UNREACHABLE), holds: [shots] }, async (page) => {
+    const { held, loaded } = await visit(browser, inject('builtSite'), { ...open(locale, width, FORMAL), holds: [shots] }, async (page) => {
       await shots.reached(WAIT)
+      await landed(page)
       // The stacked steps' screenshots are asked for only as they come near the view: bring each there, then go back
       await page.evaluate(async () => {
         for (const img of document.querySelectorAll('.m-shot img')) {
@@ -120,9 +129,10 @@ describe("the count's line holds its space: nothing from it on moves while its r
   test.for(cases)('$name', { timeout: CASE_LIMIT }, async ({ locale, width, read }, { expect }) => {
     const count = hold('the statistics read', (url) => url === COUNT_URL)
     const answer: Answer = read === 'lands' ? [200, statistics(COUNT + 0.75, COUNT, 0.75)] : 'fail'
-    const { held, after } = await visit(browser, inject('builtSite'), { ...open(locale, width, { ...UNREACHABLE, [COUNT_URL]: answer }), holds: [count] }, async (page) => {
+    const { held, after } = await visit(browser, inject('builtSite'), { ...open(locale, width, { ...FORMAL, [COUNT_URL]: answer }), holds: [count] }, async (page) => {
       const line = () => page.evaluate((selector) => (document.querySelector(selector)?.textContent ?? '').trim(), LINE)
       await count.reached(WAIT)
+      await landed(page)
       const held = { text: await line(), boxes: await page.evaluate(boxes, LINE) }
       const failed = read === 'fails' ? page.waitForEvent('requestfailed', { predicate: (r) => r.url() === COUNT_URL, timeout: WAIT }) : null
       count.release()
@@ -143,13 +153,9 @@ describe("the count's line holds its space: nothing from it on moves while its r
 
 // agentshed-site Failure A7
 describe('a download state that lands after the page is shown leaves what the visitor looks at in place', () => {
-  // The test state: no pointer, and only pre-releases on GitHub. Its download block is taller than the list state's
-  // the page was served in, so the block changes height when it lands
-  const READS: Record<string, Answer> = {
-    [POINTER_URL]: 'fail',
-    [RELEASES_API]: [200, JSON.stringify(RELEASES.filter((r) => r.prerelease))],
-    [COUNT_URL]: 'fail'
-  }
+  // The list state: neither source can be read. Its download block lacks the waiting state's link to every version, so
+  // the block changes height when it lands
+  const READS: Record<string, Answer> = { [POINTER_URL]: 'fail', [RELEASES_API]: 'fail', [COUNT_URL]: 'fail' }
   /** Where the visitor is when the state lands, relative to the hero's download block: scrolled past it, scrolled
    *  until it is under the header, put past it by a language switch, scrolled until only its foot shows below the
    *  header, or with it in view */

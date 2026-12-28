@@ -184,6 +184,12 @@ a {
 .btn-primary:hover {
   background: var(--accent-deep);
 }
+/* Pressed while the page still reads which release exists: the download starts once it knows
+   (agentshed-site::REQ-001/AC-07) */
+.btn[aria-busy='true'] {
+  opacity: 0.6;
+  cursor: progress;
+}
 .btn-ghost {
   border-color: var(--line-strong);
   background: var(--card);
@@ -366,6 +372,11 @@ a {
   color: var(--text-2);
   text-align: center;
   margin-bottom: 36px;
+}
+/* The download section's line names the version, so it is empty until a read brings one: one line's height is held
+   meanwhile (agentshed-site::REQ-002/AC-08) */
+#download .sec-sub {
+  min-height: 1.6em;
 }
 
 /* Features (the owner's calls of 2026-10-21, after the layout of a reference page the owner supplied): on a wide

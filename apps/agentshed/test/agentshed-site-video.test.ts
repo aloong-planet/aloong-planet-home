@@ -10,7 +10,7 @@ import { afterAll, beforeAll, describe, expect, inject, test } from 'vitest'
 import { LOCALES, PAGE_PATH, ui, type Locale } from '../src/i18n/ui'
 import { initHeroVideo } from '../src/scripts/hero-video'
 import { launch, ORIGIN, visit, type Answer, type Browser, type Visit } from './support/browser'
-import { COUNT_URL, POINTER_URL, RELEASES_API, statistics } from './support/stand-ins'
+import { COUNT_URL, POINTER, POINTER_URL, statistics } from './support/stand-ins'
 
 const outDir = inject('builtSite')
 
@@ -53,15 +53,14 @@ afterAll(async () => {
 
 const VIDEO_ID: Record<Locale, string> = { en: 'lQ-Bg8nXJKM', zh: 'TpCgkGiVqlk' }
 const player = (locale: Locale): string => `https://www.youtube-nocookie.com/embed/${VIDEO_ID[locale]}?autoplay=1&playsinline=1&rel=0`
-// The page in the list state, its reads answered, and the player's address answered by a stand-in: a request to it is
+// The page in the formal state, its reads answered, and the player's address answered by a stand-in: a request to it is
 // then recorded rather than refused, so a case's own checks see it
 const open = (locale: Locale, width: number): Visit => ({
   path: PAGE_PATH[locale],
   width,
   colorScheme: 'light',
   reads: {
-    [POINTER_URL]: 'fail',
-    [RELEASES_API]: 'fail',
+    [POINTER_URL]: [200, POINTER],
     [COUNT_URL]: [200, statistics(3, 3, 0)],
     [player(locale)]: [200, '<!doctype html><title>player</title>'] satisfies Answer
   }

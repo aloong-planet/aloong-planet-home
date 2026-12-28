@@ -1,6 +1,6 @@
 // Applies a download state's view to the page in place (agentshed-site::REQ-002, Failure A7): the hero's button, the
 // pill on its platform line, the note or the link beneath it, and the download section's line and buttons. The page
-// as served is the list state, and a later state replaces an earlier one entirely, back to that page included.
+// is served in the waiting state, and a later state replaces an earlier one entirely, back to that one included.
 //
 // Every label is set as text, never parsed as markup (agentshed-site Failure E1): only validated versions reach the
 // labels, and this keeps it so whatever reaches them.

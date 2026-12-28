@@ -8,13 +8,13 @@
 // pinned part's top once it stands still under the header. A turn is 60% of the window's height
 // (agentshed-site::REQ-004/AC-08).
 //
-// Every read fails: the page stays in the list state it is served in, so nothing above the showcase changes height
-// while a case scrolls. A case that reads the step runs under reduced motion, where the switch is instant; the cases
+// The pointer is readable: the formal state takes the room of the waiting state the page is served in
+// (agentshed-site::REQ-002/AC-08), so nothing above the showcase changes height while a case scrolls. A case that reads the step runs under reduced motion, where the switch is instant; the cases
 // about the cross-fade, and about what the pointer and assistive technology meet once a step has faded in, run without.
 import { afterAll, beforeAll, describe, inject, test, vi } from 'vitest'
 import { LOCALES, PAGE_PATH } from '../src/i18n/ui'
 import { launch, visit, type Answer, type Browser, type Page } from './support/browser'
-import { COUNT_URL, POINTER_URL, RELEASES_API } from './support/stand-ins'
+import { COUNT_URL, POINTER, POINTER_URL } from './support/stand-ins'
 
 let browser: Browser
 beforeAll(async () => {
@@ -24,7 +24,7 @@ afterAll(async () => {
   await browser?.close()
 })
 
-const READS: Record<string, Answer> = { [POINTER_URL]: 'fail', [RELEASES_API]: 'fail', [COUNT_URL]: 'fail' }
+const READS: Record<string, Answer> = { [POINTER_URL]: [200, POINTER], [COUNT_URL]: 'fail' }
 
 // A step, a scroll or a layout that has not landed by SETTLE fails the case, naming what the page shows; the case's
 // own limit stays well past it, because the run's timeout names nothing

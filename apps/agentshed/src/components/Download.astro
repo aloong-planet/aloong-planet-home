@@ -1,7 +1,7 @@
 ---
 // The download section (agentshed-site::REQ-002): a line under the title and one row for the one package,
-// rendered in the list state, like the hero's button; below the card, the download count's line, served empty and
-// filled by its read (agentshed-site::REQ-011/AC-01, AC-05).
+// served like the hero's button: in the waiting state, and without scripts in the list state; below the card, the
+// download count's line, served empty and filled by its read (agentshed-site::REQ-011/AC-01, AC-05).
 import { view } from '../download'
 import { ui, type Locale } from '../i18n/ui'
 import Icon from '@aloong-planet/site-kit/Icon.astro'
@@ -12,24 +12,33 @@ interface Props {
 
 const { locale } = Astro.props
 const t = ui[locale]
-const { section } = view({ kind: 'list' }, locale)
+const waiting = view({ kind: 'waiting' }, locale).section
+const list = view({ kind: 'list' }, locale).section
+const [download] = list.buttons
 ---
 
 <section class="section soft" id="download">
   <div class="wrap">
     <h2 class="sec-title">{t.download.title}</h2>
-    <p class="sec-sub">{section.line}</p>
+    <p class="sec-sub"><noscript>{list.line}</noscript></p>
     <div class="dl">
       <div class="dl-row">
         <div class="dl-label"><b>{t.download.label}</b><span>{t.download.labelSub}</span></div>
         <div class="dl-actions">
           {
-            section.buttons.map((b) => (
-              <a class="btn btn-primary btn-sm" href={b.href} target={b.newTab ? '_blank' : undefined} rel={b.newTab ? 'noopener' : undefined}>
-                <Icon name="download" size={15} />
-                {b.label}
-              </a>
-            ))
+            waiting.buttons.map((b) =>
+              b.kind === 'primary' ? (
+                <a class="btn btn-primary btn-sm" href={download?.href} target="_blank" rel="noopener">
+                  <Icon name="download" size={15} />
+                  <span data-waiting>{b.label}</span>
+                  <noscript>{download?.label}</noscript>
+                </a>
+              ) : (
+                <a class="btn btn-ghost btn-sm" href={b.href} target="_blank" rel="noopener" data-waiting>
+                  {b.label}
+                </a>
+              )
+            )
           }
         </div>
       </div>

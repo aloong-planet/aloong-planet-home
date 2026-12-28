@@ -22,8 +22,9 @@ one long page: header, hero with the download, a scroll-linked features section,
 install steps, a download section and a footer. The visitor's browser decides what to offer. It reads
 the R2 latest pointer for a formal release. Failing that, it reads GitHub's public releases API, which
 gives the latest formal release if there is one and otherwise the newest pre-release. Failing both, it
-offers GitHub's release list. A release therefore never needs a site change. The download section also says
-how many times the app has been downloaded. The screenshots are real app screenshots.
+offers GitHub's release list. Until it knows, the download button names neither a version nor a source. A
+release therefore never needs a site change. The download section also says how many times the app has been
+downloaded. The screenshots are real app screenshots.
 
 ## User Stories
 
@@ -81,9 +82,16 @@ notice does not alarm me.
   in the test state.
 - agentshed-site::REQ-001/AC-03: If neither source can be read, or GitHub lists no release at all, the
   page shows the list state.
-- agentshed-site::REQ-001/AC-04: The page as first served, before its script runs (and for a visitor
-  without scripts), is in the list state.
+- agentshed-site::REQ-001/AC-04: The page is in the waiting state as first served, and stays in it until its reads
+  have decided one of the states above.
 - agentshed-site::REQ-001/AC-05: No release requires the site to be edited or redeployed.
+- agentshed-site::REQ-001/AC-06: For a visitor without scripts the page is in the list state.
+- agentshed-site::REQ-001/AC-07: In the waiting state a plain click on a download button (the hero's, or the
+  download row's Download) is held: the button dims, and once the state is decided the page opens what the hero
+  button then leads to, in the same tab also where agentshed-site::REQ-002/AC-05 would open a new one. A click with a
+  modifier key or another mouse button is not held and follows the button's address, this page's download section.
+- agentshed-site::REQ-001/AC-08: Until the page's script runs, and when it never does, the download buttons of the
+  waiting state lead to the release list, in a new tab.
 
 ### agentshed-site::REQ-002 What each state shows
 
@@ -107,6 +115,10 @@ notice does not alarm me.
   ground with the strong line, and the accent border on the soft accent ground on hover.
 - agentshed-site::REQ-002/AC-07: In the test state of agentshed-site::REQ-002/AC-03, the pill and the note use the
   app's warning pair.
+- agentshed-site::REQ-002/AC-08: **Waiting**: the hero button reads "Download Agentshed". Beneath it are the platform
+  line and the link "See every version on GitHub". The download section's line is empty with its space held, and its
+  row has the two buttons Download and GitHub, the latter leading to the release list. When the formal state from R2
+  replaces it, no element but the hero button moves or changes size.
 
 ### agentshed-site::REQ-003 Page structure (direct acceptance)
 
@@ -200,7 +212,7 @@ In both languages, the footer's copyright line links the author name "aloongplan
   negative or not finite, a total above 9007199254740991, or a total that differs from the sum of the two
   shares by more than 0.000001. Without scripts the line stays empty.
 - agentshed-site::REQ-011/AC-06: The read of the statistics file never changes or delays the download the
-  page offers, in any of the four states, whether it succeeds, fails or is still pending.
+  page offers, in any state, whether it succeeds, fails or is still pending.
 
 ### agentshed-site::REQ-012 Back to the aloong planet homepage
 
@@ -231,7 +243,7 @@ In both languages, the footer's copyright line links the author name "aloongplan
 
 ### agentshed-site::QR-001 Layout holds across widths, languages and appearances
 
-Applies to: the whole page, in both languages, both appearances and all four download states.
+Applies to: the whole page, in both languages, both appearances and every download state.
 
 - agentshed-site::QR-001/AC-01: At 400, 900, 1280
   and 1440px, the page never scrolls sideways, every button stays inside its card, and the hero keeps
@@ -286,10 +298,9 @@ Applies to: the page's text. It is set in the system font stack; the page loads 
   GitHub path (agentshed-site::REQ-001/AC-02). The page never guesses a version.
 - A6 GitHub rate-limits the visitor (unauthenticated requests are limited per IP) or answers with an
   error → treated as unreadable (agentshed-site::REQ-001/AC-03).
-- A7 A read resolves after the page is shown → the state updates in place. Until then the list state
-  is a valid way to download. If the visitor has already moved past the hero's download block, so that it
-  is above the view, which starts below the sticky header (scrolled, or put back there by a language
-  switch), what they are looking at does not move.
+- A7 A read resolves after the page is shown → the state updates in place. If the visitor has already moved
+  past the hero's download block, so that it is above the view, which starts below the sticky header
+  (scrolled, or put back there by a language switch), what they are looking at does not move.
 - A8 GitHub's answer includes drafts or releases without the expected DMG → drafts are ignored. A
   release without the DMG is not offered as a direct download; the page offers its release page
   instead.
