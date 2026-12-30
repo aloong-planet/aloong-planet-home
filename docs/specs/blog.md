@@ -14,13 +14,11 @@ Publish posts as HTML bodies listed in one manifest. Each post also brings a cov
 
 As a visitor landing on the homepage, I can open recent writing to learn what Aloong writes about.
 
-- blog::US-001/AC-01: On a window wider than 700px, the area left of the portrait group shows a text list of posts with no visible list title. Each entry shows the date, a title of at most two lines, and a summary of at most two lines; overflow ends in an ellipsis.
+- blog::US-001/AC-01: The homepage shows a text list of posts under a Blog heading. Each entry shows the date, a title of at most two lines, and a summary of at most two lines; overflow ends in an ellipsis.
 - blog::US-001/AC-02: Activating anywhere on an entry opens that post. Hovering an entry underlines its title.
-- blog::US-001/AC-03: "全部文章", or "All posts" in English, opens the Blog page. It sits below the list above 700px and beside the Blog heading at narrower widths.
-- blog::US-001/AC-04: The list shows the newest 4 posts. With fewer than 4 published it shows all of them.
-- blog::US-001/AC-05: Above 700px the list is at most 440px wide and has equal space to the window's left edge and to the dog; each space is at least 32px, and the list narrows rather than giving up that space.
-- blog::US-001/AC-06: Above 700px the list is vertically centered between the navigation bar and the bottom of the visible first screen, except that it starts at least 24px below the navigation bar: a list too tall to be centered with 24px above it starts 24px below the bar, and the part of it that does not fit above the fold continues past it.
-- blog::US-001/AC-07: On a window 700px wide or narrower, the full-width list has a Blog heading and takes the position specified in [homepage::REQ-001/AC-02](homepage.md).
+- blog::US-001/AC-03: "全部文章", or "All posts" in English, opens the Blog page. It sits at the right end of the Blog heading's row.
+- blog::US-001/AC-04: The list shows the newest 3 posts. With fewer than 3 published it shows all of them.
+- blog::US-001/AC-05: The list takes the position specified in [homepage::REQ-001](homepage.md). Above 700px it fills the space from the page's left margin to the portrait group and narrows with the window, never covering the dog's hit area, the portrait, or the greeting. At 700px and narrower it takes the full width.
 
 ### blog::US-002 Browse all posts
 
@@ -68,7 +66,7 @@ As a reader, I see every figure whole at the article's width, and I can open it 
 
 ### blog::REQ-002 Publishing a post
 
-- blog::REQ-002/AC-01: Adding a manifest entry, an HTML body, and a cover produces the post page, a Blog card, and, when it is among the newest 4, a homepage entry, with no change to page templates.
+- blog::REQ-002/AC-01: Adding a manifest entry, an HTML body, and a cover produces the post page, a Blog card, and, when it is among the newest 3, a homepage entry, with no change to page templates.
 - blog::REQ-002/AC-02: A post may add its own stylesheet and script for figures it alone uses. A post that has neither still builds and loads no extra files.
 - blog::REQ-002/AC-03: Post pages and lists are complete in the built HTML, so they need no client-side request to show their text.
 - blog::REQ-002/AC-04: Posts with the same date keep their manifest order.
@@ -103,15 +101,6 @@ Each case stops the build with a message naming the post and the problem; nothin
 
 On the English homepage and the English Blog page, each entry shows the post's English title and summary in place of the Chinese ones, and its date reads "<date> · In Chinese".
 
-## Quality Requirements
-
-### blog::QR-001 Homepage list fits the first screen
-
-Applies to: the homepage list with 4 entries, at the window sizes below, measured from the top of the first screen to the bottom of "全部文章".
-
-- blog::QR-001/AC-01: At 1440×790 and larger windows, the whole list shows within the first screen with every title and summary at two lines.
-- blog::QR-001/AC-02: At 1366×650, the whole list shows within the first screen when entries mix one-line and two-line text. With every entry at two lines, the fourth entry may be cut by at most 20px.
-
 ## Constraints
 
 ### blog::CON-001 No new dependencies (direct acceptance)
@@ -129,12 +118,8 @@ Every blog page follows [visitor-counter::CON-001](visitor-counter.md) for deliv
 ## Failure modes and boundaries
 
 Homepage list:
-- One published post above 700px: the single entry and "全部文章" are centered, and the first entry moves up as posts are added (blog::US-001/AC-04, AC-06).
-- More than 4 published: the older ones leave the homepage and remain on the Blog page (blog::US-001/AC-04, blog::US-002/AC-01).
+- More than 3 published: the older ones leave the homepage and remain on the Blog page (blog::US-001/AC-04, blog::US-002/AC-01).
 - Over-long title or summary: cut to two lines with an ellipsis on the homepage, shown in full on the Blog page (blog::US-001/AC-01, blog::US-002/AC-01).
-- A short window where the first screen is shorter than the 720px hero: the list centers in what is visible, not in the hero (blog::US-001/AC-06).
-- A window taller than the 950px hero: the list centers in the hero and stays level with the portrait group (blog::US-001/AC-06).
-- The narrowest two-column window: the list never covers the dog's hit area, the portrait, or the introduction (blog::US-001/AC-05).
 - Keyboard: each entry is one focusable link with a visible focus ring, and post titles are level-three headings under the level-two Blog heading.
 
 Blog page:
@@ -194,7 +179,6 @@ Homepage footer:
 - A post's own styles are written under a `post-<slug>` class placed on the post's content, leaving the title block and contents outside its reach. The validation reads the shared tokens from the site and article stylesheets, so a token added there is protected automatically. It reads stylesheet structure with strings emptied, and allows named at-rules and font values rather than refusing named ones, because refusing named forms kept leaving others open.
 - The post sections appear in the contents through `section` or `footer` elements with an `id`. An optional `data-toc` attribute supplies a shorter label; it is the only way a `footer` joins the contents.
 - Each post's cover is a WebP file named after the post and kept with the post's other files, reduced to web size before it is added; a cover under another name or format counts as missing. The build checks that it exists and copies it, but converts nothing, so no image dependency is added (blog::CON-001). The Blog page writes the lead and the cards into the built page like the other lists. Each cover frame keeps its 2.35:1 shape before its image loads, so nothing shifts as covers arrive, and covers below the lead load lazily.
-- The homepage list's width runs from the window edge to the dog, which sits at a fixed offset from the portrait group's center. Auto margins center the list so that it stops at the top when too tall.
 - Contents are generated once at build time and the current-section mark is a small script; the mark is `aria-current`.
 - Status marks in a post are drawn in its stylesheet. Typed symbols are not used as icons.
 

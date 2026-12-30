@@ -6,14 +6,13 @@
 A visitor who opens Aloong's site needs to see at once who Aloong is, what Aloong has written lately, and which apps, skills and plugins Aloong has made, without going to another page.
 
 ## Solution
-The homepage introduces Aloong with a portrait and a golden retriever. Readers can browse the latest AI Daily and recent posts before exploring apps, skills and plugins.
+The homepage opens with the latest AI Daily, then introduces Aloong with a portrait and a golden retriever beside recent posts. Apps, skills and plugins follow.
 
 ## Functional Requirements
 
-### homepage::REQ-001 First screen
+### homepage::REQ-001 Opening
 
-The first screen of the homepage holds the seated blue-shirt portrait of Aloong together with the golden retriever, an introduction, and the visitor line of [visitor-counter::REQ-001/AC-02](visitor-counter.md).
+The homepage starts, directly below the top navigation, with the section of [ai-daily::US-001](ai-daily.md). After it come the portrait group and the posts of [blog::US-001](blog.md), then Apps. The portrait group is the seated blue-shirt portrait of Aloong together with the golden retriever, the greeting "Hi, I'm Aloong." beneath them, and the visitor line of [visitor-counter::REQ-001/AC-02](visitor-counter.md) beneath the greeting.
 
-- homepage::REQ-001/AC-01: On a window wider than 700px, the portrait and the dog stand together on the right of the first screen, with the introduction and the visitor line beneath them.
-- homepage::REQ-001/AC-02: On a window 700px wide or narrower, the portrait and the dog stand together, centered in the window, with the introduction and the visitor line beneath them. AI Daily follows, then [blog::US-001/AC-07](blog.md), then Apps.
-- homepage::REQ-001/AC-03: Above 700px, [ai-daily::US-001](ai-daily.md) sits between the first screen and Apps.
+- homepage::REQ-001/AC-01: On a window wider than 700px, the portrait group stands on the right with the posts to its left, both starting at the same height.
+- homepage::REQ-001/AC-02: On a window 700px wide or narrower, the portrait group is centered in the window and the posts follow it.

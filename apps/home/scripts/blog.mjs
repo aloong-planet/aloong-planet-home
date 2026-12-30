@@ -4,7 +4,7 @@ import {join} from 'node:path';
 import {LANGUAGES, ORIGIN, POST_LANGUAGE, postUi, ui} from '../public/ui.js';
 import {HOME_SLOT, ICONS, LANGUAGE_LIST, LIST_SLOT, pageFile, shareTags, structuredData} from './pages.mjs';
 
-const HOME_POSTS = 4;
+const HOME_POSTS = 3;
 const OWN_SITE = /^(?:https?:)?\/\/(?:www\.)?aloongplanet\.com(?:[/?#]|$)/i;
 
 const escapeHtml = text => text.replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
@@ -257,7 +257,7 @@ const homeEntry = (post, lang) => `<li><a class="ap-home-post" href="/blog/${pos
 /** A Blog card. The newest post leads; the covers below it load lazily. A cover carries no text alternative, since the title beside it names the post. */
 const listEntry = (lang) => (post, index) => `<article${index === 0 ? ' class="ap-post-lead"' : ''}><a class="ap-post-card" href="/blog/${post.slug}"${hrefLanguage(lang)}><div class="ap-post-cover"><img src="/blog/${post.slug}.webp" alt=""${index === 0 ? '' : ' loading="lazy"'}></div><div class="ap-post-text">${timeTag(post.date, lang)}<h2>${escapeHtml(postText(post, lang).title)}</h2><p>${escapeHtml(postText(post, lang).summary)}</p></div></a></article>`;
 const renderList = (posts, lang) => `<div class="ap-post-list">${posts.map(listEntry(lang)).join('')}</div>`;
-const renderHome = (posts, lang) => `<section class="ap-home-blog" aria-label="${escapeHtml(ui[lang].blog.latest)}"><div class="ap-home-blog-inner"><h2 class="ap-daily-blog-label ap-section-title">${escapeHtml(ui[lang].blog.section)}</h2><ol class="ap-home-posts">${posts.slice(0, HOME_POSTS).map(post => homeEntry(post, lang)).join('')}</ol><a class="ap-link ap-home-blog-all" href="${LANGUAGES[lang].blog}">${escapeHtml(ui[lang].blog.allPosts)}</a></div></section>`;
+const renderHome = (posts, lang) => `<section class="ap-home-blog" aria-label="${escapeHtml(ui[lang].blog.latest)}"><header><h2 class="ap-section-title">${escapeHtml(ui[lang].blog.section)}</h2><a class="ap-link ap-home-blog-all" href="${LANGUAGES[lang].blog}">${escapeHtml(ui[lang].blog.allPosts)}</a></header><ol class="ap-home-posts">${posts.slice(0, HOME_POSTS).map(post => homeEntry(post, lang)).join('')}</ol></section>`;
 
 async function fillSlot(path, slot, html) {
   const template = await readFile(path, 'utf8');

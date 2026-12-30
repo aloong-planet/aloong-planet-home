@@ -73,6 +73,7 @@ export function homePage(lang) {
 <body class="ap-site">
   <div data-site-navigation data-page="home"></div>
   <main>
+    ${dailySection(lang,null)}
     <section class="ap-hero" aria-labelledby="homeTitle">
       <div class="ap-hero-profile">
         <div class="ap-scene">
@@ -87,12 +88,10 @@ export function homePage(lang) {
         </div>
         <div class="ap-intro">
           <h1 id="homeTitle">${text(home.heading)}</h1>
-          <p>${broken(home.intro)}</p>
           <p class="ap-visitor" data-visitor-counter aria-live="polite" aria-atomic="true"></p>
         </div>
         <span id="goldenStatus" hidden ${status}></span>
       </div>
-      ${dailySection(lang,null)}
       ${HOME_SLOT}
     </section>
     <section class="ap-work" id="apps" aria-labelledby="appsTitle">

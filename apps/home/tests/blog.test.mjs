@@ -110,10 +110,10 @@ test('a post describes itself to search as a BlogPosting, and a title holding ma
   }]);
 });
 
-test('the homepage shows the newest 4 posts, or all of them when there are fewer', async () => {
+test('the homepage shows the newest 3 posts, or all of them when there are fewer (blog::US-001/AC-04)', async () => {
   const many = await site([post('a', '2026-01-01'), post('b', '2026-05-01'), post('c', '2026-03-01'), post('d', '2026-04-01'), post('e', '2026-02-01')]);
   await many.build();
-  assert.deepEqual(hrefs(await many.read('index.html'), 'ap-home-post'), ['/blog/b', '/blog/d', '/blog/c', '/blog/e']);
+  assert.deepEqual(hrefs(await many.read('index.html'), 'ap-home-post'), ['/blog/b', '/blog/d', '/blog/c']);
   const one = await site([post('only')]);
   await one.build();
   assert.deepEqual(hrefs(await one.read('index.html'), 'ap-home-post'), ['/blog/only']);
@@ -123,8 +123,8 @@ test('the English homepage and Blog page list the posts with their English title
   const s = await site([post('a', '2026-01-01'), post('b', '2026-05-01', {en: {title: 'B <b> & "q"', summary: 'About b'}}), post('c', '2026-03-01'), post('d', '2026-04-01'), post('e', '2026-02-01')]);
   await s.build();
   const home = await s.read('en/index.html'), list = await s.read('en/blog.html');
-  // The same newest 4 as the Chinese homepage, with the English words, and the English Blog page as its "All posts".
-  assert.deepEqual(hrefs(home, 'ap-home-post'), ['/blog/b', '/blog/d', '/blog/c', '/blog/e']);
+  // The same newest 3 as the Chinese homepage, with the English words, and the English Blog page as its "All posts".
+  assert.deepEqual(hrefs(home, 'ap-home-post'), ['/blog/b', '/blog/d', '/blog/c']);
   assert.ok(home.includes('<a class="ap-home-post" href="/blog/b" hreflang="zh-CN"><time datetime="2026-05-01">2026-05-01 · In Chinese</time><h3>B &lt;b&gt; &amp; &quot;q&quot;</h3><p>About b</p></a>'), home);
   assert.ok(home.includes('<a class="ap-home-post" href="/blog/d" hreflang="zh-CN"><time datetime="2026-04-01">2026-04-01 · In Chinese</time><h3>Title d</h3><p>Summary d</p></a>'), home);
   assert.ok(home.includes('<section class="ap-home-blog" aria-label="Latest posts">'), home);
@@ -561,7 +561,14 @@ test('deployment checks tell every blog page of the real site from every other p
   const list = await readFile(join(outDir, 'blog.html'), 'utf8');
   assert.doesNotMatch(list, /排版示例/);
   assert.equal([...list.matchAll(/<a class="ap-post-card"/g)].length, posts.length);
-  for (const page of ['index.html', 'blog.html', 'en/index.html', 'en/blog.html']) assert.deepEqual([...(await readFile(join(outDir, page), 'utf8')).matchAll(/<(h[1-6])\b/g)].map(m => m[1]).slice(0, 2), ['h1', 'h2'], page);
+  // The Blog pages open with their h1. The homepages open with AI Daily's h2, then the greeting, their one h1, then the Blog h2 (homepage::REQ-001).
+  const headings = async page => [...(await readFile(join(outDir, page), 'utf8')).matchAll(/<(h[1-6])\b/g)].map(m => m[1]);
+  for (const page of ['blog.html', 'en/blog.html']) assert.deepEqual((await headings(page)).slice(0, 2), ['h1', 'h2'], page);
+  for (const page of ['index.html', 'en/index.html']) {
+    const found = await headings(page);
+    assert.deepEqual(found.slice(0, 3), ['h2', 'h1', 'h2'], page);
+    assert.equal(found.filter(level => level === 'h1').length, 1, page);
+  }
 });
 
 test('the build script writes the blog and ships every image the homepage and the not-found page show and every file a page names in its head, and a refused post stops it', async () => {
