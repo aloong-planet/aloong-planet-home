@@ -35,7 +35,7 @@ test('an empty archive has no placeholder. Invalid dates and missing editions re
 test('an unavailable binding preserves homepage assets and gives daily reads a temporary status',async()=>{
   for (const path of ['/','/en/']) {
     const document=await page(undefined,path);
-    assert.equal(document.querySelectorAll('.ap-home-post').length,4);
+    assert.equal(document.querySelectorAll('.ap-home-post').length,3);
     assert.equal(document.querySelector('#ai-daily a').getAttribute('href'),'/ai-daily');
     assert.equal(document.querySelectorAll('#ai-daily time').length,0);
   }
@@ -104,7 +104,7 @@ test('a newer stored format does not become a fabricated missing date or an unsa
   assert.equal(map.status,503);
   assert.equal(map.headers.get('x-robots-tag'),'noindex');
   assert.doesNotMatch(await map.text(),/2026-12-04/);
-  assert.equal((await page(db,'/')).querySelectorAll('.ap-home-post').length,4);
+  assert.equal((await page(db,'/')).querySelectorAll('.ap-home-post').length,3);
 });
 
 test('an unreadable date cannot create a neighbor link or enter the sitemap',async t=>{

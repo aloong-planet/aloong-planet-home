@@ -81,12 +81,20 @@ test('published issues reach both homepages, monthly archive, topics and neighbo
           const directory=box('.ap-daily-toc')
           const text=box('.ap-daily-text')
           const posts=box('.ap-home-blog')
+          const scene=box('.ap-scene')
+          const greeting=box('.ap-intro')
           return {leadBeside:lead && more && more.left>=lead.right, leadBelow:lead && more && more.top>=lead.bottom,
             beforeApps:posts && box('#apps').top>=Math.max(box('#ai-daily').bottom,posts.bottom)-1,
-            label:box('.ap-daily-blog-label')?.height,
+            opens:posts && Math.abs(box('#ai-daily').top-box('.ap-header').bottom)<=1 && box('#ai-daily').bottom<=Math.min(scene.top,posts.top),
+            greetingBelow:posts && greeting.top>=scene.bottom,
+            postsBeside:posts && Math.abs(posts.top-scene.top)<=1 && posts.right<=box('.golden-trigger').left,
+            postsBelow:posts && posts.top>=greeting.bottom,
+            postsHeading:box('.ap-home-blog h2')?.height,
+            edges:posts && ['#ai-daily','.ap-hero','.ap-grid','.ap-agent-groups','.ap-footer'].map(s=>[box(s).left,innerWidth-box(s).right]),
+            headerEdges:[box('.ap-brand').left,innerWidth-box('.ap-header-end').right],
             tocBeside:directory && text && directory.right<=text.left,
             tocColumns:directory && getComputedStyle(document.querySelector('.ap-daily-toc ol')).gridTemplateColumns.split(' ').length,
-            width:document.documentElement.scrollWidth,post:box('.ap-home-blog')?.top,daily:box('#ai-daily')?.top,
+            width:document.documentElement.scrollWidth,
             paper:style.backgroundColor, tokens:['copy','sun','rule','wash'].map(k=>style.getPropertyValue('--daily-'+k).trim()),
             fits:box('.ap-header-end').left>=box('.ap-brand').right &&
               (innerWidth<=700 || (box('.ap-brand').right<=box('.ap-nav').left && box('.ap-nav').right<=box('.ap-header-end').left))}
@@ -96,10 +104,19 @@ test('published issues reach both homepages, monthly archive, topics and neighbo
         assert.equal(actual.paper,name==='light'?'rgb(250, 250, 249)':'rgb(22, 23, 21)')
         assert.deepEqual(actual.tokens,name==='light'?['#40433f','#ffad57','#c8d4e7','#edf2fa']:['#d2d3cc','#ffad57','#384c70','#1f293e'])
         if(path==='/'||path==='/en/'){
-          assert.equal(await page.locator('.ap-home-post').count(),4)
-          assert(width<=700?actual.daily<actual.post:actual.daily>actual.post)
+          // homepage::REQ-001 and blog::US-001/AC-05: AI Daily, then the portrait group with the posts beside it or below it.
+          assert.equal(await page.locator('.ap-home-post').count(),3)
+          assert(actual.opens,path+' opens with AI Daily at '+width)
+          assert(actual.greetingBelow,path+' greeting at '+width)
+          assert(width<=700?actual.postsBelow:actual.postsBeside,path+' posts at '+width)
           assert(width<=700?actual.leadBelow:actual.leadBeside)
-          assert(width<=700?actual.label>20:actual.label<=1)
+          assert(actual.postsHeading>20)
+          // homepage::REQ-002: one left and one right edge down the page, with the same space at both sides.
+          const side=actual.edges[0][0]
+          assert(side>=(width<=700?20:32),path+' leaves '+side+' at '+width)
+          if(width>=1280) assert(side>=96,path+' leaves '+side+' at '+width)
+          const shared=width<=700||width>970?[...actual.edges,actual.headerEdges]:actual.edges
+          for(const edge of shared.flat()) assert(Math.abs(edge-side)<=1,path+' edges at '+width+': '+JSON.stringify(shared))
           assert(actual.beforeApps)
         } else if(path==='/ai-daily'){
           assert.equal(await page.locator('.ap-daily-row').first().locator('.ap-daily-picks small:visible').count(),width>700?2:0)

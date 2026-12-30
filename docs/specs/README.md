@@ -6,7 +6,7 @@ Record what readers can observe, including boundaries and failures, along with t
 
 | Spec | In one line |
 |---|---|
-| [Homepage](homepage.md) | How the portrait, introduction, AI Daily and recent posts fit together on wide and narrow screens. |
+| [Homepage](homepage.md) | How AI Daily, the portrait, the greeting and recent posts fit together on wide and narrow screens. |
 | [Link previews](share-cards.md) | The preview metadata and share image the homepage, AI Daily, the Blog page and each post publish for services that display a shared link. |
 | [Search discovery](home-search.md) | The personal site's sitemaps and their discovery through robots.txt, the site name, titles and icons, and search metadata for the Blog, posts and AI Daily. |
 | [AI Daily](ai-daily.md) | Signed publication from Nebula, same-day revisions, homepage digest, archive and Chinese issues. |
