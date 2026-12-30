@@ -16,3 +16,9 @@ The homepage starts, directly below the top navigation, with the section of [ai-
 
 - homepage::REQ-001/AC-01: On a window wider than 700px, the portrait group stands on the right with the posts to its left, both starting at the same height.
 - homepage::REQ-001/AC-02: On a window 700px wide or narrower, the portrait group is centered in the window and the posts follow it.
+
+### homepage::REQ-002 Side space
+
+- homepage::REQ-002/AC-01: AI Daily, the posts with the portrait group, Apps, Agents and the footer share one left and one right edge, with equal empty space at both sides of the window.
+- homepage::REQ-002/AC-02: On a window wider than 700px that space grows with the window from 32px, reaching 96px at 1280px. The content is at most 1200px wide, and a wider window adds only side space. On a window 700px wide or narrower the space is 20px.
+- homepage::REQ-002/AC-03: The top navigation's first and last items stand on the same two edges. From 701px to 970px they may stand closer to the window's sides, where the navigation needs the room.

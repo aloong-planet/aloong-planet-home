@@ -90,6 +90,8 @@ test('published issues reach both homepages, monthly archive, topics and neighbo
             postsBeside:posts && Math.abs(posts.top-scene.top)<=1 && posts.right<=box('.golden-trigger').left,
             postsBelow:posts && posts.top>=greeting.bottom,
             postsHeading:box('.ap-home-blog h2')?.height,
+            edges:posts && ['#ai-daily','.ap-hero','.ap-grid','.ap-agent-groups','.ap-footer'].map(s=>[box(s).left,innerWidth-box(s).right]),
+            headerEdges:[box('.ap-brand').left,innerWidth-box('.ap-header-end').right],
             tocBeside:directory && text && directory.right<=text.left,
             tocColumns:directory && getComputedStyle(document.querySelector('.ap-daily-toc ol')).gridTemplateColumns.split(' ').length,
             width:document.documentElement.scrollWidth,
@@ -109,6 +111,12 @@ test('published issues reach both homepages, monthly archive, topics and neighbo
           assert(width<=700?actual.postsBelow:actual.postsBeside,path+' posts at '+width)
           assert(width<=700?actual.leadBelow:actual.leadBeside)
           assert(actual.postsHeading>20)
+          // homepage::REQ-002: one left and one right edge down the page, with the same space at both sides.
+          const side=actual.edges[0][0]
+          assert(side>=(width<=700?20:32),path+' leaves '+side+' at '+width)
+          if(width>=1280) assert(side>=96,path+' leaves '+side+' at '+width)
+          const shared=width<=700||width>970?[...actual.edges,actual.headerEdges]:actual.edges
+          for(const edge of shared.flat()) assert(Math.abs(edge-side)<=1,path+' edges at '+width+': '+JSON.stringify(shared))
           assert(actual.beforeApps)
         } else if(path==='/ai-daily'){
           assert.equal(await page.locator('.ap-daily-row').first().locator('.ap-daily-picks small:visible').count(),width>700?2:0)

@@ -1,6 +1,7 @@
 * { box-sizing: border-box; }
 /* The pinned header's height, stated once per layout (the phone layout restates it below). Everything that has to clear the header reads it, so changing the height here changes them together: the header, the boxes that fill the window beneath it, and the top padding, which makes a jump to a section or a focused element land below the bar instead of under it. The browser test of that is packages/site-check/tests/nav-menus.test.mjs. */
-:root { --ap-header-height:76px; color-scheme:light dark; }
+/* --ap-home-gutter is the empty space at each side of the homepage. Its header, every section and its footer read it, so their left and right edges line up. It grows with the window from 32px to 96px, and past that keeps the content at 1200px. Its percentages are of the full-width box each of them sits in. */
+:root { --ap-header-height:76px; --ap-home-gutter:max(clamp(32px,20% - 160px,96px),(100% - 1200px)/2); color-scheme:light dark; }
 html { scroll-behavior: smooth; scroll-padding-top:var(--ap-header-height); }
 body { margin: 0; }
 /* The page's colours are these tokens and nothing else; every colour a rule uses reads one. The dark block under the light one gives each token its own value in the dark appearance, equal or not, so a page follows the system's setting from its first frame and live, with no script. color-scheme on :root makes what the browser draws itself (the canvas before the first paint, scroll bars, form controls) follow the same setting. A diagram in a post keeps its light colours: article.css pins these tokens back to their light values on the sheet it draws on. */
@@ -50,7 +51,7 @@ a:focus-visible, button:focus-visible { outline:2px solid var(--accent); outline
 .ap-lang a:hover { color:var(--ink); }
 .ap-lang [aria-current] { color:var(--ink); font-weight:600; }
 /* AI Daily opens the page (its rules are with the other AI Daily ones, below). The hero follows on the same two columns as the digest: recent posts under its lead, the portrait group under its further headlines. The portrait's column stops narrowing at the width of the drawn person and dog. */
-.ap-hero { margin:0 32px; padding-top:28px; display:grid; grid-template-columns:minmax(0,1.35fr) minmax(380px,1fr); gap:clamp(34px,4vw,74px); align-items:start; }
+.ap-hero { margin:0 var(--ap-home-gutter); padding-top:28px; display:grid; grid-template-columns:minmax(0,1.35fr) minmax(380px,1fr); gap:clamp(34px,4vw,58px); align-items:start; }
 .ap-hero-profile { --scene-scale:1; grid-area:1/2; min-width:0; }
 /* The drawn person and dog fill the scene but for an equal 29px at each side, so they stand centred over the heading, and in the narrowest two-column window only that empty edge reaches past the column. The scene is drawn at one size and scaled as a whole. A transform leaves the layout box at full size, so the margin takes back the height the scaling frees. */
 .ap-scene { width:436px; height:390px; position:relative; left:50%; margin-top:calc(390px * (var(--scene-scale) - 1)); transform:translateX(-50%) scale(var(--scene-scale)); transform-origin:50% 100%; }
@@ -72,7 +73,7 @@ a:focus-visible, button:focus-visible { outline:2px solid var(--accent); outline
 .ap-home-post time { display:block; font-size:11px; color:var(--muted); margin-bottom:6px; font-variant-numeric:tabular-nums; }
 .ap-home-post h3 { margin:0 0 6px; font-size:18px; font-weight:500; letter-spacing:-.4px; line-height:1.35; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
 .ap-home-post p { margin:0; max-width:64em; font-size:12px; line-height:1.7; color:var(--muted); display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
-.ap-work { padding:90px 32px 75px; }
+.ap-work { padding:90px var(--ap-home-gutter) 75px; }
 .ap-section-title { font-size:clamp(32px,3.4vw,48px); letter-spacing:-1.6px; font-weight:500; line-height:1.05; color:var(--ink); margin:0 0 40px; }
 .ap-grid { display:grid; grid-template-columns:1fr 1fr; gap:70px 18px; }
 .ap-art { display:block; aspect-ratio:55/36; border-radius:5px; overflow:hidden; transition:transform .3s; }
@@ -87,7 +88,7 @@ a:focus-visible, button:focus-visible { outline:2px solid var(--accent); outline
 .ap-link { font-size:12px; border-bottom:1px solid var(--ink); padding-bottom:5px; }
 .ap-project-visit { display:inline-block; margin-top:16px; }
 /* The Skills and Plugins lists sit on the Apps grid's two columns; each entry is set like a homepage post entry. */
-.ap-agents { padding:15px 32px 110px; }
+.ap-agents { padding:15px var(--ap-home-gutter) 110px; }
 .ap-agent-groups { display:grid; grid-template-columns:1fr 1fr; gap:40px 18px; }
 .ap-agent-group h3 { margin:0 0 12px; font-size:12px; font-weight:600; letter-spacing:2px; text-transform:uppercase; line-height:1.8; }
 .ap-agent-list { list-style:none; margin:0; padding:0; }
@@ -95,7 +96,7 @@ a:focus-visible, button:focus-visible { outline:2px solid var(--accent); outline
 .ap-agent strong { display:block; margin:0 0 6px; font-size:18px; font-weight:500; letter-spacing:-.4px; line-height:1.35; }
 .ap-agent span { display:block; font-size:12px; line-height:1.7; color:var(--muted); text-wrap:pretty; }
 .ap-agent:hover strong { text-decoration:underline; text-underline-offset:5px; }
-.ap-footer { padding:80px 32px 28px; border-top:1px solid var(--line); }
+.ap-footer { margin:0 var(--ap-home-gutter); padding:80px 0 28px; border-top:1px solid var(--line); }
 .ap-footer h2 { font-size:clamp(30px,4vw,54px); font-weight:500; letter-spacing:-1.7px; margin:0 0 24px; }
 .ap-footer p { color:var(--muted); font-size:14px; line-height:1.9; }
 .ap-footer-links { display:flex; gap:24px; margin-top:28px; }
@@ -140,19 +141,19 @@ a:focus-visible, button:focus-visible { outline:2px solid var(--accent); outline
  .ap-hero-profile { --scene-scale:.9; }
 }
 @media(max-width:700px) {
- :root { --ap-header-height:96px; }
+ :root { --ap-header-height:96px; --ap-home-gutter:20px; }
  .ap-header { padding:0 20px; grid-template-columns:1fr auto; gap:10px; }
  .ap-brand { font-size:15px; } .ap-brand small { display:none; }
  .ap-nav { grid-row:2; grid-column:1/-1; justify-content:space-between; gap:10px; padding-bottom:15px; }
  .ap-header-end { grid-column:2; grid-row:1; }
- .ap-hero { margin:0 20px; display:block; }
+ .ap-hero { display:block; }
  .ap-hero-profile { --scene-scale:.76; padding-bottom:28px; }
  .ap-home-blog { border-block:1px solid var(--line); padding:20px 0 4px; }
  .ap-intro h1 { letter-spacing:-2px; font-size:clamp(34px,10vw,45px); }
- .ap-work { padding:60px 20px; } .ap-section-title { margin-bottom:28px; font-size:34px; }
+ .ap-work { padding-block:60px; } .ap-section-title { margin-bottom:28px; font-size:34px; }
  .ap-grid { grid-template-columns:1fr; gap:48px; }
- .ap-agents { padding:0 20px 60px; } .ap-agent-groups { grid-template-columns:1fr; }
- .ap-footer { padding:60px 20px 25px; } .ap-bottom { margin-top:60px; }
+ .ap-agents { padding-block:0 60px; } .ap-agent-groups { grid-template-columns:1fr; }
+ .ap-footer { padding:60px 0 25px; } .ap-bottom { margin-top:60px; }
  .ap-blog { padding:32px 20px 70px; }
  .ap-post-list { grid-template-columns:1fr; gap:44px; } .ap-post-lead { margin-bottom:0; }
  .ap-post-lead .ap-post-card { display:block; } .ap-post-lead time { margin-top:18px; } .ap-post-lead h2 { font-size:22px; } .ap-post-lead p { font-size:13px; }
@@ -167,16 +168,16 @@ a:focus-visible, button:focus-visible { outline:2px solid var(--accent); outline
 .ap-daily, .ap-daily-archive, .ap-daily-issue { overflow-wrap:anywhere; line-height:1.6; }
 :is(.ap-daily,.ap-daily-archive,.ap-daily-issue) :is(h1,h2,h3,p,ol) { margin:0; }
 :is(.ap-daily-archive,.ap-daily-issue) ol { list-style:none; padding:0; }
-.ap-daily { margin:0 32px; border-bottom:1px solid var(--line); padding:22px 0 32px; }
+.ap-daily { margin:0 var(--ap-home-gutter); border-bottom:1px solid var(--line); padding:22px 0 32px; }
 :is(.ap-daily,.ap-home-blog) > header, .ap-daily-bottom, .ap-daily-pager { display:flex; align-items:center; justify-content:space-between; gap:12px; }
 :is(.ap-daily,.ap-home-blog) .ap-section-title { margin:0; font-size:clamp(30px,2.7vw,38px); letter-spacing:-.035em; line-height:1.1; }
 :is(.ap-daily,.ap-home-blog,.ap-daily-bottom) .ap-link { font-size:13px; }
 .ap-daily-meta { display:flex; flex-wrap:wrap; align-items:baseline; gap:5px 14px; font-size:12px; color:var(--muted); font-variant-numeric:tabular-nums; }
 .ap-daily-meta b, .ap-daily-meta a { color:var(--accent); font-weight:600; }
 .ap-daily-lead { margin-top:18px; }
-.ap-daily-lead:has(.ap-daily-more) { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); gap:clamp(34px,4vw,74px); }
+.ap-daily-lead:has(.ap-daily-more) { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); gap:clamp(34px,4vw,58px); }
 .ap-daily-lead > a { display:block; max-width:54em; }
-.ap-daily-lead > a h3 { font-size:clamp(23px,2.1vw,32px); font-weight:600; line-height:1.4; letter-spacing:-.025em; margin:7px 0 6px; text-wrap:pretty; }
+.ap-daily-lead > a h3 { font-size:clamp(23px,2.1vw,30px); font-weight:600; line-height:1.4; letter-spacing:-.025em; margin:7px 0 6px; text-wrap:pretty; }
 .ap-daily-lead p { font-size:15px; line-height:1.88; color:var(--daily-copy); max-width:43em; }
 .ap-daily-lead .ap-link { display:inline-block; margin-top:14px; color:var(--accent); border-color:currentColor; }
 .ap-daily-more h3 { font-weight:400; font-size:13px; color:var(--muted); margin-bottom:5px; }
@@ -243,6 +244,10 @@ a:focus-visible, button:focus-visible { outline:2px solid var(--accent); outline
 .ap-daily-references a:hover { text-decoration:underline; text-underline-offset:4px; }
 .ap-daily-pager { border-top:1px solid var(--line); margin-top:22px; font-size:14px; padding:25px 0; }
 .ap-daily-pager time { color:var(--muted); font-variant-numeric:tabular-nums; }
+/* The homepage's header takes the homepage's gutter, except in the windows below, where its items need the room. */
+@media(min-width:971px) {
+ [data-page=home] .ap-header { padding-inline:var(--ap-home-gutter); }
+}
 @media(min-width:701px) and (max-width:970px) {
  .ap-nav { gap:20px; }
  .ap-header { padding-inline:23px; }
@@ -269,7 +274,7 @@ a:focus-visible, button:focus-visible { outline:2px solid var(--accent); outline
 @media(max-width:700px) {
  .ap-work { padding-top:32px; }
  .ap-nav { gap:8px; }
- .ap-daily { margin:0 20px; padding:14px 0 12px; }
+ .ap-daily { padding:14px 0 12px; }
  .ap-daily-lead:has(.ap-daily-more) { display:block; }
  .ap-daily-lead { margin-top:12px; }
  .ap-daily-lead > a h3 { font-size:22px; margin-top:5px; }
