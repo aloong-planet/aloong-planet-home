@@ -65,7 +65,7 @@ anything under `apps/agentshed/` (see [deployment and CI](../../docs/ops/deploym
 - `src/shots.ts`, `public/shots/`, `public/icon-64.png`, `public/icon-256.png`: the screenshots, one set per language,
   and the app icon. They are not edited here: they change only through the pull request that `pnpm site:assets` of
   Agentshed's repository opens into this one (app-sites::REQ-004/AC-01). Every cut is 1840×1035. Every cut shows
-  made-up data (last retaken 2026-12-16, from Agentshed 0.5.0). The cuts are taken at 2×, from a window in which the
+  made-up data (last retaken 2027-01-02, from Agentshed 0.5.4). The cuts are taken at 2×, from a window in which the
   pane fits the cut with its right edge whole: 984pt wide for the overview, memory, token and search cuts, 1240pt wide
   for the project and session cuts. The icons are scaled from the app's `build/icon.png`.
 - `public/media/agentshed-intro-poster.jpg`: the shared 1600×900 poster. Both walkthroughs use the English narration.
