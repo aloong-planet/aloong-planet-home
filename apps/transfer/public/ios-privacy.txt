@@ -1,0 +1,26 @@
+Transfer Mobile for iOS — Privacy Policy
+
+Last updated: January 2, 2027
+
+Transfer Mobile lets you exchange text and files with Transfer on other devices over a local network. This policy applies to the iOS app.
+
+Data collection and transfer
+
+The developer does not collect data from the app or track users. The app has no account system. Text and files you choose to send are transferred directly to the selected device on your local network; that device can access them. Device names, addresses and certificate fingerprints are used to discover and connect to devices.
+
+Data on your device
+
+Conversations and file records are stored in a local database in the app's storage. Received files are kept in the app's folder in Files. The app may keep copies of sent files to support resending. This data is not sent to the developer.
+
+Permissions and choices
+
+Local Network access is used to discover and connect to devices. When you choose to send photos or videos, the app may ask for access to your photo library; iOS lets you grant, limit or deny that access. You can also choose files through the Files picker. You can change permissions in iOS Settings.
+
+You can remove a device and its conversation in the app. Received files remain in Files until you delete them. Files you send are available to the device you send them to.
+
+Apple services
+
+If you choose an item stored in iCloud, iOS may download it before sending. Apple's services and any device backups are governed by Apple's settings and policies.
+
+Contact
+For questions about Transfer Mobile, visit https://transfer.aloongplanet.com/en/.
